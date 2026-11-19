@@ -1057,17 +1057,12 @@ export const CheckoutPage = () => {
                 {/* Bảng tính chi phí */}
                 <div className="flex flex-col gap-2.5 pt-2 border-t border-outline-variant/30">
                   <div className="flex items-center justify-between text-xs text-on-surface-variant font-body">
-                    <span>Tổng tiền phôi gốm</span>
+                    <span>Tạm tính</span>
                     <span className="font-medium text-on-surface">{formatCurrency(subtotal)}</span>
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-on-surface-variant font-body">
-                    <span className="flex items-center gap-1">
-                      Phí vận chuyển bọc rơm
-                      <span className="material-symbols-outlined text-[14px] text-secondary">
-                        info
-                      </span>
-                    </span>
+                    <span>Phí vận chuyển</span>
                     <span
                       className={`font-semibold ${
                         shippingFee === 0 ? 'text-secondary' : 'text-primary'

@@ -88,8 +88,6 @@ export const CartPage = () => {
       });
   }, [items]);
 
-  const MEMBER_DISCOUNT = availableItems.length > 0 ? 200000 : 0;
-
   // Xử lý tăng / giảm số lượng
   const handleUpdateQuantity = async (id, delta) => {
     const item = (items || []).find((i) => i.id === id);
@@ -159,10 +157,7 @@ export const CartPage = () => {
     return selectedItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   }, [selectedItems]);
 
-  const total = useMemo(() => {
-    if (subtotal === 0) return 0;
-    return Math.max(0, subtotal - (subtotal >= MEMBER_DISCOUNT ? MEMBER_DISCOUNT : 0));
-  }, [subtotal, MEMBER_DISCOUNT]);
+  const total = subtotal;
 
   return (
     <div className="w-full bg-background font-body text-on-background min-h-screen">
@@ -515,21 +510,8 @@ export const CartPage = () => {
                   </span>
                 </div>
 
-                {subtotal > 0 && (
-                  <div className="flex items-center justify-between text-on-surface-variant">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-primary text-[17px]">
-                        loyalty
-                      </span>
-                      <span>Ưu đãi hội viên Đất Mộc</span>
-                    </span>
-                    <span className="font-semibold text-primary">
-                      -{formatCurrency(MEMBER_DISCOUNT)}
-                    </span>
-                  </div>
-                )}
-
                 <div className="flex items-center justify-between text-on-surface-variant">
+                  <span>Bảo hiểm vỡ mẻ gốm</span>
                   <span>Bảo hiểm vỡ mẻ gốm</span>
                   <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-primary-fixed text-on-primary-fixed uppercase tracking-wider">
                     Miễn Phí
