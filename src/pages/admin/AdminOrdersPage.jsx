@@ -916,15 +916,15 @@ export const AdminOrdersPage = () => {
 
         {/* Table View of Orders */}
         <div className="overflow-x-auto w-full">
-          <table className="w-full text-left text-xs font-body table-fixed min-w-[1050px]">
+          <table className="w-full text-left text-xs font-body table-fixed min-w-[1100px]">
             <thead className="bg-surface-container-low text-on-surface-variant font-label uppercase tracking-wider text-[11px] border-b border-outline-variant/30 select-none">
               <tr>
-                <th className="py-3.5 px-4 sm:px-5 font-semibold w-[21%]">Mã đơn &amp; Ngày tạo</th>
-                <th className="py-3.5 px-4 font-semibold w-[21%]">Khách hàng</th>
-                <th className="py-3.5 px-4 font-semibold w-[17%]">Hình thức &amp; Đơn vị VC</th>
+                <th className="py-3.5 px-4 sm:px-5 font-semibold w-[18%]">Mã đơn &amp; Ngày tạo</th>
+                <th className="py-3.5 px-4 font-semibold w-[24%]">Khách hàng</th>
+                <th className="py-3.5 px-4 font-semibold w-[18%]">Hình thức &amp; Đơn vị VC</th>
                 <th className="py-3.5 px-4 font-semibold w-[16%]">Tổng tiền &amp; Thanh toán</th>
-                <th className="py-3.5 px-4 font-semibold w-[15%]">Trạng thái đơn (OrderStatus)</th>
-                <th className="py-3.5 px-4 font-semibold text-center w-[10%] min-w-[110px]">Thao tác</th>
+                <th className="py-3.5 px-4 font-semibold w-[14%]">Trạng thái đơn (OrderStatus)</th>
+                <th className="py-3.5 px-4 font-semibold text-center w-[10%] min-w-[100px]">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
@@ -987,11 +987,17 @@ export const AdminOrdersPage = () => {
                       </td>
 
                       {/* Cột 2: Khách hàng */}
-                      <td className="py-4 px-4 align-top">
-                        <div className="font-semibold text-on-surface">
+                      <td className="py-4 px-4 align-top overflow-hidden">
+                        <div
+                          className="font-semibold text-on-surface truncate"
+                          title={order.customer?.name || order.receiverName}
+                        >
                           {order.customer?.name || order.receiverName}
                         </div>
-                        <div className="text-[11px] text-on-surface-variant">
+                        <div
+                          className="text-[11px] text-on-surface-variant truncate"
+                          title={order.customer?.email || order.receiverPhone}
+                        >
                           {order.customer?.email || order.receiverPhone}
                         </div>
                       </td>
