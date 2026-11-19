@@ -919,12 +919,12 @@ export const AdminOrdersPage = () => {
           <table className="w-full text-left text-xs font-body table-fixed min-w-[1050px]">
             <thead className="bg-surface-container-low text-on-surface-variant font-label uppercase tracking-wider text-[11px] border-b border-outline-variant/30 select-none">
               <tr>
-                <th className="py-3.5 px-4 sm:px-5 font-semibold w-[18%]">Mã đơn &amp; Ngày tạo</th>
-                <th className="py-3.5 px-4 font-semibold w-[18%]">Khách hàng</th>
-                <th className="py-3.5 px-4 font-semibold w-[19%]">Hình thức &amp; Đơn vị VC</th>
-                <th className="py-3.5 px-4 font-semibold w-[18%]">Tổng tiền &amp; Thanh toán</th>
-                <th className="py-3.5 px-4 font-semibold w-[16%]">Trạng thái đơn (OrderStatus)</th>
-                <th className="py-3.5 px-4 font-semibold text-center w-[11%] min-w-[105px]">Thao tác</th>
+                <th className="py-3.5 px-4 sm:px-5 font-semibold w-[17%]">Mã đơn &amp; Ngày tạo</th>
+                <th className="py-3.5 px-4 font-semibold w-[17%]">Khách hàng</th>
+                <th className="py-3.5 px-4 font-semibold w-[16%]">Hình thức &amp; Đơn vị VC</th>
+                <th className="py-3.5 px-4 font-semibold w-[17%]">Tổng tiền &amp; Thanh toán</th>
+                <th className="py-3.5 px-4 font-semibold w-[17%]">Trạng thái đơn (OrderStatus)</th>
+                <th className="py-3.5 px-4 pr-6 font-semibold text-center w-[16%] min-w-[135px]">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
@@ -1080,13 +1080,13 @@ export const AdminOrdersPage = () => {
                       </td>
 
                       {/* Cột 6: Thao tác theo quy trình (Căn giữa, Icon thuần) */}
-                      <td className="py-4 px-4 align-top text-center">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-4 px-4 pr-6 align-top text-center">
+                        <div className="flex items-center justify-center gap-2 min-w-[110px]">
                           {/* Nút Xem Chi Tiết */}
                           <button
                             type="button"
                             onClick={() => openOrderDetailDrawer(order)}
-                            className="w-8 h-8 rounded-md bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
+                            className="w-8 h-8 rounded-md shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
                             title="Xem chi tiết đơn hàng"
                           >
                             <span className="material-symbols-outlined text-[17px]">visibility</span>
@@ -1098,7 +1098,7 @@ export const AdminOrdersPage = () => {
                               <button
                                 type="button"
                                 onClick={() => approveOrderAction(order)}
-                                className="w-8 h-8 rounded-md bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
+                                className="w-8 h-8 rounded-md shrink-0 bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
                                 title="Duyệt đơn (Chuyển sang Đang chuẩn bị)"
                               >
                                 <span className="material-symbols-outlined text-[17px]">check</span>
@@ -1106,7 +1106,7 @@ export const AdminOrdersPage = () => {
                               <button
                                 type="button"
                                 onClick={() => openCancelModal(order)}
-                                className="w-8 h-8 rounded-md bg-surface-container hover:bg-error/10 text-on-surface-variant hover:text-error transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
+                                className="w-8 h-8 rounded-md shrink-0 bg-surface-container hover:bg-error/10 text-on-surface-variant hover:text-error transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
                                 title="Hủy đơn hàng này"
                               >
                                 <span className="material-symbols-outlined text-[17px]">close</span>
@@ -1120,7 +1120,7 @@ export const AdminOrdersPage = () => {
                               <button
                                 type="button"
                                 onClick={() => readyForPickupAction(order)}
-                                className="w-8 h-8 rounded-md bg-amber-700 hover:bg-amber-800 text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
+                                className="w-8 h-8 rounded-md shrink-0 bg-amber-700 hover:bg-amber-800 text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
                                 title="Đã chuẩn bị xong - Sẵn sàng tại quầy"
                               >
                                 <span className="material-symbols-outlined text-[17px]">
@@ -1133,7 +1133,7 @@ export const AdminOrdersPage = () => {
                                 onClick={() =>
                                   openFulfillmentModal(order, order.shippingProvider || 'GHTK')
                                 }
-                                className="w-8 h-8 rounded-md bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
+                                className="w-8 h-8 rounded-md shrink-0 bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
                                 title="Bàn giao vận chuyển"
                               >
                                 <span className="material-symbols-outlined text-[17px]">
@@ -1148,7 +1148,7 @@ export const AdminOrdersPage = () => {
                             <button
                               type="button"
                               onClick={() => completeCounterPickup(order)}
-                              className="w-8 h-8 rounded-md bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
+                              className="w-8 h-8 rounded-md shrink-0 bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
                               title="Xác nhận khách đã nhận gốm thành công"
                             >
                               <span className="material-symbols-outlined text-[17px]">
@@ -1163,7 +1163,7 @@ export const AdminOrdersPage = () => {
                               <button
                                 type="button"
                                 onClick={() => completeShippingOrder(order)}
-                                className="w-8 h-8 rounded-md bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
+                                className="w-8 h-8 rounded-md shrink-0 bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
                                 title="Xác nhận giao hàng thành công (Hoàn tất đơn)"
                               >
                                 <span className="material-symbols-outlined text-[17px]">
@@ -1173,7 +1173,7 @@ export const AdminOrdersPage = () => {
                               <button
                                 type="button"
                                 onClick={() => openTrackingModal(order)}
-                                className="w-8 h-8 rounded-md bg-surface-container hover:bg-surface-container-high text-primary transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
+                                className="w-8 h-8 rounded-md shrink-0 bg-surface-container hover:bg-surface-container-high text-primary transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
                                 title="Theo dõi hành trình vận chuyển"
                               >
                                 <span className="material-symbols-outlined text-[17px]">
