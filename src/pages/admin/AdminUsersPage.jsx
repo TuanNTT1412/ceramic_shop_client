@@ -448,6 +448,20 @@ export const AdminUsersPage = () => {
     return filteredUsers.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredUsers, currentPage]);
 
+  // Cửa sổ phân trang thu gọn thông minh (Sliding window pagination)
+  const paginationPages = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+  }, [totalPages, currentPage]);
+
   const handleResetFilters = () => {
     if (setSearchQuery) setSearchQuery('');
     setUserFilters({
@@ -797,52 +811,61 @@ export const AdminUsersPage = () => {
         {/* ========================================================= */}
         {/* TABLE FOOTER & PHÂN TRANG (PAGINATION)                    */}
         {/* ========================================================= */}
-        <div className="px-5 py-3.5 bg-surface-container-lowest border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
-          <div>
+        <div className="px-5 py-3.5 bg-surface-container-lowest border-t border-outline-variant/30 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 text-xs text-on-surface-variant">
+          <div className="shrink-0 whitespace-nowrap">
             Hiển thị{' '}
             <span className="font-semibold text-on-surface">
               {filteredUsers.length === 0
                 ? '0'
-                : `${(currentPage - 1) * itemsPerPage + 1} - ${Math.min(
+                : `${((currentPage - 1) * itemsPerPage + 1).toLocaleString('vi-VN')} - ${Math.min(
                     currentPage * itemsPerPage,
                     filteredUsers.length
-                  )}`}
+                  ).toLocaleString('vi-VN')}`}
             </span>{' '}
             trong tổng số{' '}
-            <span className="font-semibold text-on-surface">{filteredUsers.length}</span> tài khoản
+            <span className="font-semibold text-on-surface">{filteredUsers.length.toLocaleString('vi-VN')}</span> tài khoản
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
+              type="button"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30"
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang trước"
             >
               <span className="material-symbols-outlined text-[16px]">chevron_left</span>
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
-              const isActive = pageNum === currentPage;
-              return (
+            {paginationPages.map((pageNum, idx) =>
+              pageNum === '...' ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="w-8 h-8 flex items-center justify-center text-xs text-on-surface-variant font-medium select-none"
+                >
+                  ...
+                </span>
+              ) : (
                 <button
                   key={pageNum}
+                  type="button"
                   onClick={() => setCurrentPage(pageNum)}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold transition-all ${
-                    isActive
+                  className={`min-w-[32px] h-8 px-2 rounded-lg flex items-center justify-center text-xs font-semibold transition-all cursor-pointer ${
+                    pageNum === currentPage
                       ? 'bg-primary text-on-primary shadow-sm shadow-primary/20'
                       : 'hover:bg-surface-container text-on-surface border border-transparent'
                   }`}
                 >
                   {pageNum}
                 </button>
-              );
-            })}
+              )
+            )}
 
             <button
+              type="button"
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30"
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang sau"
             >
               <span className="material-symbols-outlined text-[16px]">chevron_right</span>
