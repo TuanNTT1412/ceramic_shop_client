@@ -916,15 +916,15 @@ export const AdminOrdersPage = () => {
 
         {/* Table View of Orders */}
         <div className="overflow-x-auto w-full">
-          <table className="w-full text-left text-xs font-body table-fixed min-w-[1100px]">
+          <table className="w-full text-left text-xs font-body table-fixed min-w-[1050px]">
             <thead className="bg-surface-container-low text-on-surface-variant font-label uppercase tracking-wider text-[11px] border-b border-outline-variant/30 select-none">
               <tr>
                 <th className="py-3.5 px-4 sm:px-5 font-semibold w-[18%]">Mã đơn &amp; Ngày tạo</th>
-                <th className="py-3.5 px-4 font-semibold w-[24%]">Khách hàng</th>
-                <th className="py-3.5 px-4 font-semibold w-[18%]">Hình thức &amp; Đơn vị VC</th>
-                <th className="py-3.5 px-4 font-semibold w-[16%]">Tổng tiền &amp; Thanh toán</th>
-                <th className="py-3.5 px-4 font-semibold w-[14%]">Trạng thái đơn (OrderStatus)</th>
-                <th className="py-3.5 px-4 font-semibold text-center w-[10%] min-w-[100px]">Thao tác</th>
+                <th className="py-3.5 px-4 font-semibold w-[18%]">Khách hàng</th>
+                <th className="py-3.5 px-4 font-semibold w-[19%]">Hình thức &amp; Đơn vị VC</th>
+                <th className="py-3.5 px-4 font-semibold w-[18%]">Tổng tiền &amp; Thanh toán</th>
+                <th className="py-3.5 px-4 font-semibold w-[16%]">Trạng thái đơn (OrderStatus)</th>
+                <th className="py-3.5 px-4 font-semibold text-center w-[11%] min-w-[105px]">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
