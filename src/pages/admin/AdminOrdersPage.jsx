@@ -987,17 +987,11 @@ export const AdminOrdersPage = () => {
                       </td>
 
                       {/* Cột 2: Khách hàng */}
-                      <td className="py-4 px-4 align-top overflow-hidden">
-                        <div
-                          className="font-semibold text-on-surface truncate"
-                          title={order.customer?.name || order.receiverName}
-                        >
+                      <td className="py-4 px-4 align-top">
+                        <div className="font-semibold text-on-surface break-words leading-tight">
                           {order.customer?.name || order.receiverName}
                         </div>
-                        <div
-                          className="text-[11px] text-on-surface-variant truncate"
-                          title={order.customer?.email || order.receiverPhone}
-                        >
+                        <div className="text-[11px] text-on-surface-variant break-all leading-normal mt-0.5">
                           {order.customer?.email || order.receiverPhone}
                         </div>
                       </td>
