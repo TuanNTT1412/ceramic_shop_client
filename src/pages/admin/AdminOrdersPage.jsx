@@ -1283,24 +1283,24 @@ export const AdminOrdersPage = () => {
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
             <div className="w-screen max-w-2xl bg-surface-container-lowest shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-outline-variant/30">
               {/* Drawer Header */}
-              <div className="px-6 py-5 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary">
-                    <span className="material-symbols-outlined text-[20px]">receipt_long</span>
+              <div className="px-6 py-4 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-base text-on-surface">
+                      {selectedOrder.orderCode}
+                    </h3>
+                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container-high text-on-surface-variant border border-outline-variant/30">
+                      {selectedOrder.deliveryType === 'PICKUP' ? 'Nhận tại quầy' : 'Giao tận nơi'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                      statusStyles[selectedOrder.orderStatus] || 'bg-surface-container text-on-surface'
+                    }`}>
+                      {STATUS_LABELS[selectedOrder.orderStatus] || selectedOrder.orderStatus}
+                    </span>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-headline font-bold text-xl text-on-surface">
-                        {selectedOrder.orderCode}
-                      </h3>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary">
-                        {selectedOrder.deliveryType}
-                      </span>
-                    </div>
-                    <p className="text-xs text-on-surface-variant font-mono mt-0.5">
-                      Tạo lúc: {formatDate(selectedOrder.createdAt)} (Kho Bát Tràng)
-                    </p>
-                  </div>
+                  <p className="text-xs text-on-surface-variant mt-0.5">
+                    Ngày tạo: {formatDate(selectedOrder.createdAt)}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -1312,33 +1312,31 @@ export const AdminOrdersPage = () => {
               </div>
 
               {/* Drawer Content Body */}
-              <div className="p-6 space-y-6">
+              <div className="p-6 space-y-5">
                 {/* Customer & Receiver Info Block */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-surface-container-low border border-outline-variant/30">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px]">person</span>
-                      <span>Khách hàng đặt mua</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg bg-surface-container-low border border-outline-variant/30">
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold text-on-surface-variant">
+                      Khách hàng
                     </div>
-                    <div className="mt-2 text-sm font-bold text-on-surface">
-                      {selectedOrder.customer?.name}
+                    <div className="text-sm font-semibold text-on-surface">
+                      {selectedOrder.customer?.name || selectedOrder.receiverName}
                     </div>
-                    <div className="text-xs text-on-surface-variant font-mono">
+                    <div className="text-xs text-on-surface-variant">
                       {selectedOrder.customer?.email}
                     </div>
-                    <div className="text-xs text-on-surface-variant font-mono mt-0.5">
+                    <div className="text-xs text-on-surface-variant">
                       {formatPhoneNumber(selectedOrder.receiverPhone)}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px]">local_shipping</span>
-                      <span>Thông tin nhận hàng</span>
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold text-on-surface-variant">
+                      Thông tin nhận hàng
                     </div>
-                    <div className="mt-2 text-xs font-semibold text-on-surface">
-                      Người nhận: {selectedOrder.receiverName}
+                    <div className="text-xs text-on-surface">
+                      Người nhận: <span className="font-semibold">{selectedOrder.receiverName}</span>
                     </div>
-                    <div className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    <div className="text-xs text-on-surface-variant leading-relaxed">
                       {selectedOrder.deliveryAddress}
                     </div>
                   </div>
@@ -1346,107 +1344,83 @@ export const AdminOrdersPage = () => {
 
                 {/* Order Status Stepper Timeline */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface mb-3 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[16px] text-primary">
-                      timeline
-                    </span>
-                    <span>Tiến Trình Đơn Hàng</span>
-                  </h4>
+                  <div className="text-xs font-semibold text-on-surface mb-2.5">
+                    Tiến trình đơn hàng
+                  </div>
                   <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                    <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      <div className="font-bold flex items-center justify-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">check</span> Tạo đơn
-                      </div>
-                      <div className="text-[10px] text-emerald-700 font-mono mt-0.5">Đã ghi nhận</div>
+                    {/* Bước 1: Tạo đơn */}
+                    <div className="py-2 px-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/60 font-medium">
+                      Tạo đơn
                     </div>
-                    <div
-                      className={`p-2.5 rounded-lg ${
-                        selectedOrder.orderStatus !== 'PENDING'
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : 'bg-surface-container text-on-surface-variant opacity-60'
-                      }`}
-                    >
-                      <div className="font-bold flex items-center justify-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">check</span> Duyệt đơn
-                      </div>
-                      <div className="text-[10px] font-mono mt-0.5">
-                        {selectedOrder.orderStatus !== 'PENDING' ? 'Đã duyệt' : 'Chờ xác nhận'}
-                      </div>
+                    {/* Bước 2: Duyệt đơn */}
+                    <div className={`py-2 px-1 rounded-md border ${
+                      selectedOrder.orderStatus !== 'PENDING' && selectedOrder.orderStatus !== 'CANCELED'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200/60 font-medium'
+                        : selectedOrder.orderStatus === 'PENDING'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200/60 font-medium'
+                        : 'bg-surface-container text-on-surface-variant/60 border-transparent'
+                    }`}>
+                      Duyệt đơn
                     </div>
-                    <div
-                      className={`p-2.5 rounded-lg ${
-                        ['SHIPPING', 'READY_FOR_PICKUP', 'COMPLETED'].includes(
-                          selectedOrder.orderStatus
-                        )
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : selectedOrder.orderStatus === 'PROCESSING'
-                          ? 'bg-primary-fixed text-on-primary-fixed-variant border border-primary/30'
-                          : 'bg-surface-container text-on-surface-variant opacity-60'
-                      }`}
-                    >
-                      <div className="font-bold flex items-center justify-center gap-1">
-                        <span className="material-symbols-outlined text-[14px]">sync</span> Đóng gói
-                      </div>
-                      <div className="text-[10px] font-mono mt-0.5">
-                        {selectedOrder.orderStatus === 'PROCESSING'
-                          ? 'Đang xử lý'
-                          : ['SHIPPING', 'READY_FOR_PICKUP', 'COMPLETED'].includes(
-                              selectedOrder.orderStatus
-                            )
-                          ? 'Đã bọc rơm'
-                          : 'Chờ xuất xưởng'}
-                      </div>
+                    {/* Bước 3: Đang chuẩn bị */}
+                    <div className={`py-2 px-1 rounded-md border ${
+                      ['SHIPPING', 'READY_FOR_PICKUP', 'COMPLETED'].includes(selectedOrder.orderStatus)
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200/60 font-medium'
+                        : selectedOrder.orderStatus === 'PROCESSING'
+                        ? 'bg-primary/10 text-primary border-primary/30 font-medium'
+                        : 'bg-surface-container text-on-surface-variant/60 border-transparent'
+                    }`}>
+                      Đang chuẩn bị
                     </div>
-                    <div
-                      className={`p-2.5 rounded-lg ${
-                        selectedOrder.orderStatus === 'COMPLETED'
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : selectedOrder.orderStatus === 'SHIPPING'
-                          ? 'bg-primary-fixed text-on-primary-fixed-variant border border-primary/30'
-                          : 'bg-surface-container text-on-surface-variant opacity-60'
-                      }`}
-                    >
-                      <div className="font-bold">
-                        {selectedOrder.deliveryType === 'PICKUP' ? 'Nhận tại quầy' : 'Giao hàng'}
-                      </div>
-                      <div className="text-[10px] font-mono mt-0.5">
-                        {selectedOrder.orderStatus === 'COMPLETED' ? 'Hoàn tất' : 'Chờ hoàn tất'}
-                      </div>
+                    {/* Bước 4: Vận chuyển / Hoàn tất */}
+                    <div className={`py-2 px-1 rounded-md border ${
+                      selectedOrder.orderStatus === 'COMPLETED'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200/60 font-medium'
+                        : selectedOrder.orderStatus === 'SHIPPING' || selectedOrder.orderStatus === 'READY_FOR_PICKUP'
+                        ? 'bg-primary/10 text-primary border-primary/30 font-medium'
+                        : 'bg-surface-container text-on-surface-variant/60 border-transparent'
+                    }`}>
+                      {selectedOrder.deliveryType === 'PICKUP' ? 'Nhận tại quầy' : 'Giao hàng'}
                     </div>
                   </div>
+                  {selectedOrder.orderStatus === 'CANCELED' && (
+                    <div className="mt-2 py-1.5 px-3 rounded-md bg-error/10 text-error text-xs font-medium">
+                      Đơn hàng đã hủy {selectedOrder.cancelReason ? `(${selectedOrder.cancelReason})` : ''}
+                    </div>
+                  )}
                 </div>
 
                 {/* Products Table in Detail */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface mb-2">
-                    Chi Tiết Tác Phẩm Gốm Trong Đơn
-                  </h4>
-                  <div className="border border-outline-variant/30 rounded-xl overflow-hidden">
+                  <div className="text-xs font-semibold text-on-surface mb-2">
+                    Sản phẩm trong đơn
+                  </div>
+                  <div className="border border-outline-variant/30 rounded-lg overflow-hidden">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-surface-container text-on-surface-variant font-semibold text-[11px]">
+                      <thead className="bg-surface-container text-on-surface-variant font-medium text-[11px]">
                         <tr>
-                          <th className="py-2.5 px-3">Tác phẩm</th>
+                          <th className="py-2.5 px-3">Sản phẩm</th>
                           <th className="py-2.5 px-3 text-center">SL</th>
                           <th className="py-2.5 px-3 text-right">Đơn giá</th>
                           <th className="py-2.5 px-3 text-right">Thành tiền</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-surface-container-high">
+                      <tbody className="divide-y divide-outline-variant/20">
                         {(selectedOrder.orderDetails || []).map((item) => (
                           <tr key={item.id}>
-                            <td className="py-3 px-3">
-                              <div className="font-semibold text-on-surface">{item.productName}</div>
-                              <div className="text-[10px] text-on-surface-variant">
+                            <td className="py-2.5 px-3">
+                              <div className="font-medium text-on-surface">{item.productName}</div>
+                              <div className="text-[11px] text-on-surface-variant mt-0.5">
                                 {item.classification}
                               </div>
                             </td>
-                            <td className="py-3 px-3 text-center font-mono font-medium">
+                            <td className="py-2.5 px-3 text-center font-medium">
                               {item.quantity}
                             </td>
-                            <td className="py-3 px-3 text-right font-mono">
+                            <td className="py-2.5 px-3 text-right text-on-surface-variant">
                               {formatCurrency(item.unitPrice)}
                             </td>
-                            <td className="py-3 px-3 text-right font-mono font-bold text-on-surface">
+                            <td className="py-2.5 px-3 text-right font-medium text-on-surface">
                               {formatCurrency(item.subTotal)}
                             </td>
                           </tr>
@@ -1457,33 +1431,33 @@ export const AdminOrdersPage = () => {
                 </div>
 
                 {/* Cost breakdown */}
-                <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 space-y-2 text-xs">
+                <div className="p-4 rounded-lg bg-surface-container-low border border-outline-variant/30 space-y-2 text-xs">
                   <div className="flex justify-between text-on-surface-variant">
-                    <span>Tổng tiền phôi gốm:</span>
-                    <span className="font-mono text-on-surface font-semibold">
+                    <span>Tạm tính:</span>
+                    <span className="text-on-surface font-medium">
                       {formatCurrency(selectedOrder.totalAmount - selectedOrder.shippingFee)}
                     </span>
                   </div>
                   <div className="flex justify-between text-on-surface-variant">
-                    <span>Phí vận chuyển bảo hiểm gốm:</span>
-                    <span className="font-mono text-emerald-800 font-semibold">
+                    <span>Phí vận chuyển:</span>
+                    <span className="text-on-surface font-medium">
                       {selectedOrder.shippingFee === 0
-                        ? '0₫ (Miễn phí xuất xưởng)'
+                        ? '0₫'
                         : formatCurrency(selectedOrder.shippingFee)}
                     </span>
                   </div>
-                  <div className="pt-2 border-t border-surface-container-high flex justify-between items-center text-sm font-bold text-on-surface">
-                    <span className="font-headline text-base">Tổng thanh toán:</span>
-                    <span className="font-headline text-lg font-bold text-primary">
+                  <div className="pt-2 border-t border-outline-variant/30 flex justify-between items-center text-sm">
+                    <span className="font-semibold text-on-surface">Tổng tiền:</span>
+                    <span className="font-semibold text-base text-primary">
                       {formatCurrency(selectedOrder.totalAmount)}
                     </span>
                   </div>
-                  <div className="pt-1 text-[11px] text-on-surface-variant flex items-center justify-between">
+                  <div className="pt-1 text-xs text-on-surface-variant flex items-center justify-between">
                     <span>
-                      Phương thức: <strong>{selectedOrder.paymentMethod}</strong>
+                      Hình thức: <span className="font-medium text-on-surface">{selectedOrder.paymentMethod}</span>
                     </span>
                     <span
-                      className={`font-bold px-2 py-0.5 rounded ${
+                      className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
                         selectedOrder.paymentStatus === 'PAID'
                           ? 'bg-emerald-50 text-emerald-800'
                           : 'bg-amber-50 text-amber-900'
