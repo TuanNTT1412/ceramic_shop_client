@@ -494,7 +494,10 @@ export const AdminOrdersPage = () => {
         if (o.id !== orderId) return o;
         const updated = { ...o, orderStatus: newStatus, updatedAt: nowIso };
         if (newStatus === 'SHIPPING' && !updated.shippedAt) updated.shippedAt = nowIso;
-        if (newStatus === 'COMPLETED' && !updated.completedAt) updated.completedAt = nowIso;
+        if (newStatus === 'COMPLETED') {
+          if (!updated.completedAt) updated.completedAt = nowIso;
+          updated.paymentStatus = 'PAID';
+        }
         if (newStatus === 'CANCELED' && !updated.canceledAt) updated.canceledAt = nowIso;
         return updated;
       })
@@ -505,7 +508,7 @@ export const AdminOrdersPage = () => {
         orderStatus: newStatus,
         updatedAt: nowIso,
         ...(newStatus === 'SHIPPING' && !prev.shippedAt ? { shippedAt: nowIso } : {}),
-        ...(newStatus === 'COMPLETED' && !prev.completedAt ? { completedAt: nowIso } : {}),
+        ...(newStatus === 'COMPLETED' ? { completedAt: prev.completedAt || nowIso, paymentStatus: 'PAID' } : {}),
         ...(newStatus === 'CANCELED' && !prev.canceledAt ? { canceledAt: nowIso } : {}),
       }));
     }
@@ -1041,14 +1044,6 @@ export const AdminOrdersPage = () => {
                             {order.paymentMethod}
                           </span>
                         </div>
-                        {/* Quick Toggle Payment Status */}
-                        <button
-                          type="button"
-                          onClick={() => togglePaymentStatus(order)}
-                          className="mt-1.5 text-[10px] text-on-surface-variant hover:text-primary transition-colors block underline decoration-dotted cursor-pointer"
-                        >
-                          Đổi {isPaid ? 'UNPAID' : 'PAID'}
-                        </button>
                       </td>
 
                       {/* Cột 5: Trạng thái đơn (OrderStatus) & Mốc thời gian */}
