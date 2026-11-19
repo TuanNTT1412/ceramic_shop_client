@@ -434,6 +434,20 @@ export const AdminOrdersPage = () => {
     return filteredOrders.slice(start, start + pageSize);
   }, [filteredOrders, currentPage, pageSize]);
 
+  // Danh sách trang phân đoạn thông minh (Sliding window pagination)
+  const paginationPages = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+  }, [totalPages, currentPage]);
+
   // Sao chép mã đơn vào Clipboard
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
@@ -1188,19 +1202,19 @@ export const AdminOrdersPage = () => {
         </div>
 
         {/* Pagination and Meta Info */}
-        <div className="px-5 py-3.5 bg-surface-container-lowest border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
-          <div className="flex items-center gap-2">
+        <div className="px-5 py-3.5 bg-surface-container-lowest border-t border-outline-variant/30 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 text-xs text-on-surface-variant">
+          <div className="shrink-0 whitespace-nowrap flex items-center gap-2">
             <span>
               Hiển thị{' '}
               <strong className="text-on-surface font-semibold">
                 {filteredOrders.length === 0
                   ? 0
-                  : `${(currentPage - 1) * pageSize + 1} - ${Math.min(
+                  : `${((currentPage - 1) * pageSize + 1).toLocaleString('vi-VN')} - ${Math.min(
                       currentPage * pageSize,
                       filteredOrders.length
-                    )}`}
+                    ).toLocaleString('vi-VN')}`}
               </strong>{' '}
-              trong <strong className="text-on-surface font-semibold">{filteredOrders.length}</strong>{' '}
+              trong <strong className="text-on-surface font-semibold">{filteredOrders.length.toLocaleString('vi-VN')}</strong>{' '}
               đơn hàng
             </span>
             <span className="hidden sm:inline text-outline-variant">•</span>
@@ -1209,36 +1223,47 @@ export const AdminOrdersPage = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-on-surface-variant disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-on-surface-variant disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer hover:bg-surface-container transition-colors"
+              title="Trang trước"
             >
               <span className="material-symbols-outlined text-[16px]">chevron_left</span>
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-                  currentPage === page
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/30 text-on-surface'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
+            {paginationPages.map((item, idx) =>
+              item === '...' ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="w-7 h-7 flex items-center justify-center text-xs text-on-surface-variant font-medium select-none"
+                >
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setCurrentPage(item)}
+                  className={`min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                    currentPage === item
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/30 text-on-surface'
+                  }`}
+                >
+                  {item}
+                </button>
+              )
+            )}
 
             <button
               type="button"
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               className="w-7 h-7 rounded-lg bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/30 text-on-surface-variant flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              title="Trang tiếp"
             >
               <span className="material-symbols-outlined text-[16px]">chevron_right</span>
             </button>

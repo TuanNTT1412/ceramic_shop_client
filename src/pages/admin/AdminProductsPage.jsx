@@ -1017,6 +1017,20 @@ export const AdminProductsPage = () => {
     return filteredProducts.slice(start, start + itemsPerPage);
   }, [filteredProducts, currentPage]);
 
+  // Cửa sổ phân trang thu gọn thông minh (Sliding window pagination)
+  const paginationPages = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+  }, [totalPages, currentPage]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedCategory, statusFilter, glazeFilter]);
@@ -1819,21 +1833,21 @@ export const AdminProductsPage = () => {
 
         {/* Chân Bảng: Phân Trang Chuẩn Master Data Table */}
         <div className="px-5 py-3.5 bg-surface-container-lowest border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
-          <div>
+          <div className="shrink-0 whitespace-nowrap text-on-surface-variant">
             Hiển thị{' '}
             <strong className="text-on-surface font-semibold">
               {filteredProducts.length === 0
                 ? 0
-                : `${(currentPage - 1) * itemsPerPage + 1} - ${Math.min(
+                : `${((currentPage - 1) * itemsPerPage + 1).toLocaleString('vi-VN')} - ${Math.min(
                     currentPage * itemsPerPage,
                     filteredProducts.length
-                  )}`}
+                  ).toLocaleString('vi-VN')}`}
             </strong>{' '}
-            trên <strong className="text-on-surface font-semibold">{filteredProducts.length}</strong>{' '}
+            trên <strong className="text-on-surface font-semibold">{filteredProducts.length.toLocaleString('vi-VN')}</strong>{' '}
             tác phẩm gốm mộc
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={currentPage <= 1}
@@ -1844,20 +1858,29 @@ export const AdminProductsPage = () => {
               <span className="material-symbols-outlined text-[16px]">chevron_left</span>
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-              <button
-                key={pageNum}
-                type="button"
-                onClick={() => setCurrentPage(pageNum)}
-                className={`w-8 h-8 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-                  pageNum === currentPage
-                    ? 'bg-primary text-on-primary shadow-xs'
-                    : 'bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30'
-                }`}
-              >
-                {pageNum}
-              </button>
-            ))}
+            {paginationPages.map((pageNum, idx) =>
+              pageNum === '...' ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="w-8 h-8 flex items-center justify-center text-xs text-on-surface-variant font-medium select-none"
+                >
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                    pageNum === currentPage
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
 
             <button
               type="button"
