@@ -116,6 +116,33 @@ export const AdminCategoriesPage = () => {
     );
   }, [categories, searchQuery]);
 
+  // Phân trang danh mục chuẩn Master Table
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
+  const totalPages = Math.max(1, Math.ceil(filteredCategories.length / itemsPerPage));
+  const paginatedCategories = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredCategories.slice(start, start + itemsPerPage);
+  }, [filteredCategories, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  // Cửa sổ phân trang thu gọn thông minh (Sliding window pagination)
+  const paginationPages = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+  }, [totalPages, currentPage]);
+
   // Thống kê nhanh
   const stats = useMemo(() => {
     const totalCategories = categories.length;
@@ -322,14 +349,14 @@ export const AdminCategoriesPage = () => {
                   </td>
                 </tr>
               ) : (
-                filteredCategories.map((cat, index) => (
+                paginatedCategories.map((cat, index) => (
                   <tr
                     key={cat.id}
                     className="hover:bg-surface-container-low/40 transition-colors group"
                   >
                     {/* STT */}
                     <td className="py-4 px-4 text-center font-label text-on-surface-variant font-medium">
-                      {String(index + 1).padStart(2, '0')}
+                      {String((currentPage - 1) * itemsPerPage + index + 1).padStart(2, '0')}
                     </td>
 
                     {/* Tên Danh Mục */}
@@ -405,22 +432,72 @@ export const AdminCategoriesPage = () => {
           </table>
         </div>
 
-        {/* Chân Bảng: Thống Kê & Phân Trang Chuẩn */}
-        <div className="px-5 py-3.5 bg-surface-container-lowest flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant border-t border-outline-variant/30">
-          <div className="flex items-center gap-2">
+        {/* Chân Bảng: Thống Kê & Phân Trang Chuẩn Master Data Table */}
+        <div className="px-5 py-3.5 bg-surface-container-lowest border-t border-outline-variant/30 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 text-xs text-on-surface-variant">
+          <div className="shrink-0 whitespace-nowrap flex items-center gap-2">
             <span>
-              Hiển thị <strong className="text-on-surface font-semibold">{filteredCategories.length}</strong> trên{' '}
-              <strong className="text-on-surface font-semibold">{categories.length}</strong> danh mục tác phẩm
+              Hiển thị{' '}
+              <strong className="text-on-surface font-semibold">
+                {filteredCategories.length === 0
+                  ? 0
+                  : `${((currentPage - 1) * itemsPerPage + 1).toLocaleString('vi-VN')} - ${Math.min(
+                      currentPage * itemsPerPage,
+                      filteredCategories.length
+                    ).toLocaleString('vi-VN')}`}
+              </strong>{' '}
+              trên <strong className="text-on-surface font-semibold">{filteredCategories.length.toLocaleString('vi-VN')}</strong>{' '}
+              danh mục tác phẩm
             </span>
             <span className="text-outline-variant">•</span>
             <span>
-              Tổng <strong className="text-primary font-semibold">{stats.totalProducts}</strong> tác phẩm phân loại
+              Tổng <strong className="text-primary font-semibold">{stats.totalProducts.toLocaleString('vi-VN')}</strong> tác phẩm phân loại
             </span>
           </div>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-medium border border-outline-variant/30">
-              Trang 1 / 1
-            </span>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
+              title="Trang trước"
+            >
+              <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+            </button>
+
+            {paginationPages.map((pageNum, idx) =>
+              pageNum === '...' ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="w-8 h-8 flex items-center justify-center text-xs text-on-surface-variant font-medium select-none"
+                >
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                    pageNum === currentPage
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
+              title="Trang tiếp theo"
+            >
+              <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+            </button>
           </div>
         </div>
       </div>
