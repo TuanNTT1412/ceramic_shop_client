@@ -97,6 +97,7 @@ export const ProductDetailPage = () => {
               content: r.comment || '',
               images: r.images || [],
               adminReply: r.adminReply,
+              replyAt: r.replyAt,
             }));
           } catch (e) {
             console.warn('Lỗi tải đánh giá sản phẩm:', e?.message);
@@ -865,6 +866,33 @@ export const ProductDetailPage = () => {
                         </span>
                       </button>
                     ))}
+                  </div>
+                )}
+
+                {/* LỜI HỒI ĐÁP TỪ XƯỞNG GỐM (SHOP ADMIN REPLY) */}
+                {rev.adminReply && (
+                  <div className="mt-3 p-3.5 sm:p-4 rounded-xl bg-[#f7f2eb] dark:bg-[#251e18] border-l-4 border-[#c2652a] dark:border-[#d47a3e] space-y-1.5 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c2652a] dark:text-[#d47a3e]">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                          />
+                        </svg>
+                        <span>Phản hồi từ Xưởng Hữu Nhật</span>
+                      </div>
+                      {rev.replyAt && (
+                        <span className="text-[10px] text-[#8a7a6c] dark:text-[#a89887] font-mono">
+                          {new Date(rev.replyAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#524337] dark:text-[#e0d6cb] leading-relaxed italic">
+                      “{rev.adminReply}”
+                    </p>
                   </div>
                 )}
               </div>

@@ -74,6 +74,7 @@ export const MyOrdersPage = () => {
             canPay: o.orderStatus === 'PENDING' && o.paymentStatus === 'UNPAID' && o.paymentMethod === 'PAYOS',
             hasReviewedAll: (o.orderDetails || []).length > 0 && (o.orderDetails || []).every((d) => Boolean(d.review)),
             hasReviewedAny: (o.orderDetails || []).some((d) => Boolean(d.review)),
+            hasReturnableItems: (o.orderDetails || []).some((d) => d.product?.isReturnable === true),
             items: (o.orderDetails || []).map((d) => ({
               id: d.id,
               title: d.productName,
@@ -81,6 +82,7 @@ export const MyOrdersPage = () => {
               spec: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
               price: d.unitPrice ?? d.price ?? 0,
               quantity: d.quantity,
+              isReturnable: d.product?.isReturnable === true,
               image:
                 d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
                 d.variant?.images?.[0]?.imageUrl ||
@@ -493,7 +495,14 @@ export const MyOrdersPage = () => {
                             <h3 className="font-headline text-lg sm:text-xl text-on-surface dark:text-[#f5efe6] font-semibold tracking-tight truncate">
                               {item.title}
                             </h3>
-                            <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body">{item.spec}</p>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body">{item.spec}</p>
+                              {!item.isReturnable && (
+                                <span className="text-[10px] text-stone-500 dark:text-stone-400 font-sans italic bg-stone-100 dark:bg-stone-800/60 px-1.5 py-0.5 rounded">
+                                  Độc bản • Không áp dụng đổi trả
+                                </span>
+                              )}
+                            </div>
                             <div className="flex items-center gap-2 text-xs text-on-surface dark:text-[#f5efe6] mt-0.5">
                               <span className="font-semibold">{formatCurrency(item.price)}</span>
                               <span className="text-on-surface-variant/70 dark:text-[#a89887]">× {item.quantity}</span>
@@ -635,14 +644,16 @@ export const MyOrdersPage = () => {
                       >
                         Mua lại tác phẩm
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/return-request/${order.id}`)}
-                        className="px-3.5 py-2 border border-amber-300 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
-                      >
-                        <span className="material-symbols-outlined text-[15px] text-amber-700">assignment_return</span>
-                        <span>Yêu cầu trả hàng</span>
-                      </button>
+                      {order.hasReturnableItems && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/return-request/${order.id}`)}
+                          className="px-3.5 py-2 border border-amber-300 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <span className="material-symbols-outlined text-[15px] text-amber-700">assignment_return</span>
+                          <span>Yêu cầu trả hàng</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {

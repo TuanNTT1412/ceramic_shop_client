@@ -46,12 +46,12 @@ export const ReturnRequestPage = () => {
         setOrder(orderData);
         // Chọn mặc định sản phẩm đầu tiên có thể đổi trả
         const firstReturnable = orderData.orderDetails?.find(
-          (d) => d.product?.isReturnable !== false
+          (d) => d.product?.isReturnable === true
         );
         if (firstReturnable) {
           setSelectedDetailId(firstReturnable.id);
-        } else if (orderData.orderDetails?.[0]) {
-          setSelectedDetailId(orderData.orderDetails[0].id);
+        } else {
+          setSelectedDetailId(null);
         }
       } catch (err) {
         console.error('Lỗi khi tải chi tiết đơn hàng:', err);
@@ -252,6 +252,26 @@ export const ReturnRequestPage = () => {
               </button>
             </div>
           </div>
+        ) : !order.orderDetails?.some((d) => d.product?.isReturnable === true) ? (
+          <div className="bg-white dark:bg-[#1c1815] rounded-2xl shadow-sm border border-outline-variant/40 dark:border-[#2e2620] p-8 sm:p-12 text-center space-y-4 animate-fadeIn">
+            <div className="w-16 h-16 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto">
+              <span className="material-symbols-outlined text-3xl">info</span>
+            </div>
+            <h3 className="font-headline text-xl font-bold text-on-surface dark:text-[#f5efe6]">
+              Đơn Hàng Không Áp Dụng Đổi Trả
+            </h3>
+            <p className="text-xs sm:text-sm text-on-surface-variant dark:text-[#a89887] max-w-md mx-auto leading-relaxed">
+              Các tác phẩm trong đơn hàng này thuộc danh mục tác phẩm độc bản / không hỗ trợ đổi trả theo chính sách của xưởng.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.MY_ORDERS)}
+              className="mt-4 px-6 py-2.5 bg-primary text-white text-xs font-semibold rounded-xl hover:bg-on-primary-fixed-variant transition-all cursor-pointer inline-flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+              <span>Quay Về Danh Sách Đơn Hàng</span>
+            </button>
+          </div>
         ) : (
           /* FORM KHỞI TẠO TICKET */
           <form
@@ -271,7 +291,7 @@ export const ReturnRequestPage = () => {
 
               <div className="grid grid-cols-1 gap-3">
                 {order.orderDetails?.map((detail) => {
-                  const isReturnable = detail.product?.isReturnable !== false;
+                  const isReturnable = detail.product?.isReturnable === true;
                   const isSelected = selectedDetailId === detail.id;
                   const primaryImage =
                     detail.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
@@ -318,8 +338,8 @@ export const ReturnRequestPage = () => {
                           {detail.classification || 'Phiên bản tiêu chuẩn'} • SL: {detail.quantity}
                         </p>
                         {!isReturnable && (
-                          <span className="inline-block mt-1 text-[11px] text-rose-700 font-medium">
-                            * Tác phẩm này không thuộc diện đổi trả
+                          <span className="inline-block mt-1 text-[11px] text-amber-700 dark:text-amber-400 font-medium italic">
+                            * Tác phẩm độc bản / không thuộc diện đổi trả
                           </span>
                         )}
                       </div>

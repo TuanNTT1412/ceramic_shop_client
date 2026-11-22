@@ -43,13 +43,25 @@
     transition: color 300ms ease-in-out;
   }
 
-  html.dark body {
+  html.dark body:not(:has(.admin-scope)) {
     background-color: var(--dark-bg-page);
     color: #d1c5b8;
   }
 
-  html.dark h1, html.dark h2, html.dark h3, html.dark h4 {
+  /* Chỉ đổi màu h1..h4 sang màu sáng trong Dark Mode khi KHÔNG ở trong trang Admin */
+  html.dark h1:not(.admin-scope *),
+  html.dark h2:not(.admin-scope *),
+  html.dark h3:not(.admin-scope *),
+  html.dark h4:not(.admin-scope *) {
     color: #f5efe6;
+  }
+
+  /* Khóa cứng màu chữ tiêu đề trang Admin luôn là màu nung trầm đậm, không bao giờ bị darkmode đổi */
+  .admin-scope h1,
+  .admin-scope h2,
+  .admin-scope h3,
+  .admin-scope h4 {
+    color: #2b221b !important;
   }
 }
 
