@@ -294,7 +294,7 @@ export const AdminCategoriesPage = () => {
             Quản Lý Danh Mục Tác Phẩm
           </h1>
           <p className="max-w-2xl text-xs md:text-sm text-on-surface-variant font-body mt-1 leading-relaxed">
-            Tổ chức và chuẩn hóa nhóm tác phẩm gốm mộc, đặc tính cốt đất và các dòng men tự nhiên của xưởng.
+            Tổ chức và chuẩn hóa nhóm tác phẩm gốm sứ nghệ thuật Hữu Nhật, đặc tính cốt đất và các dòng men thấu quang của xưởng.
           </p>
         </div>
 
@@ -458,7 +458,10 @@ export const AdminCategoriesPage = () => {
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang trước"
             >
@@ -477,7 +480,10 @@ export const AdminCategoriesPage = () => {
                 <button
                   key={pageNum}
                   type="button"
-                  onClick={() => setCurrentPage(pageNum)}
+                  onClick={() => {
+                    setCurrentPage(pageNum);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                     pageNum === currentPage
                       ? 'bg-primary text-on-primary shadow-xs'
@@ -492,7 +498,10 @@ export const AdminCategoriesPage = () => {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang tiếp theo"
             >

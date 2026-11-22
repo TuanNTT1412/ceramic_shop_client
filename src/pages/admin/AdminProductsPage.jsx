@@ -21,7 +21,7 @@ const INITIAL_PRODUCTS = [
     name: 'Bộ Ấm Trà Mộc Men Tro Củi',
     categoryId: 'cat-am-chen',
     categoryName: 'Ấm chén sa mộc',
-    description: 'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Sahara Atelier.',
+    description: 'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Gốm Sứ Nghệ Thuật Hữu Nhật.',
     isActive: true,
     glazeType: 'Men tro củi tự nhiên',
     primaryImage:
@@ -929,7 +929,7 @@ export const AdminProductsPage = () => {
             code: `PRD-${p.id.slice(-6).toUpperCase()}`,
             name: p.name,
             categoryId: p.categoryId,
-            categoryName: p.category?.name || 'Tác phẩm gốm mộc',
+            categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
             description: p.description || 'Cốt đất sét thô nung nhiệt cao 1300°C.',
             isActive: p.isActive !== false,
             isReturnable: p.isReturnable ?? true,
@@ -1092,7 +1092,7 @@ export const AdminProductsPage = () => {
   const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!productFormName.trim()) {
-      toast.warning('Vui lòng nhập tên tác phẩm gốm mộc!');
+      toast.warning('Vui lòng nhập tên tác phẩm gốm sứ nghệ thuật!');
       return;
     }
 
@@ -1139,7 +1139,7 @@ export const AdminProductsPage = () => {
         code: newSku,
         name: productFormName.trim(),
         categoryId: productFormCategory,
-        categoryName: selectedCat?.name || 'Tác phẩm gốm mộc',
+        categoryName: selectedCat?.name || 'Tác phẩm gốm sứ nghệ thuật',
         description: productFormDesc.trim(),
         isActive: productFormActive,
         isReturnable: productFormIsReturnable,
@@ -1844,14 +1844,17 @@ export const AdminProductsPage = () => {
                   ).toLocaleString('vi-VN')}`}
             </strong>{' '}
             trên <strong className="text-on-surface font-semibold">{filteredProducts.length.toLocaleString('vi-VN')}</strong>{' '}
-            tác phẩm gốm mộc
+            tác phẩm gốm sứ nghệ thuật Hữu Nhật
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang trước"
             >
@@ -1870,7 +1873,10 @@ export const AdminProductsPage = () => {
                 <button
                   key={pageNum}
                   type="button"
-                  onClick={() => setCurrentPage(pageNum)}
+                  onClick={() => {
+                    setCurrentPage(pageNum);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                     pageNum === currentPage
                       ? 'bg-primary text-on-primary shadow-xs'
@@ -1885,7 +1891,10 @@ export const AdminProductsPage = () => {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang tiếp theo"
             >
@@ -1930,7 +1939,7 @@ export const AdminProductsPage = () => {
               {/* Tên sản phẩm */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5 font-label">
-                  Tên Tác Phẩm Gốm Mộc *
+                  Tên Tác Phẩm Gốm Sứ Nghệ Thuật *
                 </label>
                 <input
                   type="text"
@@ -2027,7 +2036,7 @@ export const AdminProductsPage = () => {
                     label="Ảnh Đại Diện Tác Phẩm (Chọn từ thiết bị / thư mục)"
                     value={productFormImage}
                     onChange={setProductFormImage}
-                    helpText="Ảnh sẽ làm đại diện chính của mẻ tác phẩm gốm mộc."
+                    helpText="Ảnh sẽ làm đại diện chính của mẻ tác phẩm gốm sứ nghệ thuật."
                   />
                 </div>
               )}
@@ -2461,7 +2470,7 @@ export const AdminProductsPage = () => {
                     Mô Tả &amp; Đặc Tính Nghệ Thuật
                   </h4>
                   <div className="p-4 bg-surface-container-lowest rounded-md border border-outline-variant/40 text-xs text-on-surface-variant leading-relaxed">
-                    {selectedProductForDetail.description || 'Chưa có thông tin mô tả chi tiết cho tác phẩm gốm mộc này.'}
+                    {selectedProductForDetail.description || 'Chưa có thông tin mô tả chi tiết cho tác phẩm gốm sứ nghệ thuật này.'}
                   </div>
                 </div>
 

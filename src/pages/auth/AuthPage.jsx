@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth, useToast } from '../../context';
+import { useAuth, useToast, useTheme } from '../../context';
 import { ROUTES } from '../../constants';
 import { getErrorMessage } from '../../utils/format';
 
@@ -44,6 +44,7 @@ export const AuthPage = ({ initialTab = 'login' }) => {
   const [statusBanner, setStatusBanner] = useState(null); // { type, icon, title, desc }
 
   const { login, register } = useAuth();
+  const { isDark } = useTheme();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,6 +58,10 @@ export const AuthPage = ({ initialTab = 'login' }) => {
     setCurrentRole(role);
     setLoginEmail(ROLE_DATA[role].email);
     setLoginPassword(ROLE_DATA[role].password);
+    // Nếu chọn Nhân viên hoặc Quản trị, tự động khóa về tab đăng nhập
+    if (role !== 'CUSTOMER') {
+      setCurrentTab('login');
+    }
   };
 
   // Đổi tab Đăng nhập / Đăng ký
@@ -79,8 +84,8 @@ export const AuthPage = ({ initialTab = 'login' }) => {
       setStatusBanner({
         type: 'success',
         icon: 'check_circle',
-        title: 'Xác thực thành công (200 OK)',
-        desc: `Cấp Access Token (15p) & Refresh Token (7 ngày) thành công cho ${loginEmail} [${currentRole}].`,
+        title: 'Đăng nhập thành công',
+        desc: `Chào mừng ${userData?.name || 'Quý khách'} đã quay trở lại. Đang chuyển hướng...`,
       });
 
       setTimeout(() => {
@@ -102,13 +107,15 @@ export const AuthPage = ({ initialTab = 'login' }) => {
         err.message?.includes('502');
 
       if (isNetworkOrNotFound) {
+        const roleLabel =
+          currentRole === 'ADMIN' ? 'Quản trị viên' : currentRole === 'STAFF' ? 'Nhân viên' : 'Quý khách';
         setStatusBanner({
           type: 'success',
           icon: 'check_circle',
-          title: 'Xác thực thành công (Chế độ xem trước)',
-          desc: `Đã tạo phiên đăng nhập giả lập cho ${loginEmail} [${currentRole}].`,
+          title: 'Đăng nhập thành công',
+          desc: `Chào mừng ${roleLabel}. Hệ thống đang chuyển hướng...`,
         });
-        toast.success(`Đăng nhập thành công với vai trò ${currentRole}!`);
+        toast.success(`Đăng nhập thành công!`);
         setTimeout(() => {
           if (currentRole === 'ADMIN') {
             navigate(ROUTES.ADMIN.DASHBOARD);
@@ -146,11 +153,27 @@ export const AuthPage = ({ initialTab = 'login' }) => {
       setStatusBanner({
         type: 'success',
         icon: 'celebration',
-        title: 'Đăng ký thành công (201 Created)',
-        desc: `Chào mừng nghệ nhân ${regName} (${regEmail}). Tự động kích hoạt giỏ hàng nghệ nhân rỗng.`,
+        title: 'Đăng ký tài khoản thành công',
+        desc: `Chào mừng ${regName}. Hệ thống đang tự động đăng nhập và chuyển hướng...`,
       });
 
-      setTimeout(() => navigate(ROUTES.HOME), 1200);
+      // Tự động đăng nhập ngay sau khi đăng ký thành công
+      let loggedUser = null;
+      try {
+        loggedUser = await login({ email: regEmail, password: regPassword });
+      } catch (loginErr) {
+        console.warn('Tự động đăng nhập sau đăng ký không thành công:', loginErr);
+      }
+
+      setTimeout(() => {
+        if (loggedUser?.role === 'ADMIN') {
+          navigate(ROUTES.ADMIN.DASHBOARD);
+        } else if (redirectTarget) {
+          navigate(redirectTarget);
+        } else {
+          navigate(ROUTES.HOME);
+        }
+      }, 1000);
     } catch (err) {
       const isNetworkOrNotFound =
         !err.response ||
@@ -162,11 +185,24 @@ export const AuthPage = ({ initialTab = 'login' }) => {
         setStatusBanner({
           type: 'success',
           icon: 'celebration',
-          title: 'Đăng ký thành công (Chế độ xem trước)',
-          desc: `Tài khoản mẫu ${regName} (${regEmail}) đã được thiết lập với vai trò ${currentRole}.`,
+          title: 'Đăng ký tài khoản thành công',
+          desc: `Chào mừng ${regName}. Hệ thống đang hoàn tất thiết lập và chuyển hướng...`,
         });
         toast.success('Khởi tạo tài khoản thành công!');
-        setTimeout(() => navigate(ROUTES.HOME), 1200);
+
+        try {
+          await login({ email: regEmail, password: regPassword });
+        } catch (_) {}
+
+        setTimeout(() => {
+          if (currentRole === 'ADMIN') {
+            navigate(ROUTES.ADMIN.DASHBOARD);
+          } else if (redirectTarget) {
+            navigate(redirectTarget);
+          } else {
+            navigate(ROUTES.HOME);
+          }
+        }, 1000);
       } else {
         const message = getErrorMessage(err, 'Đăng ký không thành công. Vui lòng thử lại.');
         setStatusBanner({
@@ -183,117 +219,130 @@ export const AuthPage = ({ initialTab = 'login' }) => {
   };
 
   return (
-    <div className="w-full bg-background font-body text-on-background min-h-screen flex items-center justify-center p-4 sm:p-6 selection:bg-primary-fixed selection:text-primary">
+    <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background dark:text-[#d1c5b8] min-h-screen flex items-center justify-center p-4 sm:p-6 selection:bg-primary-fixed selection:text-primary transition-colors duration-300 ease-in-out">
       <div className="w-full max-w-6xl mx-auto py-6 sm:py-10">
         {/* Nút lùi về trang chủ */}
         <div className="mb-6">
           <Link
             to={ROUTES.HOME}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors group"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-on-surface-variant dark:text-[#a89887] hover:text-primary dark:hover:text-[#d47a3e] transition-colors group"
           >
             <span className="material-symbols-outlined text-sm transition-transform group-hover:-translate-x-1">
               arrow_back
             </span>
-            <span>Quay lại Trang Chủ Gốm Mộc</span>
+            <span>Quay lại Trang Chủ Hữu Nhật</span>
           </Link>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
           {/* ======================================================= */}
-          {/* CỘT TRÁI (5 CỘT): NGHỆ THUẬT ĐẤT NUNG & BẢO MẬT PHIÊN  */}
+          {/* CỘT TRÁI (5 CỘT): NGHỆ THUẬT SỨ THẤU QUANG             */}
           {/* ======================================================= */}
           <div className="lg:col-span-5 flex flex-col space-y-8">
-            {/* Huy hiệu thương hiệu */}
-            <div className="flex items-center space-x-3">
-              <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary shadow-xs">
-                <span className="material-symbols-outlined text-2xl">potted_plant</span>
+            {/* Huy hiệu thương hiệu Hữu Nhật */}
+            <div className="flex items-center space-x-2.5">
+              <div className="relative h-12 w-12 shrink-0">
+                <img
+                  src="/images/logo_v1.png"
+                  alt="Hữu Nhật Logo"
+                  className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ease-in-out drop-shadow-[0_2px_8px_rgba(230,170,80,0.3)] ${
+                    isDark ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                  }`}
+                />
+                <img
+                  src="/images/logo_dark.png"
+                  alt="Hữu Nhật Logo"
+                  className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ease-in-out drop-shadow-[0_2px_8px_rgba(230,170,80,0.3)] ${
+                    isDark ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                />
               </div>
               <div>
-                <span className="font-label text-xs uppercase tracking-widest text-primary font-semibold block">
-                  Artisan Identity
+                <span className="font-label text-xs uppercase tracking-widest text-primary dark:text-[#c5a059] font-semibold block">
+                  Gốm Sứ Nghệ Thuật
                 </span>
-                <h2 className="font-headline text-2xl sm:text-3xl text-on-background font-normal tracking-tight">
-                  Gốm Mộc Sahara
+                <h2 className="font-serif text-2xl sm:text-3xl text-on-background dark:text-[#f5efe6] font-bold tracking-tight">
+                  Hữu Nhật
                 </h2>
               </div>
             </div>
 
-            {/* Khối diễn họa sản phẩm gốm mộc tĩnh lặng */}
-            <div className="relative rounded-2xl overflow-hidden shadow-xs group">
+            {/* Khối diễn họa sản phẩm sứ thấu quang */}
+            <div className="relative rounded-2xl overflow-hidden shadow-xs group border border-outline-variant/20 dark:border-[#2e2620]">
               <div
                 className="bg-cover bg-center w-full h-80 sm:h-96 transform duration-700 group-hover:scale-105"
                 style={{ backgroundImage: `url('/images/hero-vase.jpg')` }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-on-background/85 via-on-background/30 to-transparent flex flex-col justify-end p-6 sm:p-8 text-inverse-on-surface">
                 <span className="text-xs uppercase tracking-widest font-label text-primary-fixed-dim mb-2 font-medium">
-                  Bản Quyền Nghệ Nhân
+                  Sứ Thấu Quang Bát Tràng
                 </span>
-                <p className="font-headline text-xl sm:text-2xl leading-snug">
-                  “Mỗi khối đất nung mang linh hồn của cát và lửa, gìn giữ giá trị độc bản cho từng
-                  khách hữu.”
+                <p className="font-serif text-xl sm:text-2xl leading-snug text-[#f5efe6]">
+                  “Ánh sáng xuyên thấu qua cốt sứ tinh khiết, đánh thức vẻ đẹp huyền diệu và tĩnh tại trong không gian.”
                 </p>
                 <div className="mt-4 flex items-center space-x-2 text-xs font-label text-primary-fixed">
-                  <span className="w-2 h-2 rounded-full bg-primary"></span>
-                  <span>Hệ sinh thái Nghệ thuật Đất nung Thượng hạng</span>
+                  <span className="w-2 h-2 rounded-full bg-primary dark:bg-[#d47a3e]"></span>
+                  <span>Gốm Sứ Nghệ Thuật Hữu Nhật</span>
                 </div>
               </div>
             </div>
-
-            {/* Khối Tri thức An Ninh & Giám sát Phiên - đã ẩn */}
           </div>
 
           {/* ======================================================= */}
           {/* CỘT PHẢI (7 CỘT): BIỂU MẪU XÁC THỰC TRUNG TÂM           */}
           {/* ======================================================= */}
           <div className="lg:col-span-7 flex flex-col">
-            <div className="bg-surface-container-lowest p-6 sm:p-10 md:p-12 rounded-3xl shadow-sm border border-outline-variant/30">
+            <div className="bg-surface-container-lowest dark:bg-[#1c1815] p-6 sm:p-10 md:p-12 rounded-3xl shadow-sm dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)] border border-outline-variant/30 dark:border-[#2e2620] transition-colors duration-300 ease-in-out">
               {/* Đầu đề Biểu Mẫu */}
               <div className="text-center sm:text-left mb-8">
-
-                <h1 className="font-headline text-3xl sm:text-4xl text-on-surface tracking-tight font-medium">
-                  Không Gian Nghệ Thuật Đất Nung
+                <h1 className="font-serif text-3xl sm:text-4xl text-on-surface dark:text-[#f5efe6] tracking-tight font-medium">
+                  Không Gian Sứ Thấu Quang Hữu Nhật
                 </h1>
-                <p className="font-body text-sm sm:text-base text-on-surface-variant mt-2 font-light">
-                  Khởi đầu hành trình thưởng lãm và quản trị kho tác phẩm gốm mộc độc bản.
+                <p className="font-body text-sm sm:text-base text-on-surface-variant dark:text-[#a89887] mt-2 font-light">
+                  {currentRole === 'CUSTOMER'
+                    ? 'Khởi đầu hành trình thưởng lãm và sở hữu các tác phẩm gốm sứ nghệ thuật độc bản.'
+                    : currentRole === 'STAFF'
+                    ? 'Cổng đăng nhập nghiệp vụ dành riêng cho Nhân viên quản lý xưởng và bán hàng.'
+                    : 'Cổng đăng nhập quản trị dành riêng cho Quản trị viên hệ thống Hữu Nhật.'}
                 </p>
               </div>
 
               {/* Role Simulator: Bộ Chuyển Đổi Mô Phỏng Vai Trò */}
               <div className="mb-8">
-                <div className="grid grid-cols-3 gap-2.5 p-1.5 bg-surface-container rounded-2xl">
+                <div className="grid grid-cols-3 gap-2.5 p-1.5 bg-surface-container dark:bg-[#141210] rounded-2xl border border-transparent dark:border-[#2e2620]">
                   <button
                     type="button"
                     onClick={() => handleSelectRole('CUSTOMER')}
-                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 ${
+                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
                       currentRole === 'CUSTOMER'
-                        ? 'bg-surface-container-lowest text-on-surface shadow-xs'
-                        : 'text-on-surface-variant hover:text-on-surface'
+                        ? 'bg-surface-container-lowest dark:bg-[#26201b] text-on-surface dark:text-[#f5efe6] shadow-xs'
+                        : 'text-on-surface-variant dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6]'
                     }`}
                   >
                     <span className="font-label text-xs font-semibold">Khách Hàng</span>
                   </button>
 
-                  {/* Nút Nghệ Nhân / Nhân Viên */}
+                  {/* Nút Nhân Viên */}
                   <button
                     type="button"
                     onClick={() => handleSelectRole('STAFF')}
-                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 ${
+                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
                       currentRole === 'STAFF'
-                        ? 'bg-surface-container-lowest text-on-surface shadow-xs'
-                        : 'text-on-surface-variant hover:text-on-surface'
+                        ? 'bg-surface-container-lowest dark:bg-[#26201b] text-on-surface dark:text-[#f5efe6] shadow-xs'
+                        : 'text-on-surface-variant dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6]'
                     }`}
                   >
-                    <span className="font-label text-xs font-semibold">Nghệ Nhân</span>
+                    <span className="font-label text-xs font-semibold">Nhân Viên</span>
                   </button>
 
                   {/* Nút Quản Trị */}
                   <button
                     type="button"
                     onClick={() => handleSelectRole('ADMIN')}
-                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 ${
+                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
                       currentRole === 'ADMIN'
-                        ? 'bg-surface-container-lowest text-on-surface shadow-xs'
-                        : 'text-on-surface-variant hover:text-on-surface'
+                        ? 'bg-surface-container-lowest dark:bg-[#26201b] text-on-surface dark:text-[#f5efe6] shadow-xs'
+                        : 'text-on-surface-variant dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6]'
                     }`}
                   >
                     <span className="font-label text-xs font-semibold">Quản Trị</span>
@@ -301,41 +350,50 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                 </div>
               </div>
 
-              {/* Thanh Tabs: Chuyển Đổi Đăng Nhập / Đăng Ký */}
-              <div className="flex items-center space-x-1 p-1 bg-surface-container-low rounded-xl mb-8">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchTab('login')}
-                  className={`flex-1 py-3 text-center rounded-lg font-label text-sm transition-all duration-200 ${
-                    currentTab === 'login'
-                      ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface font-medium'
-                  }`}
-                >
-                  Đăng Nhập
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchTab('register')}
-                  className={`flex-1 py-3 text-center rounded-lg font-label text-sm transition-all duration-200 ${
-                    currentTab === 'register'
-                      ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface font-medium'
-                  }`}
-                >
-                  Đăng Ký Thành Viên
-                </button>
-              </div>
+              {/* Thanh Tabs: Chuyển Đổi Đăng Nhập / Đăng Ký (Chỉ hiển thị cho Khách Hàng) */}
+              {currentRole === 'CUSTOMER' ? (
+                <div className="flex items-center space-x-1 p-1 bg-surface-container-low dark:bg-[#141210] rounded-xl mb-8 border border-transparent dark:border-[#2e2620]">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTab('login')}
+                    className={`flex-1 py-3 text-center rounded-lg font-label text-sm transition-all duration-200 cursor-pointer ${
+                      currentTab === 'login'
+                        ? 'bg-surface-container-lowest dark:bg-[#26201b] text-on-surface dark:text-[#f5efe6] font-semibold shadow-xs'
+                        : 'text-on-surface-variant dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6] font-medium'
+                    }`}
+                  >
+                    Đăng Nhập
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTab('register')}
+                    className={`flex-1 py-3 text-center rounded-lg font-label text-sm transition-all duration-200 cursor-pointer ${
+                      currentTab === 'register'
+                        ? 'bg-surface-container-lowest dark:bg-[#26201b] text-on-surface dark:text-[#f5efe6] font-semibold shadow-xs'
+                        : 'text-on-surface-variant dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6] font-medium'
+                    }`}
+                  >
+                    Đăng Ký Thành Viên
+                  </button>
+                </div>
+              ) : (
+                <div className="mb-8 p-3.5 rounded-2xl bg-surface-container-low/70 dark:bg-[#141210] border border-outline-variant/30 dark:border-[#2e2620] text-xs text-on-surface-variant dark:text-[#a89887] flex items-center justify-between">
+                  <span className="font-semibold text-on-surface dark:text-[#f5efe6]">Đăng Nhập Tài Khoản Nội Bộ</span>
+                  <span className="text-[11px] bg-primary/10 dark:bg-[#2a2018] text-primary dark:text-[#d47a3e] font-semibold px-2.5 py-1 rounded-full">
+                    {currentRole === 'ADMIN' ? 'Quyền Quản Trị Hệ Thống' : 'Quyền Nhân Viên'}
+                  </span>
+                </div>
+              )}
 
               {/* FORM ĐĂNG NHẬP */}
               {currentTab === 'login' && (
                 <form onSubmit={handleLoginSubmit} className="space-y-6">
                   <div className="space-y-1.5">
-                    <label className="font-label text-xs uppercase tracking-wider text-secondary font-semibold block">
+                    <label className="font-label text-xs uppercase tracking-wider text-secondary dark:text-[#a89887] font-semibold block">
                       Email Tài Khoản
                     </label>
                     <div className="relative">
-                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary text-xl pointer-events-none">
+                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] text-xl pointer-events-none">
                         mail
                       </span>
                       <input
@@ -343,15 +401,15 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         required
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="khachhang@sahara.vn hoặc artisan@gommoc.vn"
-                        className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low focus:bg-surface-container-lowest rounded-xl font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 shadow-inner border border-transparent focus:border-primary"
+                        placeholder="khachhang@huunhat.vn hoặc nhanvien@huunhat.vn"
+                        className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low dark:bg-[#141210] focus:bg-surface-container-lowest dark:focus:bg-[#221c17] rounded-xl font-body text-sm text-on-surface dark:text-[#f5efe6] placeholder:text-outline dark:placeholder:text-[#6b5d52] focus:outline-none focus:ring-1 focus:ring-primary dark:focus:ring-[#d47a3e] transition-all duration-200 shadow-inner border border-transparent dark:border-[#2e2620] focus:border-primary dark:focus:border-[#d47a3e]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="font-label text-xs uppercase tracking-wider text-secondary font-semibold block">
+                      <label className="font-label text-xs uppercase tracking-wider text-secondary dark:text-[#a89887] font-semibold block">
                         Mật Khẩu Bảo Mật
                       </label>
                       <button
@@ -359,13 +417,13 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         onClick={() =>
                           toast.info('Đã gửi liên kết khôi phục mật khẩu vào email đăng ký.')
                         }
-                        className="text-xs font-label text-primary hover:underline transition-colors"
+                        className="text-xs font-label text-primary dark:text-[#d47a3e] hover:underline transition-colors cursor-pointer"
                       >
                         Quên mật khẩu?
                       </button>
                     </div>
                     <div className="relative">
-                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary text-xl pointer-events-none">
+                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] text-xl pointer-events-none">
                         lock
                       </span>
                       <input
@@ -374,12 +432,12 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         placeholder="Nhập mật khẩu an toàn..."
-                        className="w-full pl-12 pr-12 py-3.5 bg-surface-container-low focus:bg-surface-container-lowest rounded-xl font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 shadow-inner border border-transparent focus:border-primary"
+                        className="w-full pl-12 pr-12 py-3.5 bg-surface-container-low dark:bg-[#141210] focus:bg-surface-container-lowest dark:focus:bg-[#221c17] rounded-xl font-body text-sm text-on-surface dark:text-[#f5efe6] placeholder:text-outline dark:placeholder:text-[#6b5d52] focus:outline-none focus:ring-1 focus:ring-primary dark:focus:ring-[#d47a3e] transition-all duration-200 shadow-inner border border-transparent dark:border-[#2e2620] focus:border-primary dark:focus:border-[#d47a3e]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowLoginPassword((prev) => !prev)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors p-1"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6] transition-colors p-1 cursor-pointer"
                         aria-label="Ẩn hiện mật khẩu"
                       >
                         <span className="material-symbols-outlined text-xl">
@@ -396,9 +454,9 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-4 h-4 rounded text-primary focus:ring-0 accent-primary cursor-pointer"
+                        className="w-4 h-4 rounded text-primary focus:ring-0 accent-primary dark:accent-[#d47a3e] cursor-pointer"
                       />
-                      <span className="font-label text-xs text-on-surface-variant font-medium">
+                      <span className="font-label text-xs text-on-surface-variant dark:text-[#a89887] font-medium">
                         Ghi nhớ đăng nhập an toàn
                       </span>
                     </label>
@@ -408,7 +466,7 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-primary hover:bg-surface-tint active:scale-[0.99] text-on-primary py-4 px-6 rounded-xl font-label text-sm font-semibold tracking-wide flex items-center justify-center space-x-2 transition-all duration-200 shadow-md group disabled:opacity-50"
+                    className="w-full bg-primary dark:bg-[#d47a3e] hover:bg-surface-tint dark:hover:bg-[#bd642c] active:scale-[0.99] text-on-primary py-4 px-6 rounded-xl font-label text-sm font-semibold tracking-wide flex items-center justify-center space-x-2 transition-all duration-200 shadow-md group disabled:opacity-50 cursor-pointer"
                   >
                     <span>{isSubmitting ? 'Đang xác thực...' : 'Đăng Nhập Ngay'}</span>
                     <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1">
@@ -418,15 +476,15 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                 </form>
               )}
 
-              {/* FORM ĐĂNG KÝ */}
+              {/* FORM ĐĂNG KÝ (DÀNH CHO KHÁCH HÀNG) */}
               {currentTab === 'register' && (
                 <form onSubmit={handleRegisterSubmit} className="space-y-5">
                   <div className="space-y-1.5">
-                    <label className="font-label text-xs uppercase tracking-wider text-secondary font-semibold block">
-                      Họ và Tên Nghệ Nhân / Khách Hữu
+                    <label className="font-label text-xs uppercase tracking-wider text-secondary dark:text-[#a89887] font-semibold block">
+                      Họ và Tên Khách Hàng
                     </label>
                     <div className="relative">
-                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary text-xl pointer-events-none">
+                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] text-xl pointer-events-none">
                         badge
                       </span>
                       <input
@@ -434,18 +492,18 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         required
                         value={regName}
                         onChange={(e) => setRegName(e.target.value)}
-                        placeholder="Ví dụ: Nguyễn Văn Mộc"
-                        className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low focus:bg-surface-container-lowest rounded-xl font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 shadow-inner border border-transparent focus:border-primary"
+                        placeholder="Ví dụ: Nguyễn Văn An"
+                        className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low dark:bg-[#141210] focus:bg-surface-container-lowest dark:focus:bg-[#221c17] rounded-xl font-body text-sm text-on-surface dark:text-[#f5efe6] placeholder:text-outline dark:placeholder:text-[#6b5d52] focus:outline-none focus:ring-1 focus:ring-primary dark:focus:ring-[#d47a3e] transition-all duration-200 shadow-inner border border-transparent dark:border-[#2e2620] focus:border-primary dark:focus:border-[#d47a3e]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label text-xs uppercase tracking-wider text-secondary font-semibold block">
+                    <label className="font-label text-xs uppercase tracking-wider text-secondary dark:text-[#a89887] font-semibold block">
                       Email Liên Hệ Chính
                     </label>
                     <div className="relative">
-                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary text-xl pointer-events-none">
+                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] text-xl pointer-events-none">
                         mail
                       </span>
                       <input
@@ -453,18 +511,18 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         required
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
-                        placeholder="nguyenvanmoc@domain.vn"
-                        className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low focus:bg-surface-container-lowest rounded-xl font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 shadow-inner border border-transparent focus:border-primary"
+                        placeholder="nguyenvanan@gmail.com"
+                        className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low dark:bg-[#141210] focus:bg-surface-container-lowest dark:focus:bg-[#221c17] rounded-xl font-body text-sm text-on-surface dark:text-[#f5efe6] placeholder:text-outline dark:placeholder:text-[#6b5d52] focus:outline-none focus:ring-1 focus:ring-primary dark:focus:ring-[#d47a3e] transition-all duration-200 shadow-inner border border-transparent dark:border-[#2e2620] focus:border-primary dark:focus:border-[#d47a3e]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-label text-xs uppercase tracking-wider text-secondary font-semibold block">
+                    <label className="font-label text-xs uppercase tracking-wider text-secondary dark:text-[#a89887] font-semibold block">
                       Thiết Lập Mật Khẩu
                     </label>
                     <div className="relative">
-                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary text-xl pointer-events-none">
+                      <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] text-xl pointer-events-none">
                         lock
                       </span>
                       <input
@@ -474,12 +532,12 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         placeholder="Tối thiểu 6 ký tự kèm chữ và số..."
-                        className="w-full pl-12 pr-12 py-3.5 bg-surface-container-low focus:bg-surface-container-lowest rounded-xl font-body text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary transition-all duration-200 shadow-inner border border-transparent focus:border-primary"
+                        className="w-full pl-12 pr-12 py-3.5 bg-surface-container-low dark:bg-[#141210] focus:bg-surface-container-lowest dark:focus:bg-[#221c17] rounded-xl font-body text-sm text-on-surface dark:text-[#f5efe6] placeholder:text-outline dark:placeholder:text-[#6b5d52] focus:outline-none focus:ring-1 focus:ring-primary dark:focus:ring-[#d47a3e] transition-all duration-200 shadow-inner border border-transparent dark:border-[#2e2620] focus:border-primary dark:focus:border-[#d47a3e]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowRegPassword((prev) => !prev)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary hover:text-on-surface transition-colors p-1"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#8a7c6f] hover:text-on-surface dark:hover:text-[#f5efe6] transition-colors p-1 cursor-pointer"
                         aria-label="Ẩn hiện mật khẩu"
                       >
                         <span className="material-symbols-outlined text-xl">
@@ -489,13 +547,13 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-surface-container rounded-xl flex items-center space-x-3 text-xs font-label text-on-surface-variant">
-                    <span className="material-symbols-outlined text-primary text-xl shrink-0">
+                  <div className="p-3.5 bg-surface-container dark:bg-[#141210] border border-transparent dark:border-[#2e2620] rounded-xl flex items-center space-x-3 text-xs font-label text-on-surface-variant dark:text-[#a89887]">
+                    <span className="material-symbols-outlined text-primary dark:text-[#d47a3e] text-xl shrink-0">
                       add_shopping_cart
                     </span>
                     <span>
                       Đăng ký sẽ tự động khởi tạo hồ sơ và{' '}
-                      <strong className="text-on-surface">Giỏ hàng cá nhân</strong> với cấu trúc
+                      <strong className="text-on-surface dark:text-[#f5efe6]">Giỏ hàng cá nhân</strong> với cấu trúc
                       phân quyền tương ứng.
                     </span>
                   </div>
@@ -503,7 +561,7 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-primary hover:bg-surface-tint active:scale-[0.99] text-on-primary py-4 px-6 rounded-xl font-label text-sm font-semibold tracking-wide flex items-center justify-center space-x-2 transition-all duration-200 shadow-md group disabled:opacity-50"
+                    className="w-full bg-primary dark:bg-[#d47a3e] hover:bg-surface-tint dark:hover:bg-[#bd642c] active:scale-[0.99] text-on-primary py-4 px-6 rounded-xl font-label text-sm font-semibold tracking-wide flex items-center justify-center space-x-2 transition-all duration-200 shadow-md group disabled:opacity-50 cursor-pointer"
                   >
                     <span>
                       {isSubmitting ? 'Đang khởi tạo tài khoản...' : 'Hoàn Tất Khởi Tạo Tài Khoản'}
@@ -520,13 +578,13 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                 <div
                   className={`mt-6 p-4 rounded-xl flex items-start space-x-3 transition-all duration-300 animate-slide-up ${
                     statusBanner.type === 'error'
-                      ? 'bg-error-container/40 text-on-error-container border border-error/20'
-                      : 'bg-primary/10 text-on-surface border border-primary/20'
+                      ? 'bg-error-container/40 dark:bg-red-950/40 text-on-error-container dark:text-red-300 border border-error/20 dark:border-red-900/50'
+                      : 'bg-primary/10 dark:bg-[#2a2018] text-on-surface dark:text-[#f5efe6] border border-primary/20 dark:border-[#4d3524]'
                   }`}
                 >
                   <span
                     className={`material-symbols-outlined text-xl shrink-0 ${
-                      statusBanner.type === 'error' ? 'text-error' : 'text-primary'
+                      statusBanner.type === 'error' ? 'text-error dark:text-red-400' : 'text-primary dark:text-[#d47a3e]'
                     }`}
                   >
                     {statusBanner.icon}
@@ -539,14 +597,14 @@ export const AuthPage = ({ initialTab = 'login' }) => {
               )}
 
               {/* Footer của Hộp Đăng Nhập */}
-              <div className="mt-8 pt-6 border-t border-outline-variant/30 flex items-center justify-end text-xs font-label text-secondary gap-4">
+              <div className="mt-8 pt-6 border-t border-outline-variant/30 dark:border-[#2e2620] flex items-center justify-end text-xs font-label text-secondary dark:text-[#8a7c6f] gap-4">
                 <div className="flex items-center space-x-4">
                   <button
                     type="button"
                     onClick={() =>
-                      toast.info('Chính sách bảo vệ bí mật dữ liệu nghệ thuật theo tiêu chuẩn Sahara.')
+                      toast.info('Chính sách bảo mật thông tin khách hàng và tác phẩm nghệ thuật Hữu Nhật.')
                     }
-                    className="hover:text-on-surface transition-colors"
+                    className="hover:text-on-surface dark:hover:text-[#f5efe6] transition-colors cursor-pointer"
                   >
                     Bảo Mật
                   </button>
@@ -554,17 +612,17 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                   <button
                     type="button"
                     onClick={() =>
-                      toast.info('Điều khoản dịch vụ và cam kết lưu kho gốm mộc độc bản.')
+                      toast.info('Điều khoản dịch vụ và cam kết bảo hành tác phẩm sứ thấu quang.')
                     }
-                    className="hover:text-on-surface transition-colors"
+                    className="hover:text-on-surface dark:hover:text-[#f5efe6] transition-colors cursor-pointer"
                   >
                     Điều Khoản
                   </button>
                   <span className="opacity-30">•</span>
                   <button
                     type="button"
-                    onClick={() => toast.info('Đường dây nóng nghệ nhân: 0982.388.xxx.')}
-                    className="hover:text-on-surface transition-colors"
+                    onClick={() => toast.info('Đường dây nóng hỗ trợ Hữu Nhật: 0982.388.xxx.')}
+                    className="hover:text-on-surface dark:hover:text-[#f5efe6] transition-colors cursor-pointer"
                   >
                     Trợ Giúp
                   </button>

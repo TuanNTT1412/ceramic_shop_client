@@ -6,7 +6,22 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 3. Base styles mặc định cho toàn web */
+/* 3. Biến màu Dark Theme: Đêm Lò Nung Củi (Than gỗ ấm #12100e) */
+:root {
+  --dark-bg-page: #12100e;
+  --dark-bg-nav: rgba(20, 18, 16, 0.95);
+  --dark-bg-banner: #1a1613;
+  --dark-bg-section-alt: #181411;
+  --dark-bg-card: #1c1815;
+  --dark-bg-card-elevated: #221c17;
+  --dark-bg-card-hover: #25201b;
+  --dark-bg-subbox: rgba(38, 32, 27, 0.8);
+  --dark-bg-footer: #0e0c0b;
+  --dark-border: #2e2620;
+  --dark-border-subtle: #221c17;
+}
+
+/* 4. Base styles mặc định cho toàn web */
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -18,12 +33,23 @@
     font-family: 'Be Vietnam Pro', sans-serif;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    transition: background-color 300ms ease-in-out, color 300ms ease-in-out;
   }
   
   h1, h2, h3, h4 {
     font-family: 'Newsreader', serif;
     color: #2b221b;
     letter-spacing: 0.01em;
+    transition: color 300ms ease-in-out;
+  }
+
+  html.dark body {
+    background-color: var(--dark-bg-page);
+    color: #d1c5b8;
+  }
+
+  html.dark h1, html.dark h2, html.dark h3, html.dark h4 {
+    color: #f5efe6;
   }
 }
 
@@ -35,10 +61,19 @@
 ::-webkit-scrollbar-track {
   background: #faf7f2;
 }
+.dark ::-webkit-scrollbar-track {
+  background: var(--dark-bg-page);
+}
 ::-webkit-scrollbar-thumb {
   background: #e5dacd;
   border-radius: 9999px;
 }
+.dark ::-webkit-scrollbar-thumb {
+  background: var(--dark-border);
+}
 ::-webkit-scrollbar-thumb:hover {
   background: #c2652a;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #d47a3e;
 }

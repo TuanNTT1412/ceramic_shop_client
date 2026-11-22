@@ -89,7 +89,7 @@ const INITIAL_REVIEWS = [
     productImage:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCbD_3IzObB4SCkKf5uWvpHRLWQ6IqA-eyuFImLibFDaZ6yccI11u2jIybBaP1fJSM0-yRLVj7qj_lp3qzEp05gIFvNP-zGEAWAg6J_a-6MeO0X0uGzVkjhp300dNN-g_Nnmr50toLuq5JTZ_c4xYyrHbR4Pi8beM_Ru3PnXouOaRXw13tGiuI-7U1WTQz5FhLoCYvSTV89Ck0k6pWz5DtjqrX1Rnd3SyOQ7xEm3nNezX53kW-XtjUF8Q',
     comment:
-      'Bày đồ ăn gia đình phong cách mộc mạc nhìn rất ấm cúng. Men không bị bám dầu mỡ và rửa rất dễ. Đồ gốm Sahara quả thực nâng niu bữa cơm gia đình!',
+      'Bày đồ ăn gia đình phong cách mộc mạc nhìn rất ấm cúng. Men không bị bám dầu mỡ và rửa rất dễ. Đồ gốm Hữu Nhật quả thực nâng niu bữa cơm gia đình!',
     images: [
       'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
     ],
@@ -115,7 +115,7 @@ const INITIAL_REVIEWS = [
       'Vành chén vuốt mỏng nhẹ vừa khít môi khi nhấp trà nóng. Màu men tro xám rêu phong biến ảo theo góc sáng rất có chiều sâu. Sẽ tiếp tục ủng hộ xưởng mẻ nung củi sau.',
     images: [],
     adminReply:
-      'Xưởng Sahara Atelier xin chân thành cảm ơn anh Đăng. Mẻ nung củi cuối thu vừa ra lò với sắc men rêu cổ độc bản, xưởng sẽ sớm gửi hình ảnh để anh thưởng lãm trước tiên!',
+      'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật xin chân thành cảm ơn anh Đăng. Mẻ nung củi cuối thu vừa ra lò với sắc men rêu cổ độc bản, xưởng sẽ sớm gửi hình ảnh để anh thưởng lãm trước tiên!',
     replyAt: '2024-10-18T16:00:00Z',
     replyTimeAgo: '1 tuần trước',
     isHidden: false,
@@ -125,8 +125,8 @@ const INITIAL_REVIEWS = [
 export const AdminReviewsPage = () => {
   const toast = useToast();
 
-  // Danh sách đánh giá
-  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
+  // Danh sách đánh giá từ máy chủ
+  const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -175,14 +175,14 @@ export const AdminReviewsPage = () => {
           id: r.id,
           customerName: r.user?.name || 'Trà hữu thưởng lãm',
           customerInitials: r.user?.name ? r.user.name.split(' ').pop().substring(0, 2).toUpperCase() : 'TH',
-          orderCode: r.orderDetail?.order?.id ? `ORD-${r.orderDetail.order.id.slice(-6).toUpperCase()}` : 'ORD-COMPLETED',
+          orderCode: r.orderDetail?.order?.id ? `#ORD-${r.orderDetail.order.id.slice(-6).toUpperCase()}` : null,
           createdAt: r.createdAt || new Date().toISOString(),
           timeAgo: formatDate(r.createdAt, false) || 'Vừa xong',
           rating: r.rating || 5,
-          productName: r.orderDetail?.product?.name || r.orderDetail?.classification || 'Tác phẩm Gốm Mộc',
-          productSku: r.orderDetail?.classification || 'Chế tác thủ công',
+          productName: r.orderDetail?.product?.name || r.orderDetail?.classification || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
+          productSku: r.orderDetail?.classification || null,
           productImage: r.images?.[0] || '/images/hero-vase.jpg',
-          comment: r.comment || 'Tác phẩm gốm mộc nung củi rất đẹp và chỉn chu.',
+          comment: r.comment || 'Chưa có lời bình nhận xét.',
           images: Array.isArray(r.images) ? r.images : [],
           adminReply: r.adminReply || null,
           replyAt: r.replyAt || null,
@@ -192,11 +192,12 @@ export const AdminReviewsPage = () => {
         setReviews(normalized);
         if (showNotice) toast.success(`Đã đồng bộ ${normalized.length} lời thẩm định từ máy chủ.`);
       } else {
-        if (showNotice) toast.info('Đang hiển thị danh sách lời thẩm định mẫu của xưởng.');
+        setReviews([]);
       }
     } catch (err) {
       console.warn('Lỗi gọi API đánh giá:', err?.message);
-      if (showNotice) toast.warning('Chưa kết nối được máy chủ, đang dùng dữ liệu dự phòng.');
+      setReviews([]);
+      if (showNotice) toast.warning('Chưa kết nối được máy chủ đánh giá.');
     } finally {
       setIsRefreshing(false);
     }
@@ -442,7 +443,7 @@ export const AdminReviewsPage = () => {
     link.setAttribute('href', url);
     link.setAttribute(
       'download',
-      `Sahara_Atelier_DanhGiaGom_${new Date().toISOString().slice(0, 10)}.csv`
+      `Huu_Nhat_DanhGiaGom_${new Date().toISOString().slice(0, 10)}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -703,7 +704,10 @@ export const AdminReviewsPage = () => {
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang trước"
             >
@@ -722,7 +726,10 @@ export const AdminReviewsPage = () => {
                 <button
                   key={pageNum}
                   type="button"
-                  onClick={() => setCurrentPage(pageNum)}
+                  onClick={() => {
+                    setCurrentPage(pageNum);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                     pageNum === currentPage
                       ? 'bg-primary text-on-primary shadow-xs'
@@ -737,7 +744,10 @@ export const AdminReviewsPage = () => {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang tiếp theo"
             >
@@ -763,10 +773,10 @@ export const AdminReviewsPage = () => {
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-md bg-primary text-on-primary flex items-center justify-center text-xs font-bold font-headline">
-                    M
+                    HN
                   </div>
                   <span className="text-[11px] font-label font-bold uppercase tracking-wider text-primary">
-                    Sahara Atelier Admin
+                    Hữu Nhật Admin
                   </span>
                 </div>
                 <h2 className="text-xl font-headline font-bold text-on-surface mt-1">
@@ -830,12 +840,12 @@ export const AdminReviewsPage = () => {
                   type="button"
                   onClick={() =>
                     handleInsertQuickTemplate(
-                      'Cảm ơn bạn đã tin chọn gốm mộc Sahara Atelier. Chúc bạn luôn tìm thấy niềm an vui và tĩnh tại trong từng khoảnh khắc thưởng trà!'
+                      'Cảm ơn bạn đã tin chọn Gốm Sứ Nghệ Thuật Hữu Nhật. Chúc bạn luôn tìm thấy niềm an vui và tĩnh tại trong không gian thưởng lãm!'
                     )
                   }
                   className="text-[11px] bg-surface-container px-2.5 py-1.5 rounded-lg text-on-surface hover:bg-primary/10 hover:text-primary transition-colors text-left border border-outline-variant/30"
                 >
-                  “Cảm ơn bạn đã tin chọn gốm mộc...”
+                  “Cảm ơn bạn đã tin chọn Hữu Nhật...”
                 </button>
                 <button
                   type="button"

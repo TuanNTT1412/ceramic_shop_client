@@ -32,6 +32,7 @@ export const orderApi = {
   // ==========================================
   // ADMIN & STAFF - QUẢN LÝ ĐƠN TOÀN HỆ THỐNG
   // ==========================================
+  adminGetDashboardStats: () => client.get('/orders/admin/stats'),
   adminGetAllOrders: (params) => client.get('/orders/admin', { params }),
   adminGetOrderDetail: (id) => client.get(`/orders/admin/${id}`),
   adminUpdateOrderStatus: (id, data) => client.patch(`/orders/admin/${id}/status`, data),

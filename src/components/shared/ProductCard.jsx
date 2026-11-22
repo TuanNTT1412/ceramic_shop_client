@@ -61,10 +61,10 @@ export const ProductCard = ({
 
   return (
     <div
-      className={`group flex flex-col rounded-2xl bg-surface-container-lowest p-4 shadow-xs hover:shadow-xl transition-all duration-300 border border-outline-variant/30 ${className}`}
+      className={`group flex flex-col rounded-2xl bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] p-4 shadow-xs hover:shadow-xl dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.5)] transition-[background-color,border-color,box-shadow] duration-300 ease-in-out border border-outline-variant/30 dark:border-[var(--dark-border)] ${className}`}
     >
       {/* Khung Ảnh Tác Phẩm */}
-      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-surface-container mb-4">
+      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-surface-container dark:bg-[var(--dark-bg-page)] mb-4 transition-colors duration-300 ease-in-out">
         <Link to={detailUrl} className="block w-full h-full">
           <img
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -87,33 +87,33 @@ export const ProductCard = ({
       {/* Thông Tin Tác Phẩm */}
       <div className="flex flex-col flex-1">
         {code && (
-          <span className="text-[11px] font-mono text-outline uppercase tracking-wider mb-1">
+          <span className="text-[11px] font-mono text-outline dark:text-[#8a7c6f] uppercase tracking-wider mb-1">
             MÃ: {code}
           </span>
         )}
 
         <Link
           to={detailUrl}
-          className="font-headline text-lg font-medium text-on-surface hover:text-primary transition-colors mb-1 line-clamp-1"
+          className="font-headline text-lg font-medium text-on-surface dark:text-[#f5efe6] hover:text-primary dark:hover:text-[#d47a3e] transition-colors mb-1 line-clamp-1"
         >
           {name}
         </Link>
 
         {spec && (
-          <p className="text-xs text-on-surface-variant mb-4 line-clamp-1">
+          <p className="text-xs text-on-surface-variant dark:text-[#a89887] mb-4 line-clamp-1">
             {spec}
           </p>
         )}
 
         {/* Thanh Giá Tiền & Nút Thêm Giỏ Hàng */}
-        <div className="mt-auto flex items-center justify-between pt-2 border-t border-outline-variant/20">
-          <span className="font-headline text-lg font-bold text-primary">
+        <div className="mt-auto flex items-center justify-between pt-2 border-t border-outline-variant/20 dark:border-[#2e2620]">
+          <span className="font-headline text-lg font-bold text-primary dark:text-[#d47a3e]">
             {displayPrice}
           </span>
 
           <button
             onClick={handleAddToCartClick}
-            className="w-9 h-9 rounded-lg bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface flex items-center justify-center transition-all duration-200 shadow-xs active:scale-95"
+            className="w-9 h-9 rounded-lg bg-surface-container dark:bg-[#26201b] hover:bg-primary dark:hover:bg-[#d47a3e] hover:text-on-primary text-on-surface dark:text-[#f5efe6] flex items-center justify-center transition-all duration-200 shadow-xs active:scale-95 cursor-pointer"
             title="Thêm vào giỏ hàng"
             aria-label="Thêm vào giỏ hàng"
           >

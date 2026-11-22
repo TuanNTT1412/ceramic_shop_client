@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AdminFilterProvider } from '../../context';
 import { AdminSidebar } from './AdminSidebar';
@@ -44,7 +44,20 @@ export const AdminLayout = ({ children }) => {
           }`}
         >
           <main className="w-full min-h-[calc(100vh-4rem)] p-4 sm:p-6 lg:p-8">
-            {children || <Outlet />}
+            <Suspense
+              fallback={
+                <div className="w-full h-96 flex flex-col items-center justify-center gap-3 text-primary animate-fadeIn">
+                  <span className="material-symbols-outlined text-4xl animate-spin">
+                    progress_activity
+                  </span>
+                  <span className="font-sans text-xs tracking-wider uppercase text-on-surface-variant font-medium">
+                    Đang nạp dữ liệu quản trị...
+                  </span>
+                </div>
+              }
+            >
+              {children || <Outlet />}
+            </Suspense>
           </main>
         </div>
       </div>

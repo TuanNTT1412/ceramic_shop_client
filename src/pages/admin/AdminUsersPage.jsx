@@ -40,7 +40,7 @@ const INITIAL_USERS = [
       date: '12/10/2024',
       comment:
         'Men nung củi hỏa biến rất sâu và ấm trà cầm rất đầm tay. Rót nước mượt mà không bị ngắt quãng. Xưởng đóng gói rơm mộc rất chỉn chu.',
-      productName: 'Bộ Tách Trà Men Mộc Sahara',
+      productName: 'Bộ Tách Trà Men Mộc Hữu Nhật',
     },
   },
   {
@@ -55,7 +55,7 @@ const INITIAL_USERS = [
     tier: 'Ban Quản Trị Cấp Cao',
     accumulatedSpend: 38200000,
     createdAt: '2023-11-04T14:10:00Z',
-    address: 'Xưởng Gốm Mộc, Thôn 1 Bát Tràng, Gia Lâm, Hà Nội',
+    address: 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật, Thôn 1 Bát Tràng, Gia Lâm, Hà Nội',
     _count: {
       orders: 34,
       reviews: 18,
@@ -120,7 +120,7 @@ const INITIAL_USERS = [
     role: 'CUSTOMER',
     avatar: null,
     isActive: false,
-    tier: 'Hội Viên Gốm Mộc',
+    tier: 'Hội Viên Hữu Nhật',
     accumulatedSpend: 1650000,
     createdAt: '2024-02-11T16:45:00Z',
     address: 'Số 45 Ngõ 12 Đặng Thai Mai, P. Quảng An, Q. Tây Hồ, Hà Nội',
@@ -255,8 +255,8 @@ const getInitials = (name) => {
 export const AdminUsersPage = () => {
   const toast = useToast();
 
-  // Danh sách người dùng trong hệ thống
-  const [users, setUsers] = useState(INITIAL_USERS);
+  // Danh sách người dùng trong hệ thống từ máy chủ
+  const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -306,67 +306,46 @@ export const AdminUsersPage = () => {
       // Backend chỉ trả dữ liệu khi có params tìm kiếm/lọc để tối ưu
       const response = await userApi.adminGetUsers(params);
 
-      if (response?.data && Array.isArray(response.data) && response.data.length > 0) {
-        // Chuẩn hóa dữ liệu từ backend gộp với format giao diện Stitch
-        const normalized = response.data.map((u) => {
-          const matchInitial = INITIAL_USERS.find((init) => init.id === u.id || init.email === u.email);
+      const rawList = Array.isArray(response?.data) ? response.data : response?.data?.users;
+      if (Array.isArray(rawList) && rawList.length > 0) {
+        // Chuẩn hóa dữ liệu từ backend, trường nào BE chưa có thì để null theo quy định
+        const normalized = rawList.map((u) => {
           return {
             id: u.id,
-            code: u.id.startsWith('USR-') ? u.id : `USR-${u.id.slice(-4).toUpperCase()}`,
-            name: u.name || matchInitial?.name || 'Hội viên gốm',
+            code: u.id.startsWith('USR-') ? u.id : `#${u.id.slice(-4).toUpperCase()}`,
+            name: u.name || 'Người dùng',
             email: u.email,
-            phone: formatPhoneNumber(u.phone || matchInitial?.phone || '0912.345.678'),
+            phone: u.phone ? formatPhoneNumber(u.phone) : null,
             role: u.role || 'CUSTOMER',
             avatar: u.avatar || null,
             isActive: u.isActive !== false,
             tier:
-              matchInitial?.tier ||
-              (u.role === 'ADMIN'
-                ? 'Ban Quản Trị Cấp Cao'
+              u.role === 'ADMIN'
+                ? 'Ban Quản Trị'
                 : u.role === 'STAFF'
-                ? 'Nghệ Nhân Xưởng Gốm'
-                : 'Hội Viên Gốm Mộc'),
-            accumulatedSpend: matchInitial?.accumulatedSpend || 2500000,
+                ? 'Nhân Viên'
+                : 'Hội Viên',
+            accumulatedSpend: u.accumulatedSpend ?? null,
             createdAt: u.createdAt || new Date().toISOString(),
-            address: matchInitial?.address || 'Hà Nội, Việt Nam',
+            address: u.address || null,
             _count: {
-              orders: u._count?.orders ?? matchInitial?._count?.orders ?? (u.role === 'CUSTOMER' ? 3 : 12),
-              reviews: u._count?.reviews ?? matchInitial?._count?.reviews ?? (u.role === 'CUSTOMER' ? 1 : 4),
-              addresses: u._count?.addresses ?? matchInitial?._count?.addresses ?? 1,
+              orders: u._count?.orders ?? null,
+              reviews: u._count?.reviews ?? null,
+              addresses: u._count?.addresses ?? null,
             },
-            recentOrder: matchInitial?.recentOrder || {
-              code: `#ORD-${u.id.slice(-6).toUpperCase()}`,
-              status: 'Đã hoàn tất',
-              productName: 'Bộ Ấm Trà Mộc Men Tro Củi',
-              spec: 'Số lượng: 01 • Dung tích 220ml',
-              amount: 1850000,
-              image:
-                'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-            },
-            recentReview: matchInitial?.recentReview || {
-              rating: 5,
-              date: '12/10/2024',
-              comment: 'Men nung củi hỏa biến rất sâu và ấm trà cầm rất đầm tay.',
-              productName: 'Tác phẩm Gốm Mộc Sahara',
-            },
+            recentOrder: u.recentOrder || null,
+            recentReview: u.recentReview || null,
           };
         });
         setUsers(normalized);
         if (showToastNotice) toast.success(`Đã tải ${normalized.length} tài khoản người dùng từ máy chủ.`);
       } else {
-        // Nếu API trả về mảng rỗng (theo cơ chế search-first của BE), dùng dữ liệu mẫu chất lượng cao
-        if (searchQuery.trim() || selectedRole || selectedStatus !== '') {
-          // Khi người dùng có tìm kiếm mà không thấy kết quả từ BE
-          // Giữ bộ lọc phía client trên INITIAL_USERS
-          filterClientUsers();
-        } else {
-          setUsers(INITIAL_USERS);
-          if (showToastNotice) toast.info('Đang hiển thị danh sách hội viên tiêu chuẩn của xưởng.');
-        }
+        setUsers([]);
       }
     } catch (err) {
       console.warn('Lỗi gọi API người dùng quản trị:', err?.message);
-      if (showToastNotice) toast.warning('Chưa kết nối được máy chủ, đang chạy chế độ dữ liệu mẫu.');
+      setUsers([]);
+      if (showToastNotice) toast.warning('Chưa kết nối được máy chủ tài khoản.');
     } finally {
       setIsRefreshing(false);
     }
@@ -616,7 +595,7 @@ export const AdminUsersPage = () => {
     link.setAttribute('href', url);
     link.setAttribute(
       'download',
-      `Sahara_Atelier_KhachHang_${new Date().toISOString().slice(0, 10)}.csv`
+      `Huu_Nhat_KhachHang_${new Date().toISOString().slice(0, 10)}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -830,7 +809,10 @@ export const AdminUsersPage = () => {
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang trước"
             >
@@ -849,7 +831,10 @@ export const AdminUsersPage = () => {
                 <button
                   key={pageNum}
                   type="button"
-                  onClick={() => setCurrentPage(pageNum)}
+                  onClick={() => {
+                    setCurrentPage(pageNum);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className={`min-w-[32px] h-8 px-2 rounded-lg flex items-center justify-center text-xs font-semibold transition-all cursor-pointer ${
                     pageNum === currentPage
                       ? 'bg-primary text-on-primary shadow-sm shadow-primary/20'
@@ -864,7 +849,10 @@ export const AdminUsersPage = () => {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface disabled:opacity-40 disabled:cursor-not-allowed border border-outline-variant/30 cursor-pointer"
               title="Trang sau"
             >
@@ -890,12 +878,12 @@ export const AdminUsersPage = () => {
           </div>
           <div>
             <h4 className="font-headline text-lg font-semibold text-on-surface">
-              Chính Sách Khách Hàng Thân Thiết Sahara Atelier
+              Chính Sách Khách Hàng Thân Thiết Hữu Nhật
             </h4>
             <p className="text-xs text-on-surface-variant max-w-xl mt-0.5 leading-relaxed font-light">
               Khách hàng đạt tổng doanh thu từ 10.000.000₫ được tự động nâng hạng{' '}
-              <strong className="font-semibold text-on-surface">Hội Viên Sa Thạch</strong> với đặc
-              quyền đặt trước các mẻ gốm mộc giới hạn và tham quan lò củi Bát Tràng.
+              <strong className="font-semibold text-on-surface">Hội Viên Thấu Quang</strong> với đặc
+              quyền đặt trước các tác phẩm gốm sứ nghệ thuật giới hạn và tham quan xưởng chế tác Bát Tràng.
             </p>
           </div>
         </div>
@@ -943,29 +931,32 @@ export const AdminUsersPage = () => {
 
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
-              {/* Member Tier Badge */}
-              <div className="bg-primary/5 p-4 rounded-xl flex items-center justify-between border border-primary/15">
+              {/* Thống kê đơn & chi tiêu của người dùng */}
+              <div className="bg-surface-container-low p-4 rounded-xl flex items-center justify-between border border-outline-variant/30">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold">
-                    <span className="material-symbols-outlined text-[20px]">stars</span>
+                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-headline font-bold">
+                    <span className="material-symbols-outlined text-[20px]">receipt_long</span>
                   </div>
                   <div>
                     <span className="text-xs font-bold text-on-surface block">
-                      {selectedUserForDrawer?.tier || 'Hội Viên Gốm Mộc'}
+                      {selectedUserForDrawer?.role === 'ADMIN'
+                        ? 'Ban Quản Trị Hệ Thống'
+                        : selectedUserForDrawer?.role === 'STAFF'
+                        ? 'Nhân Viên Điều Vận'
+                        : 'Khách Hàng'}
                     </span>
                     <span className="text-[11px] text-on-surface-variant">
-                      Tích lũy:{' '}
-                      {new Intl.NumberFormat('vi-VN', {
-                        style: 'currency',
-                        currency: 'VND',
-                      }).format(selectedUserForDrawer?.accumulatedSpend || 0)}{' '}
-                      • {selectedUserForDrawer?._count?.orders || 0} đơn thành công
+                      Tổng chi tiêu:{' '}
+                      {selectedUserForDrawer?.accumulatedSpend !== null
+                        ? new Intl.NumberFormat('vi-VN', {
+                            style: 'currency',
+                            currency: 'VND',
+                          }).format(selectedUserForDrawer.accumulatedSpend)
+                        : '0 ₫'}{' '}
+                      • {selectedUserForDrawer?._count?.orders ?? 0} đơn thành công
                     </span>
                   </div>
                 </div>
-                <span className="text-[11px] font-semibold text-primary bg-primary-fixed px-2.5 py-1 rounded-full border border-primary/20">
-                  Top 5%
-                </span>
               </div>
 
               {/* Contact & Addresses */}
@@ -983,7 +974,7 @@ export const AdminUsersPage = () => {
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-[16px] text-primary">phone</span>
                     <span className="text-on-surface font-medium font-mono">
-                      {formatPhoneNumber(selectedUserForDrawer?.phone)}
+                      {selectedUserForDrawer?.phone ? formatPhoneNumber(selectedUserForDrawer.phone) : 'Chưa có'}
                     </span>
                   </div>
                   <div className="flex items-start gap-2 pt-1">
@@ -993,7 +984,7 @@ export const AdminUsersPage = () => {
                     <div className="flex-1">
                       <span className="font-medium text-on-surface block">Địa chỉ mặc định:</span>
                       <span className="text-on-surface-variant leading-relaxed">
-                        {selectedUserForDrawer?.address}
+                        {selectedUserForDrawer?.address || 'Chưa cập nhật địa chỉ'}
                       </span>
                     </div>
                   </div>
@@ -1138,8 +1129,8 @@ export const AdminUsersPage = () => {
               </h3>
               <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">
                 {selectedUserForStatus.isActive
-                  ? `Tài khoản của ${selectedUserForStatus.name} (${selectedUserForStatus.email}) sẽ bị khóa ngay lập tức. Người dùng sẽ bị chấm dứt phiên làm việc và không thể đặt gốm mộc.`
-                  : `Khôi phục quyền truy cập cho ${selectedUserForStatus.name}. Khách hàng sẽ có thể đăng nhập và tiếp tục trải nghiệm xưởng gốm Sahara Atelier.`}
+                  ? `Tài khoản của ${selectedUserForStatus.name} (${selectedUserForStatus.email}) sẽ bị khóa ngay lập tức. Người dùng sẽ bị chấm dứt phiên làm việc và không thể đặt gốm sứ nghệ thuật.`
+                  : `Khôi phục quyền truy cập cho ${selectedUserForStatus.name}. Khách hàng sẽ có thể đăng nhập và tiếp tục trải nghiệm không gian Gốm Sứ Nghệ Thuật Hữu Nhật.`}
               </p>
             </div>
 
@@ -1247,7 +1238,7 @@ export const AdminUsersPage = () => {
                       CUSTOMER (Khách Thưởng Lãm)
                     </span>
                     <span className="text-[11px] text-on-surface-variant">
-                      Mua sắm, đặt gốm mộc, gửi đánh giá, theo dõi hành trình đơn hàng.
+                      Mua sắm, đặt tác phẩm gốm sứ, gửi đánh giá, theo dõi hành trình đơn hàng.
                     </span>
                   </div>
                 </div>
@@ -1271,10 +1262,10 @@ export const AdminUsersPage = () => {
                   />
                   <div>
                     <span className="font-bold text-xs block text-purple-900">
-                      STAFF (Nghệ Nhân / Điều Phối)
+                      STAFF (Nhân Viên / Điều Phối)
                     </span>
                     <span className="text-[11px] text-purple-800">
-                      Quản lý kho mộc, đóng gói rơm, cập nhật trạng thái lò nung.
+                      Quản lý kho tác phẩm, đóng gói và điều phối vận chuyển.
                     </span>
                   </div>
                 </div>

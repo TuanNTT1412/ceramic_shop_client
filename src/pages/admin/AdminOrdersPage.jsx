@@ -58,7 +58,7 @@ const INITIAL_ORDERS = [
     receiverName: 'Trần Khắc Vượng',
     receiverPhone: '0903.881.233',
     deliveryType: 'PICKUP',
-    deliveryAddress: 'Showroom Gốm Mộc, Thôn 1 Bát Tràng, Gia Lâm, HN (Kệ #VIP-04)',
+    deliveryAddress: 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật, Thôn 1 Bát Tràng, Gia Lâm, HN (Kệ #VIP-04)',
     shippingProvider: null,
     trackingCode: null,
     totalAmount: 1890000,
@@ -177,8 +177,8 @@ const STATUS_STYLES = {
 export const AdminOrdersPage = () => {
   const toast = useToast();
 
-  // Danh sách đơn hàng từ Backend kết hợp Mock Fallback
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  // Danh sách đơn hàng từ Backend
+  const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -219,6 +219,11 @@ export const AdminOrdersPage = () => {
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Drawer & Modal States
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -281,7 +286,7 @@ export const AdminOrdersPage = () => {
             receiverName: o.receiverName || 'Quý Khách',
             receiverPhone: formatPhoneNumber(o.receiverPhone || '0912.345.678'),
             deliveryType: o.deliveryType || 'SHIPPING',
-            deliveryAddress: o.deliveryAddress || 'Xưởng Gốm Mộc Bát Tràng',
+            deliveryAddress: o.deliveryAddress || 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật Bát Tràng',
             shippingProvider: o.shippingProvider || null,
             trackingCode: o.trackingCode || null,
             totalAmount: o.totalAmount || 0,
@@ -296,24 +301,28 @@ export const AdminOrdersPage = () => {
             updatedAt: o.updatedAt || null,
             orderDetails: (o.orderDetails || []).map((d) => ({
               id: d.id,
-              productName: d.productName || 'Tác phẩm Gốm Mộc',
+              productName: d.productName || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
               classification: d.classification || 'Men tro cổ truyền',
               unitPrice: d.unitPrice || 0,
               quantity: d.quantity || 1,
               subTotal: d.subTotal || d.unitPrice * d.quantity || 0,
-              image: d.imageUrl || '/images/product-1.jpg',
+              image:
+                d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
+                d.variant?.images?.[0]?.imageUrl ||
+                d.imageUrl ||
+                '/images/product-1.jpg',
             })),
           };
         });
         setOrders(normalized);
         if (showToastNotice) toast.success('Đã tải lại toàn bộ đơn hàng thực tế từ máy chủ!');
       } else {
-        // Nếu DB rỗng, giữ mock ban đầu để đảm bảo giao diện luôn hoàn mỹ
-        if (showToastNotice) toast.info('Đang hiển thị danh sách đơn hàng mô phỏng.');
+        setOrders([]);
       }
     } catch (err) {
-      console.warn('Lỗi kết nối admin orders API, sử dụng dữ liệu dự phòng:', err?.message);
-      if (showToastNotice) toast.warning('Chưa kết nối được máy chủ, đang dùng dữ liệu dự phòng.');
+      console.warn('Lỗi kết nối admin orders API:', err?.message);
+      setOrders([]);
+      if (showToastNotice) toast.warning('Chưa kết nối được máy chủ đơn hàng.');
     } finally {
       setIsRefreshing(false);
       setIsLoading(false);
@@ -720,7 +729,7 @@ export const AdminOrdersPage = () => {
 
   // Xuất Excel
   const exportExcel = () => {
-    toast.success(`Đang kết xuất tệp Excel ${filteredOrders.length} đơn hàng Gốm Mộc...`);
+    toast.success(`Đang kết xuất tệp Excel ${filteredOrders.length} đơn hàng Gốm Sứ Nghệ Thuật Hữu Nhật...`);
   };
 
   return (
@@ -1227,7 +1236,7 @@ export const AdminOrdersPage = () => {
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
               className="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-on-surface-variant disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer hover:bg-surface-container transition-colors"
               title="Trang trước"
             >
@@ -1246,7 +1255,7 @@ export const AdminOrdersPage = () => {
                 <button
                   key={item}
                   type="button"
-                  onClick={() => setCurrentPage(item)}
+                  onClick={() => handlePageChange(item)}
                   className={`min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                     currentPage === item
                       ? 'bg-primary text-on-primary shadow-sm'
@@ -1261,7 +1270,7 @@ export const AdminOrdersPage = () => {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
               className="w-7 h-7 rounded-lg bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/30 text-on-surface-variant flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               title="Trang tiếp"
             >
@@ -1692,7 +1701,7 @@ export const AdminOrdersPage = () => {
                   rows={2}
                   value={fulfillmentNotes}
                   onChange={(e) => setFulfillmentNotes(e.target.value)}
-                  placeholder="Lưu ý kiện gốm mộc nung mỏng manh, bưu tá vui lòng nhẹ tay và không xếp chồng vật nặng lên trên..."
+                  placeholder="Lưu ý kiện gốm sứ nghệ thuật mỏng manh, bưu tá vui lòng nhẹ tay và không xếp chồng vật nặng lên trên..."
                   className="w-full p-2.5 bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
                 />
               </div>
@@ -1876,7 +1885,7 @@ export const AdminOrdersPage = () => {
                       Lấy hàng thành công tại Xưởng Bát Tràng
                     </div>
                     <div className="text-[11px] text-on-surface-variant">
-                      Bưu tá ký nhận kiện gốm mộc nung củi bọc 5 lớp an toàn.
+                      Bưu tá ký nhận kiện gốm sứ nghệ thuật bọc 5 lớp an toàn.
                     </div>
                     <div className="text-[10px] text-outline font-mono mt-0.5">17:30, Hôm qua</div>
                   </div>

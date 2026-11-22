@@ -2,13 +2,13 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Gốm Mộc - Sahara Atelier. Chưng cất tinh hoa gốm thủ công nung củi sa thạch nhiệt độ cao 1300°C. Nơi vệt tro phong hóa tự nhiên và bàn tay nghệ nhân kiến tạo nên vẻ đẹp tĩnh tại, thô mộc vĩnh cửu."
+      content="Hữu Nhật - Gốm Sứ Nghệ Thuật. Tinh hoa gốm sứ thấu quang cao cấp Bát Tràng. Nơi ánh sáng và nghệ thuật chế tác hòa quyện tạo nên kiệt tác lung linh vĩnh cửu."
     />
-    <title>Gốm Mộc — Sahara Atelier | Tinh Hoa Gốm Nung Củi 1.300°C</title>
+    <title>Hữu Nhật — Gốm Sứ Nghệ Thuật | Sứ Thấu Quang Bát Tràng</title>
     <!-- Google Fonts & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,8 +24,28 @@
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function() {
+        try {
+          var mode = localStorage.getItem('ceramic_theme_mode');
+          var stored = localStorage.getItem('ceramic_theme');
+          var theme = 'dark';
+          if (mode === 'manual' && (stored === 'light' || stored === 'dark')) {
+            theme = stored;
+          } else {
+            var hour = new Date().getHours();
+            theme = (hour >= 6 && hour < 18) ? 'light' : 'dark';
+          }
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#faf5ee] text-[#3a302a] font-body antialiased">
+  <body class="bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] text-[#3a302a] dark:text-[#d1c5b8] font-body antialiased transition-colors duration-300 ease-in-out">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

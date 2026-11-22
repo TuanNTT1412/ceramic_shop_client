@@ -22,17 +22,17 @@ export const Input = forwardRef(({
       {label && (
         <label
           htmlFor={inputId}
-          className="text-xs font-semibold uppercase tracking-wider text-text-body flex items-center gap-1"
+          className="text-xs font-semibold uppercase tracking-wider text-text-body dark:text-[#d1c5b8] flex items-center gap-1"
         >
           {label}
-          {required && <span className="text-sahara-primary font-bold">*</span>}
+          {required && <span className="text-sahara-primary dark:text-[#d47a3e] font-bold">*</span>}
         </label>
       )}
 
       {/* Input Container */}
       <div className="relative flex items-center">
         {Icon && (
-          <div className="absolute left-3.5 text-text-muted pointer-events-none">
+          <div className="absolute left-3.5 text-text-muted dark:text-[#8a7c6f] pointer-events-none">
             <Icon className="w-4 h-4" />
           </div>
         )}
@@ -41,13 +41,13 @@ export const Input = forwardRef(({
           ref={ref}
           id={inputId}
           className={`
-            w-full bg-white text-text-main text-sm font-sans placeholder:text-text-muted/70
+            w-full bg-white dark:bg-[#1a1613] text-text-main dark:text-[#f5efe6] text-sm font-sans placeholder:text-text-muted/70 dark:placeholder:text-[#6b5d52]
             px-4 py-2.5 rounded-sm transition-all duration-150 outline-none
             ${Icon ? 'pl-10' : 'pl-4'}
             ${
               error
-                ? 'border border-red-500 bg-red-50/20 focus:border-red-500 focus:ring-2 focus:ring-red-200'
-                : 'border border-sahara-border-card hover:border-sahara-primary/40 focus:border-sahara-primary focus:ring-3 focus:ring-sahara-primary/15'
+                ? 'border border-red-500 bg-red-50/20 dark:bg-red-950/20 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:focus:ring-red-900/40'
+                : 'border border-sahara-border-card dark:border-[#2e2620] hover:border-sahara-primary/40 dark:hover:border-[#d47a3e]/40 focus:border-sahara-primary dark:focus:border-[#d47a3e] focus:ring-3 focus:ring-sahara-primary/15'
             }
             ${className}
           `}
@@ -57,7 +57,7 @@ export const Input = forwardRef(({
 
       {/* Báo lỗi đỏ (Error Message) */}
       {error && (
-        <p className="text-xs text-red-600 font-medium flex items-center gap-1 mt-0.5 animate-fade-in">
+        <p className="text-xs text-red-600 dark:text-red-400 font-medium flex items-center gap-1 mt-0.5 animate-fade-in">
           <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
             <path
               fillRule="evenodd"
@@ -71,7 +71,7 @@ export const Input = forwardRef(({
 
       {/* Chú thích thông thường (nếu không có lỗi) */}
       {!error && helperText && (
-        <p className="text-xs text-text-muted mt-0.5">{helperText}</p>
+        <p className="text-xs text-text-muted dark:text-[#8a7c6f] mt-0.5">{helperText}</p>
       )}
     </div>
   );

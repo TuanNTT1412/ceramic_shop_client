@@ -56,7 +56,7 @@ export const CollectionPage = () => {
               primaryVariant.images?.find((img) => img.isPrimary)?.imageUrl ||
               primaryVariant.images?.[0]?.imageUrl;
 
-            // Nếu ảnh DB là example.com hoặc không khả dụng, dùng ảnh gốm mộc Sahara
+            // Nếu ảnh DB là example.com hoặc không khả dụng, dùng ảnh sản phẩm mặc định Hữu Nhật
             const validImage =
               imgFromDb && !imgFromDb.includes('example.com')
                 ? imgFromDb
@@ -70,7 +70,7 @@ export const CollectionPage = () => {
                 primaryVariant.stockQuantity > 0
                   ? `CÒN ${primaryVariant.stockQuantity} TÁC PHẨM`
                   : 'HẾT HÀNG TẠI XƯỞNG',
-              category1: p.category?.name?.toUpperCase() || 'GỐM MỘC',
+              category1: p.category?.name?.toUpperCase() || 'GỐM SỨ NGHỆ THUẬT',
               category2: primaryVariant.variantName?.toUpperCase() || 'TIÊU CHUẨN',
               categoryGroup: p.category?.name || 'Tác Phẩm Gốm',
               glaze: p.category?.name || 'Men Tro Tự Nhiên',
@@ -78,7 +78,7 @@ export const CollectionPage = () => {
               title: p.name,
               desc:
                 p.description ||
-                'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Sahara Atelier.',
+                'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Gốm Sứ Nghệ Thuật Hữu Nhật.',
               price: `${priceNum.toLocaleString('vi-VN')}₫`,
               priceNumber: priceNum,
               image: validImage,
@@ -195,35 +195,29 @@ export const CollectionPage = () => {
   }, [filteredProducts, currentPage]);
 
   return (
-    <div className="w-full bg-[#faf6f0] text-[#2b241e] font-sans antialiased flex flex-col selection:bg-[#c2652a]/20 selection:text-[#c2652a]">
+    <div className="w-full bg-[#faf6f0] dark:bg-[#12100e] text-[#2b241e] dark:text-[#d1c5b8] font-sans antialiased flex flex-col selection:bg-[#c2652a]/20 selection:text-[#c2652a] transition-colors duration-300 ease-in-out">
       {/* ========================================================= */}
       {/* 1. HERO SEARCH BANNER SECTION                             */}
       {/* ========================================================= */}
-      <section className="bg-gradient-to-b from-[#f5ede2] via-[#faf6f0] to-[#faf6f0] py-10 px-4 sm:px-6 lg:px-8 border-b border-[#ece2d5]">
+      <section className="bg-gradient-to-b from-[#f5ede2] via-[#faf6f0] to-[#faf6f0] dark:from-[#1a1613] dark:via-[#141210] dark:to-[#12100e] py-10 px-4 sm:px-6 lg:px-8 border-b border-[#ece2d5] dark:border-[#2e2620] transition-colors duration-300 ease-in-out">
         <div className="max-w-7xl mx-auto">
-          {/* Eyebrow Label */}
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#c2652a] uppercase mb-2">
-            <span className="w-2 h-2 rounded-full bg-[#c2652a]"></span>
-            <span>Tuyển tập mẻ nung tháng 10 • Khí vận Sa Thạch</span>
-          </div>
-
           {/* Heading */}
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#26201b] font-normal leading-tight max-w-3xl">
-            Kho Tác Phẩm <span className="italic font-serif text-[#c2652a]">Gốm Mộc</span> Sa Thạch
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#26201b] dark:text-[#f5efe6] font-normal leading-tight max-w-3xl">
+            Bộ Sưu Tập <span className="italic font-serif text-[#c2652a] dark:text-[#d47a3e]">Gốm Sứ Nghệ Thuật</span> Hữu Nhật
           </h1>
 
-          <p className="mt-3 text-sm text-[#735e4d] max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm text-[#735e4d] dark:text-[#a89887] max-w-2xl leading-relaxed">
             Hội tụ 48 hiện vật nung mộc tự nhiên từ củi gỗ dầu ở nhiệt độ 1300°C. Mỗi vết tro bám, sắc hoả biến và đường chỉ vuốt tay đều giữ trọn vẹn nhịp thở của đất cằn duyên hải.
           </p>
 
           {/* Search Box Bar Lớn */}
           <form
             onSubmit={(e) => e.preventDefault()}
-            className="mt-7 w-full bg-white p-2.5 rounded-2xl shadow-[0_4px_20px_rgba(194,101,42,0.08)] border border-[#e8ded2] flex flex-col sm:flex-row items-center gap-3"
+            className="mt-7 w-full bg-white dark:bg-[#1c1815] p-2.5 rounded-2xl shadow-[0_4px_20px_rgba(194,101,42,0.08)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.4)] border border-[#e8ded2] dark:border-[#2e2620] flex flex-col sm:flex-row items-center gap-3 transition-colors duration-300 ease-in-out"
           >
             <div className="flex items-center flex-1 w-full pl-3 gap-3">
               <svg
-                className="w-5 h-5 text-[#9e8774] shrink-0"
+                className="w-5 h-5 text-[#9e8774] dark:text-[#8a7c6f] shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -240,12 +234,12 @@ export const CollectionPage = () => {
                 value={searchKeywords}
                 onChange={(e) => setSearchKeywords(e.target.value)}
                 placeholder="Tìm theo kiểu dáng (bình tỳ bà, tinh bình, chung trà), chất men tro..."
-                className="w-full text-xs text-[#26201b] placeholder-[#a69280] outline-none bg-transparent py-2"
+                className="w-full text-xs text-[#26201b] dark:text-[#f5efe6] placeholder-[#a69280] dark:placeholder-[#6b5d52] outline-none bg-transparent py-2"
               />
             </div>
             <button
               type="submit"
-              className="w-full sm:w-auto px-7 py-2.5 bg-[#c2652a] hover:bg-[#a8521d] text-white text-xs font-semibold rounded-xl transition-all duration-200 shadow-sm flex items-center justify-center gap-2 shrink-0"
+              className="w-full sm:w-auto px-7 py-2.5 bg-[#c2652a] dark:bg-[#d47a3e] hover:bg-[#a8521d] dark:hover:bg-[#bd642c] text-white text-xs font-semibold rounded-xl transition-all duration-200 shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
               <span>Truy Tìm</span>
               <svg
@@ -276,10 +270,10 @@ export const CollectionPage = () => {
           {/* ======================================================= */}
           <aside className="space-y-6">
             {/* Header Bộ Lọc */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#e5d8cb]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#e5d8cb] dark:border-[#2e2620]">
               <div className="flex items-center gap-2">
                 <svg
-                  className="w-4 h-4 text-[#c2652a]"
+                  className="w-4 h-4 text-[#c2652a] dark:text-[#d47a3e]"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -291,25 +285,25 @@ export const CollectionPage = () => {
                     d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
                   />
                 </svg>
-                <h3 className="font-serif font-bold text-sm text-[#26201b]">
+                <h3 className="font-serif font-bold text-sm text-[#26201b] dark:text-[#f5efe6]">
                   Bộ Lọc Tác Phẩm
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-[11px] text-[#a69280] hover:text-[#c2652a] transition-colors"
+                className="text-[11px] text-[#a69280] dark:text-[#8a7c6f] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors cursor-pointer"
               >
                 Thiết lập lại
               </button>
             </div>
 
             {/* 1. Dòng Men Tự Nhiên */}
-            <div className="bg-white p-4 rounded-xl border border-[#ebe1d5] shadow-xs space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#26201b]">
+            <div className="bg-white dark:bg-[#1c1815] p-4 rounded-xl border border-[#ebe1d5] dark:border-[#2e2620] shadow-xs space-y-3 transition-colors duration-300 ease-in-out">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#26201b] dark:text-[#f5efe6]">
                 <span>Dòng Men Tự Nhiên</span>
               </div>
-              <div className="space-y-2 text-xs text-[#524337]">
+              <div className="space-y-2 text-xs text-[#524337] dark:text-[#d1c5b8]">
                 {[
                   'Men Tro Củi Tự Nhiên',
                   'Men Sa Thạch Sa Mạc',
@@ -322,7 +316,7 @@ export const CollectionPage = () => {
                       type="checkbox"
                       checked={selectedGlazes.includes(glazeName)}
                       onChange={() => toggleGlaze(glazeName)}
-                      className="accent-[#c2652a] rounded-sm"
+                      className="accent-[#c2652a] dark:accent-[#d47a3e] rounded-sm"
                     />
                     <span>{glazeName}</span>
                   </label>
@@ -331,17 +325,17 @@ export const CollectionPage = () => {
             </div>
 
             {/* 2. Phân Loại Dáng Gốm */}
-            <div className="bg-white p-4 rounded-xl border border-[#ebe1d5] shadow-xs space-y-2">
-              <h4 className="text-xs font-semibold text-[#26201b] pb-1">
+            <div className="bg-white dark:bg-[#1c1815] p-4 rounded-xl border border-[#ebe1d5] dark:border-[#2e2620] shadow-xs space-y-2 transition-colors duration-300 ease-in-out">
+              <h4 className="text-xs font-semibold text-[#26201b] dark:text-[#f5efe6] pb-1">
                 Phân Loại Dáng Gốm
               </h4>
               <button
                 type="button"
                 onClick={() => setSelectedForm('all')}
-                className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-all ${
+                className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-all cursor-pointer ${
                   selectedForm === 'all'
-                    ? 'bg-[#faefe4] text-[#c2652a] font-semibold'
-                    : 'text-[#524337] hover:bg-[#faf6f0]'
+                    ? 'bg-[#faefe4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] font-semibold'
+                    : 'text-[#524337] dark:text-[#d1c5b8] hover:bg-[#faf6f0] dark:hover:bg-[#25201b]'
                 }`}
               >
                 <span>Tất cả dáng gốm</span>
@@ -359,10 +353,10 @@ export const CollectionPage = () => {
                   key={item.id || item.name}
                   type="button"
                   onClick={() => setSelectedForm(item.name)}
-                  className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-all ${
+                  className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-all cursor-pointer ${
                     selectedForm === item.name
-                      ? 'bg-[#faefe4] text-[#c2652a] font-semibold'
-                      : 'text-[#524337] hover:bg-[#faf6f0]'
+                      ? 'bg-[#faefe4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] font-semibold'
+                      : 'text-[#524337] dark:text-[#d1c5b8] hover:bg-[#faf6f0] dark:hover:bg-[#25201b]'
                   }`}
                 >
                   <span>{item.name}</span>
@@ -371,11 +365,11 @@ export const CollectionPage = () => {
             </div>
 
             {/* 3. Kỹ Thuật Lò & Cốt Đất */}
-            <div className="bg-white p-4 rounded-xl border border-[#ebe1d5] shadow-xs space-y-3">
-              <h4 className="text-xs font-semibold text-[#26201b]">
+            <div className="bg-white dark:bg-[#1c1815] p-4 rounded-xl border border-[#ebe1d5] dark:border-[#2e2620] shadow-xs space-y-3 transition-colors duration-300 ease-in-out">
+              <h4 className="text-xs font-semibold text-[#26201b] dark:text-[#f5efe6]">
                 Kỹ Thuật Lò & Cốt Đất
               </h4>
-              <div className="space-y-2 text-xs text-[#524337]">
+              <div className="space-y-2 text-xs text-[#524337] dark:text-[#d1c5b8]">
                 {[
                   'Lò củi truyền thống khử oxy 1300°C',
                   'Đất sa thạch ủ ẩm trên 6 tháng',
@@ -386,7 +380,7 @@ export const CollectionPage = () => {
                       type="checkbox"
                       checked={selectedTechniques.includes(tech)}
                       onChange={() => toggleTechnique(tech)}
-                      className="accent-[#c2652a] rounded-sm"
+                      className="accent-[#c2652a] dark:accent-[#d47a3e] rounded-sm"
                     />
                     <span>{tech}</span>
                   </label>
@@ -395,11 +389,11 @@ export const CollectionPage = () => {
             </div>
 
             {/* 4. Dấu Ấn Nghệ Nhân */}
-            <div className="bg-white p-4 rounded-xl border border-[#ebe1d5] shadow-xs space-y-2.5">
-              <h4 className="text-xs font-semibold text-[#26201b]">
+            <div className="bg-white dark:bg-[#1c1815] p-4 rounded-xl border border-[#ebe1d5] dark:border-[#2e2620] shadow-xs space-y-2.5 transition-colors duration-300 ease-in-out">
+              <h4 className="text-xs font-semibold text-[#26201b] dark:text-[#f5efe6]">
                 Dấu Ấn Nghệ Nhân
               </h4>
-              <div className="space-y-2 text-xs text-[#524337]">
+              <div className="space-y-2 text-xs text-[#524337] dark:text-[#d1c5b8]">
                 {[
                   { id: 'all', label: 'Tất cả nghệ nhân xưởng' },
                   { id: 'nnut', label: 'NNƯT. Trần Hữu Trọng' },
@@ -412,7 +406,7 @@ export const CollectionPage = () => {
                       name="artisan"
                       checked={artisanFilter === art.id}
                       onChange={() => setArtisanFilter(art.id)}
-                      className="accent-[#c2652a]"
+                      className="accent-[#c2652a] dark:accent-[#d47a3e]"
                     />
                     <span>{art.label}</span>
                   </label>
@@ -421,10 +415,10 @@ export const CollectionPage = () => {
             </div>
 
             {/* 5. Khoảng Giá Sưu Tầm */}
-            <div className="bg-white p-4 rounded-xl border border-[#ebe1d5] shadow-xs space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#26201b]">
+            <div className="bg-white dark:bg-[#1c1815] p-4 rounded-xl border border-[#ebe1d5] dark:border-[#2e2620] shadow-xs space-y-3 transition-colors duration-300 ease-in-out">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#26201b] dark:text-[#f5efe6]">
                 <span>Khoảng Giá Sưu Tầm</span>
-                <span className="text-[#c2652a]">
+                <span className="text-[#c2652a] dark:text-[#d47a3e]">
                   ≤ {priceRange.toLocaleString('vi-VN')}đ
                 </span>
               </div>
@@ -435,25 +429,25 @@ export const CollectionPage = () => {
                 step="50000"
                 value={priceRange}
                 onChange={(e) => setPriceRange(Number(e.target.value))}
-                className="w-full accent-[#c2652a] cursor-pointer"
+                className="w-full accent-[#c2652a] dark:accent-[#d47a3e] cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] text-[#9e8774]">
+              <div className="flex justify-between text-[11px] text-[#9e8774] dark:text-[#8a7c6f]">
                 <span>380.000đ</span>
                 <span>2.600.000đ</span>
               </div>
-              <div className="pt-2 border-t border-[#f0e7dd]">
-                <label className="flex items-start gap-2 text-xs text-[#524337] cursor-pointer">
+              <div className="pt-2 border-t border-[#f0e7dd] dark:border-[#2e2620]">
+                <label className="flex items-start gap-2 text-xs text-[#524337] dark:text-[#d1c5b8] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isCertifiedOnly}
                     onChange={(e) => setIsCertifiedOnly(e.target.checked)}
-                    className="accent-[#c2652a] rounded-sm mt-0.5"
+                    className="accent-[#c2652a] dark:accent-[#d47a3e] rounded-sm mt-0.5"
                   />
                   <div>
-                    <span className="font-medium text-[#26201b] block">
+                    <span className="font-medium text-[#26201b] dark:text-[#f5efe6] block">
                       Độc bản duy nhất kèm chứng thư
                     </span>
-                    <span className="text-[10px] text-[#8a7260]">
+                    <span className="text-[10px] text-[#8a7260] dark:text-[#8a7c6f]">
                       Có ấn triện khắc đáy lò nung
                     </span>
                   </div>
@@ -462,8 +456,8 @@ export const CollectionPage = () => {
             </div>
 
             {/* 6. Card Cam Kết Bảo Hành Bể Vỡ */}
-            <div className="bg-[#fcf8f3] p-4 rounded-xl border border-[#eedecf] space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c2652a]">
+            <div className="bg-[#fcf8f3] dark:bg-[#1a1512] p-4 rounded-xl border border-[#eedecf] dark:border-[#382d24] space-y-1.5 transition-colors duration-300 ease-in-out">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c2652a] dark:text-[#d47a3e]">
                 <svg
                   className="w-4 h-4"
                   fill="none"
@@ -479,8 +473,8 @@ export const CollectionPage = () => {
                 </svg>
                 <span>BẢO HÀNH VỠ NỨT</span>
               </div>
-              <p className="text-[11px] text-[#735e4d] leading-relaxed">
-                Mọi kiện gốm mộc được bao bọc 5 lớp xơ dừa và nẹp nan tre chống va đập. Mở hộp tại nhà an tâm 100%.
+              <p className="text-[11px] text-[#735e4d] dark:text-[#a89887] leading-relaxed">
+                Mọi tác phẩm gốm sứ được bao bọc 5 lớp chuyên dụng và nẹp góc chống va đập. Mở hộp tại nhà an tâm 100%.
               </p>
             </div>
           </aside>
@@ -490,9 +484,9 @@ export const CollectionPage = () => {
           {/* ======================================================= */}
           <section className="lg:col-span-3 space-y-6">
             {/* Header Lưới: Active Tags Filter & Đếm số lượng */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#ebe1d5]">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#1c1815] p-3 rounded-xl border border-[#ebe1d5] dark:border-[#2e2620] transition-colors duration-300 ease-in-out">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-[#8a7260] font-medium">Lọc theo:</span>
+                <span className="text-xs text-[#8a7260] dark:text-[#8a7c6f] font-medium">Lọc theo:</span>
                 {!(
                   searchKeywords.trim() !== '' ||
                   selectedForm !== 'all' ||
@@ -501,17 +495,17 @@ export const CollectionPage = () => {
                   artisanFilter !== 'all' ||
                   priceRange < 2600000
                 ) && (
-                  <span className="text-xs text-[#a08975] italic">Tất cả tác phẩm</span>
+                  <span className="text-xs text-[#a08975] dark:text-[#8a7c6f] italic">Tất cả tác phẩm</span>
                 )}
 
                 {/* Tag từ khóa tìm kiếm */}
                 {searchKeywords.trim() !== '' && (
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] text-[#c2652a] px-2.5 py-1 rounded-full border border-[#eddccc]">
+                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[#4d3524]">
                     <span>Từ khóa: "{searchKeywords}"</span>
                     <button
                       type="button"
                       onClick={() => setSearchKeywords('')}
-                      className="hover:text-black font-bold cursor-pointer text-sm leading-none"
+                      className="hover:text-black dark:hover:text-white font-bold cursor-pointer text-sm leading-none"
                       title="Xóa tìm kiếm"
                     >
                       ×
@@ -521,12 +515,12 @@ export const CollectionPage = () => {
 
                 {/* Tag dáng gốm */}
                 {selectedForm !== 'all' && (
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] text-[#c2652a] px-2.5 py-1 rounded-full border border-[#eddccc]">
+                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[#4d3524]">
                     <span>Dáng: {selectedForm}</span>
                     <button
                       type="button"
                       onClick={() => setSelectedForm('all')}
-                      className="hover:text-black font-bold cursor-pointer text-sm leading-none"
+                      className="hover:text-black dark:hover:text-white font-bold cursor-pointer text-sm leading-none"
                       title="Bỏ chọn dáng"
                     >
                       ×
@@ -538,13 +532,13 @@ export const CollectionPage = () => {
                 {selectedGlazes.map((glaze) => (
                   <span
                     key={glaze}
-                    className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] text-[#c2652a] px-2.5 py-1 rounded-full border border-[#eddccc]"
+                    className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[#4d3524]"
                   >
                     <span>{glaze}</span>
                     <button
                       type="button"
                       onClick={() => toggleGlaze(glaze)}
-                      className="hover:text-black font-bold cursor-pointer text-sm leading-none"
+                      className="hover:text-black dark:hover:text-white font-bold cursor-pointer text-sm leading-none"
                       title={`Bỏ lọc ${glaze}`}
                     >
                       ×
@@ -556,13 +550,13 @@ export const CollectionPage = () => {
                 {selectedTechniques.map((tech) => (
                   <span
                     key={tech}
-                    className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] text-[#c2652a] px-2.5 py-1 rounded-full border border-[#eddccc]"
+                    className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[#4d3524]"
                   >
                     <span>{tech}</span>
                     <button
                       type="button"
                       onClick={() => toggleTechnique(tech)}
-                      className="hover:text-black font-bold cursor-pointer text-sm leading-none"
+                      className="hover:text-black dark:hover:text-white font-bold cursor-pointer text-sm leading-none"
                       title={`Bỏ lọc ${tech}`}
                     >
                       ×
@@ -572,7 +566,7 @@ export const CollectionPage = () => {
 
                 {/* Tag nghệ nhân */}
                 {artisanFilter !== 'all' && (
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] text-[#c2652a] px-2.5 py-1 rounded-full border border-[#eddccc]">
+                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[#4d3524]">
                     <span>
                       Nghệ nhân: {
                         artisanFilter === 'nnut'
@@ -587,7 +581,7 @@ export const CollectionPage = () => {
                     <button
                       type="button"
                       onClick={() => setArtisanFilter('all')}
-                      className="hover:text-black font-bold cursor-pointer text-sm leading-none"
+                      className="hover:text-black dark:hover:text-white font-bold cursor-pointer text-sm leading-none"
                       title="Bỏ chọn nghệ nhân"
                     >
                       ×
@@ -597,12 +591,12 @@ export const CollectionPage = () => {
 
                 {/* Tag khoảng giá */}
                 {priceRange < 2600000 && (
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] text-[#c2652a] px-2.5 py-1 rounded-full border border-[#eddccc]">
+                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[#2a2018] text-[#c2652a] dark:text-[#d47a3e] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[#4d3524]">
                     <span>Giá ≤ {priceRange.toLocaleString('vi-VN')}₫</span>
                     <button
                       type="button"
                       onClick={() => setPriceRange(2600000)}
-                      className="hover:text-black font-bold cursor-pointer text-sm leading-none"
+                      className="hover:text-black dark:hover:text-white font-bold cursor-pointer text-sm leading-none"
                       title="Bỏ lọc giá"
                     >
                       ×
@@ -620,7 +614,7 @@ export const CollectionPage = () => {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-xs text-[#a69280] hover:text-[#c2652a] transition-colors underline cursor-pointer"
+                  className="text-xs text-[#a69280] dark:text-[#8a7c6f] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors underline cursor-pointer"
                 >
                   Xóa tất cả
                 </button>
@@ -629,22 +623,22 @@ export const CollectionPage = () => {
 
             {/* LƯỚI SẢN PHẨM (3 Cột) */}
             {isLoading ? (
-              <div className="bg-white rounded-2xl border border-[#ebdcd0] p-16 text-center space-y-4">
-                <div className="w-10 h-10 border-3 border-[#c2652a]/20 border-t-[#c2652a] rounded-full animate-spin mx-auto"></div>
-                <p className="font-serif text-base text-[#26201b]">Đang tải danh sách tác phẩm gốm mộc...</p>
+              <div className="bg-white dark:bg-[#1c1815] rounded-2xl border border-[#ebdcd0] dark:border-[#2e2620] p-16 text-center space-y-4 transition-colors duration-300 ease-in-out">
+                <div className="w-10 h-10 border-3 border-[#c2652a]/20 border-t-[#c2652a] dark:border-t-[#d47a3e] rounded-full animate-spin mx-auto"></div>
+                <p className="font-serif text-base text-[#26201b] dark:text-[#f5efe6]">Đang tải danh sách tác phẩm gốm sứ nghệ thuật...</p>
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#ebdcd0] p-12 text-center space-y-3">
-                <p className="font-serif text-lg text-[#26201b]">
+              <div className="bg-white dark:bg-[#1c1815] rounded-2xl border border-[#ebdcd0] dark:border-[#2e2620] p-12 text-center space-y-3 transition-colors duration-300 ease-in-out">
+                <p className="font-serif text-lg text-[#26201b] dark:text-[#f5efe6]">
                   Không tìm thấy tác phẩm phù hợp với bộ lọc
                 </p>
-                <p className="text-xs text-[#8a7260]">
+                <p className="text-xs text-[#8a7260] dark:text-[#a89887]">
                   Vui lòng thử điều chỉnh lại mức giá hoặc từ khóa tìm kiếm.
                 </p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="px-4 py-2 bg-[#c2652a] text-white text-xs rounded-xl hover:bg-[#a8521d] transition-colors"
+                  className="px-4 py-2 bg-[#c2652a] dark:bg-[#d47a3e] text-white text-xs rounded-xl hover:bg-[#a8521d] transition-colors cursor-pointer"
                 >
                   Xóa bộ lọc
                 </button>
@@ -657,10 +651,10 @@ export const CollectionPage = () => {
                   return (
                     <article
                       key={item.id}
-                      className="bg-white rounded-2xl border border-[#ebdcd0] overflow-hidden shadow-[0_2px_12px_rgba(194,101,42,0.04)] hover:shadow-[0_8px_24px_rgba(194,101,42,0.12)] hover:border-[#c2652a]/40 transition-all duration-300 flex flex-col group"
+                      className="bg-white dark:bg-[#1c1815] rounded-2xl border border-[#ebdcd0] dark:border-[#2e2620] overflow-hidden shadow-[0_2px_12px_rgba(194,101,42,0.04)] hover:shadow-[0_8px_24px_rgba(194,101,42,0.12)] dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.5)] hover:border-[#c2652a]/40 dark:hover:border-[#d47a3e]/50 transition-[background-color,border-color,box-shadow] duration-300 ease-in-out flex flex-col group"
                     >
                       {/* Khung Ảnh Sản Phẩm */}
-                      <div className="relative aspect-[4/5] bg-[#f3ece2] overflow-hidden">
+                      <div className="relative aspect-[4/5] bg-[#f3ece2] dark:bg-[#141210] overflow-hidden">
                         <Link to={detailUrl} className="block w-full h-full">
                           <img
                             src={item.image}
@@ -671,7 +665,7 @@ export const CollectionPage = () => {
                         </Link>
 
                         {/* Tag góc trên trái */}
-                        <div className="absolute top-3 left-3 bg-[#e8ded2]/90 backdrop-blur-xs text-[#5c493a] text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wider border border-[#dfd2c4]">
+                        <div className="absolute top-3 left-3 bg-[#e8ded2]/90 dark:bg-[#221c17]/90 backdrop-blur-xs text-[#5c493a] dark:text-[#d1c5b8] text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wider border border-[#dfd2c4] dark:border-[#382d24]">
                           {item.tag}
                         </div>
                       </div>
@@ -680,7 +674,7 @@ export const CollectionPage = () => {
                       <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                         <div>
                           {/* Phân loại phụ */}
-                          <div className="flex items-center gap-1.5 text-[10px] text-[#9c8472] font-semibold tracking-wider uppercase mb-1">
+                          <div className="flex items-center gap-1.5 text-[10px] text-[#9c8472] dark:text-[#c5a059] font-semibold tracking-wider uppercase mb-1">
                             <span>{item.category1}</span>
                             <span>•</span>
                             <span>{item.category2}</span>
@@ -688,24 +682,24 @@ export const CollectionPage = () => {
 
                           {/* Tiêu đề */}
                           <Link to={detailUrl}>
-                            <h4 className="font-serif font-bold text-sm text-[#26201b] group-hover:text-[#c2652a] transition-colors line-clamp-1">
+                            <h4 className="font-serif font-bold text-sm text-[#26201b] dark:text-[#f5efe6] group-hover:text-[#c2652a] dark:group-hover:text-[#d47a3e] transition-colors line-clamp-1">
                               {item.title}
                             </h4>
                           </Link>
 
                           {/* Mô tả tóm tắt */}
-                          <p className="text-xs text-[#735e4d] mt-1.5 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-[#735e4d] dark:text-[#a89887] mt-1.5 line-clamp-2 leading-relaxed">
                             {item.desc}
                           </p>
                         </div>
 
                         {/* Phần Chân Card: Giá & Thao tác */}
-                        <div className="pt-3 border-t border-[#f2e7db] flex items-center justify-between">
+                        <div className="pt-3 border-t border-[#f2e7db] dark:border-[#2e2620] flex items-center justify-between">
                           <div>
-                            <span className="block text-[9px] uppercase tracking-wider text-[#9c8472]">
+                            <span className="block text-[9px] uppercase tracking-wider text-[#9c8472] dark:text-[#8a7c6f]">
                               Giá Niêm Yết Xưởng
                             </span>
-                            <span className="text-sm font-bold text-[#26201b] font-serif">
+                            <span className="text-sm font-bold text-[#26201b] dark:text-[#d47a3e] font-serif">
                               {item.price}
                             </span>
                           </div>
@@ -714,7 +708,7 @@ export const CollectionPage = () => {
                             {/* Nút Xem Chi Tiết */}
                             <Link
                               to={detailUrl}
-                              className="w-8 h-8 rounded-lg border border-[#e5d6c8] text-[#735e4d] hover:text-[#c2652a] hover:bg-[#faefe4] flex items-center justify-center transition-colors"
+                              className="w-8 h-8 rounded-lg border border-[#e5d6c8] dark:border-[#2e2620] text-[#735e4d] dark:text-[#d1c5b8] hover:text-[#c2652a] dark:hover:text-[#d47a3e] hover:bg-[#faefe4] dark:hover:bg-[#26201b] flex items-center justify-center transition-colors"
                               title="Xem chi tiết"
                             >
                               <svg
@@ -742,7 +736,7 @@ export const CollectionPage = () => {
                             <button
                               type="button"
                               onClick={() => handleAddToCart(item)}
-                              className="px-3 py-1.5 rounded-lg bg-[#c2652a] hover:bg-[#a8521d] text-white text-xs font-semibold flex items-center gap-1 transition-colors shadow-2xs active:scale-95"
+                              className="px-3 py-1.5 rounded-lg bg-[#c2652a] dark:bg-[#d47a3e] hover:bg-[#a8521d] dark:hover:bg-[#bd642c] text-white text-xs font-semibold flex items-center gap-1 transition-colors shadow-2xs active:scale-95 cursor-pointer"
                             >
                               <svg
                                 className="w-3.5 h-3.5"

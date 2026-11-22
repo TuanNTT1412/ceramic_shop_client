@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useCart, useToast } from '../../context';
 import { ROUTES } from '../../constants';
 import { orderApi, reviewApi } from '../../api';
+import { formatCurrency, formatDate } from '../../utils/format';
 
 
 
@@ -49,22 +50,49 @@ export const MyOrdersPage = () => {
             id: o.id,
             code: o.orderCode,
             date: new Date(o.createdAt).toLocaleDateString('vi-VN'),
+            time: formatDate(o.createdAt, true) || new Date(o.createdAt).toLocaleString('vi-VN'),
             status: o.orderStatus,
             statusLabel: currentStatus.label,
             statusColor: currentStatus.color,
             statusIcon: currentStatus.icon,
             totalAmount: o.totalAmount,
-            paymentMethod: o.paymentMethod === 'PAYOS' ? 'Chuyển khoản QR (PayOS)' : 'Thanh toán khi nhận hàng (COD)',
+            totalPrice: formatCurrency(o.totalAmount),
+            paymentMethod: o.paymentMethod,
+            paymentMethodText: o.paymentMethod === 'PAYOS'
+              ? (o.paymentStatus === 'PAID' ? 'PayOS: Đã thanh toán' : 'PayOS: Chờ thanh toán')
+              : (o.paymentStatus === 'PAID' ? 'COD: Đã thanh toán' : 'COD: Thanh toán khi nhận hàng'),
+            paymentBadgeColor: o.paymentStatus === 'PAID'
+              ? 'bg-emerald-50 text-emerald-800'
+              : 'bg-amber-50 text-amber-800',
             deliveryType: o.deliveryType === 'PICKUP' ? 'Nhận tại cửa hàng' : 'Giao hàng tận nơi',
+            pickupAddress: o.deliveryType === 'PICKUP' ? {
+              title: 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật',
+              desc: 'Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội (08:00 - 21:00)',
+              hotline: '0912.345.678',
+            } : null,
             canCancel: o.orderStatus === 'PENDING',
             canPay: o.orderStatus === 'PENDING' && o.paymentStatus === 'UNPAID' && o.paymentMethod === 'PAYOS',
+            hasReviewedAll: (o.orderDetails || []).length > 0 && (o.orderDetails || []).every((d) => Boolean(d.review)),
+            hasReviewedAny: (o.orderDetails || []).some((d) => Boolean(d.review)),
             items: (o.orderDetails || []).map((d) => ({
               id: d.id,
               title: d.productName,
-              variant: d.variantName || 'Tác phẩm gốm mộc nung nhiệt cao',
-              price: d.price,
+              variant: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
+              spec: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
+              price: d.unitPrice ?? d.price ?? 0,
               quantity: d.quantity,
-              image: d.imageUrl || '/images/product-1.jpg',
+              image:
+                d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
+                d.variant?.images?.[0]?.imageUrl ||
+                d.variant?.images?.[0]?.url ||
+                d.imageUrl ||
+                '/images/product-1.jpg',
+              review: d.review ? {
+                id: d.review.id,
+                rating: d.review.rating,
+                comment: d.review.comment,
+                images: d.review.images || [],
+              } : null,
             })),
           };
         });
@@ -187,7 +215,7 @@ export const MyOrdersPage = () => {
     e.target.value = '';
   };
 
-  // Gửi đánh giá
+  // Gửi hoặc cập nhật đánh giá
   const handleSubmitReview = async () => {
     if (reviewContent.trim().length < 10) {
       toast.warning('Vui lòng chia sẻ cảm nhận từ 10 ký tự trở lên.');
@@ -202,27 +230,39 @@ export const MyOrdersPage = () => {
     try {
       // Chỉ gửi ảnh nếu là URL hợp lệ (backend validate z.string().url())
       const validUrls = reviewImages.filter((img) => typeof img === 'string' && (img.startsWith('http://') || img.startsWith('https://')));
-      await reviewApi.createReview({
-        orderDetailId,
-        rating: reviewStars,
-        comment: reviewContent.trim(),
-        images: validUrls,
-      });
-      toast.success(
-        'Đã gửi đánh giá thành công! Quý khách đã nhận được +50 điểm Mộc Viên vào tài khoản.'
-      );
+
+      if (reviewModalData?.reviewId) {
+        // Cập nhật đánh giá đã có
+        await reviewApi.updateReview(reviewModalData.reviewId, {
+          rating: reviewStars,
+          comment: reviewContent.trim(),
+          images: validUrls,
+        });
+        toast.success('Cập nhật đánh giá tác phẩm thành công!');
+      } else {
+        // Gửi mới đánh giá
+        await reviewApi.createReview({
+          orderDetailId,
+          rating: reviewStars,
+          comment: reviewContent.trim(),
+          images: validUrls,
+        });
+        toast.success('Đã gửi đánh giá thành công! Cảm ơn quý khách đã chia sẻ trải nghiệm.');
+      }
+
       setReviewModalData(null);
       setReviewContent('');
       setReviewImages([]);
       setReviewStars(5);
+      fetchOrders();
     } catch (err) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể gửi đánh giá, vui lòng thử lại';
+      const msg = err?.response?.data?.message || err?.message || 'Không thể lưu đánh giá, vui lòng thử lại';
       toast.error(msg);
     }
   };
 
   return (
-    <div className="w-full bg-background font-body text-on-background min-h-screen pb-20">
+    <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background min-h-screen pb-20">
       {/* Top Background Ambient Glow */}
       <div className="relative w-full overflow-hidden">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[320px] bg-gradient-to-b from-primary-fixed/40 via-surface-container/20 to-transparent blur-3xl pointer-events-none -z-10" />
@@ -234,15 +274,11 @@ export const MyOrdersPage = () => {
           {/* ========================================================= */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10">
             <div>
-              <div className="flex items-center gap-2 mb-2 text-xs font-semibold tracking-widest text-primary uppercase font-label">
-                <span className="inline-block w-6 h-[1.5px] bg-primary"></span>
-                <span>Tủ Lưu Niệm &amp; Khách Thân Thiết</span>
-              </div>
-              <h1 className="font-headline text-4xl sm:text-5xl text-on-surface font-semibold tracking-tight">
+              <h1 className="font-headline text-4xl sm:text-5xl text-on-surface dark:text-[#f5efe6] font-semibold tracking-tight">
                 Đơn Hàng &amp; Đánh Giá Của Tôi
               </h1>
-              <p className="text-sm sm:text-base text-on-surface-variant mt-2 font-body max-w-xl leading-relaxed">
-                Theo dõi hành trình từng kiện gốm mộc nung củi và sẻ chia cảm nhận thưởng thức chất đất cùng nghệ nhân xưởng.
+              <p className="text-sm sm:text-base text-on-surface-variant dark:text-[#a89887] mt-2 font-body max-w-xl leading-relaxed">
+                Theo dõi hành trình từng kiện tác phẩm gốm sứ nghệ thuật và chia sẻ cảm nhận thưởng lãm cùng Hữu Nhật.
               </p>
             </div>
 
@@ -252,7 +288,7 @@ export const MyOrdersPage = () => {
                 Tìm mã đơn hàng
               </label>
               <div className="relative flex items-center">
-                <span className="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[20px] pointer-events-none">
+                <span className="material-symbols-outlined absolute left-3.5 text-on-surface-variant dark:text-[#a89887] text-[20px] pointer-events-none">
                   search
                 </span>
                 <input
@@ -261,9 +297,9 @@ export const MyOrdersPage = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm theo ORD-..."
-                  className="w-full pl-10 pr-10 py-2.5 bg-surface-container-lowest text-on-surface placeholder:text-outline text-sm rounded-lg shadow-sm focus:outline-none focus:bg-surface-container-low transition-all font-body"
+                  className="w-full pl-10 pr-10 py-2.5 bg-surface-container-lowest dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] placeholder:text-outline text-sm rounded-lg shadow-sm focus:outline-none focus:bg-surface-container-low dark:focus:bg-[#181411] transition-all font-body"
                 />
-                <span className="absolute right-3 text-[10px] text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-mono">
+                <span className="absolute right-3 text-[10px] text-on-surface-variant dark:text-[#a89887] bg-surface-container dark:bg-[#1c1815] px-1.5 py-0.5 rounded font-mono">
                   ⌘K
                 </span>
               </div>
@@ -274,7 +310,7 @@ export const MyOrdersPage = () => {
           {/* STATUS FILTER TABS (PRISMA ORDER STATUS) */}
           {/* ========================================================= */}
           <div className="w-full overflow-x-auto pb-3 mb-8 scrollbar-none">
-            <div className="inline-flex items-center gap-2 p-1.5 bg-surface-container-low rounded-xl">
+            <div className="inline-flex items-center gap-2 p-1.5 bg-surface-container-low dark:bg-[#181411] rounded-xl">
               {[
                 { key: 'all', label: 'Tất cả' },
                 { key: 'pending', label: 'Chờ xác nhận' },
@@ -293,8 +329,8 @@ export const MyOrdersPage = () => {
                     type="button"
                     className={`status-tab px-4 py-2 rounded-lg text-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? 'font-semibold bg-surface-container-lowest text-primary shadow-sm'
-                        : 'font-medium text-on-surface-variant hover:text-on-surface'
+                        ? 'font-semibold bg-surface-container-lowest dark:bg-[#1c1815] text-primary shadow-sm'
+                        : 'font-medium text-on-surface-variant dark:text-[#a89887] hover:text-on-surface dark:hover:text-[#f5efe6]'
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -302,7 +338,7 @@ export const MyOrdersPage = () => {
                       className={`text-[10px] px-2 py-0.5 rounded-full ${
                         isActive
                           ? 'bg-primary/10 text-primary font-bold'
-                          : 'bg-surface-variant text-on-surface-variant'
+                          : 'bg-surface-variant dark:bg-[#221c17] text-on-surface-variant dark:text-[#a89887]'
                       }`}
                     >
                       {count}
@@ -318,14 +354,14 @@ export const MyOrdersPage = () => {
           {/* ========================================================= */}
           <div className="flex flex-col gap-8">
             {filteredOrders.length === 0 ? (
-              <div className="bg-surface-container-lowest rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30">
+              <div className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[#2e2620]">
                 <span className="material-symbols-outlined text-4xl text-outline">
                   inventory_2
                 </span>
-                <h3 className="font-headline text-xl text-on-surface font-semibold">
+                <h3 className="font-headline text-xl text-on-surface dark:text-[#f5efe6] font-semibold">
                   Không tìm thấy đơn hàng nào
                 </h3>
-                <p className="text-xs text-on-surface-variant">
+                <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
                   Quý khách có thể chọn danh mục khác hoặc thưởng lãm thêm các tác phẩm mẻ lò mới.
                 </p>
                 <Link
@@ -340,23 +376,19 @@ export const MyOrdersPage = () => {
                 <article
                   key={order.id}
                   data-order-status={order.status}
-                  className="bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6 relative transition-all hover:shadow-md"
+                  className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-6 relative transition-all hover:shadow-md"
                 >
                   {/* Card Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-4 pb-5 bg-surface-container-low/40 -mx-6 -mt-6 sm:-mx-8 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 rounded-t-2xl">
+                  <div className="flex flex-wrap items-center justify-between gap-4 pb-5 bg-surface-container-low/40 dark:bg-[#181411] -mx-6 -mt-6 sm:-mx-8 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 rounded-t-2xl">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-xs font-bold text-on-surface tracking-wider bg-surface-container px-2.5 py-1 rounded">
+                      <span className="font-mono text-xs font-bold text-on-surface dark:text-[#f5efe6] tracking-wider bg-surface-container dark:bg-[#1c1815] px-2.5 py-1 rounded">
                         {order.code}
                       </span>
-                      <span className="text-xs text-on-surface-variant flex items-center gap-1 font-label">
-                        <span className="material-symbols-outlined text-[15px]">schedule</span>{' '}
+                      <span className="text-xs text-on-surface-variant dark:text-[#a89887] font-label">
                         {order.time}
                       </span>
-                      <span className="text-xs text-on-surface-variant/40">•</span>
-                      <span className="text-xs text-on-surface-variant font-medium flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[15px] text-primary">
-                          {order.status === 'READY_FOR_PICKUP' ? 'storefront' : 'local_shipping'}
-                        </span>
+                      <span className="text-xs text-on-surface-variant/40 dark:text-[#a89887]">•</span>
+                      <span className="text-xs text-on-surface-variant dark:text-[#a89887] font-medium">
                         {order.deliveryType}
                       </span>
                     </div>
@@ -369,11 +401,6 @@ export const MyOrdersPage = () => {
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${order.statusDotColor} animate-pulse`}
                           />
-                        )}
-                        {order.statusIcon && (
-                          <span className="material-symbols-outlined text-[14px]">
-                            {order.statusIcon}
-                          </span>
                         )}
                         {order.statusLabel}
                       </span>
@@ -390,10 +417,7 @@ export const MyOrdersPage = () => {
 
                   {/* Processing / Workshop / Tracking / Cancel info banners */}
                   {order.workshopNote && (
-                    <div className="bg-surface-container-low/70 rounded-xl p-4 flex items-center gap-3 text-xs text-on-surface">
-                      <div className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary shrink-0">
-                        <span className="material-symbols-outlined text-[18px]">verified_user</span>
-                      </div>
+                    <div className="bg-surface-container-low/70 dark:bg-[#181411] rounded-xl p-4 flex items-center gap-3 text-xs text-on-surface dark:text-[#f5efe6]">
                       <p className="leading-relaxed">
                         <strong>Quy trình tuyển gốm:</strong> Nghệ nhân đang kiểm tra men và bọc đệm rơm 5 lớp để bảo vệ cốt gốm khi luân chuyển.
                       </p>
@@ -401,18 +425,17 @@ export const MyOrdersPage = () => {
                   )}
 
                   {order.pickupAddress && (
-                    <div className="bg-surface-container-low rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-on-surface-variant">
+                    <div className="bg-surface-container-low dark:bg-[#181411] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-on-surface-variant dark:text-[#a89887]">
                       <div className="flex items-start gap-3.5">
                         <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
                           <span className="material-symbols-outlined text-[20px]">pin_drop</span>
                         </div>
                         <div>
-                          <span className="font-semibold text-on-surface text-sm block">
+                          <span className="font-semibold text-on-surface dark:text-[#f5efe6] text-sm block">
                             {order.pickupAddress.title}
                           </span>
                           <span>{order.pickupAddress.desc}</span>
-                          <div className="text-primary font-medium mt-1 flex items-center gap-1">
-                            <span className="material-symbols-outlined text-[14px]">call</span>
+                          <div className="text-primary font-medium mt-1">
                             Hotline hỗ trợ: {order.pickupAddress.hotline}
                           </div>
                         </div>
@@ -420,18 +443,16 @@ export const MyOrdersPage = () => {
                       <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto">
                         <button
                           type="button"
-                          onClick={() => toast.info('Đang mở bản đồ chỉ đường đến cửa hàng Gốm Mộc...')}
-                          className="px-3.5 py-2 bg-surface-container-lowest text-on-surface hover:text-primary rounded-lg text-xs font-medium border border-outline-variant flex items-center gap-1.5 cursor-pointer"
+                          onClick={() => toast.info('Đang mở bản đồ chỉ đường đến showroom Hữu Nhật...')}
+                          className="px-3.5 py-2 bg-surface-container-lowest dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] hover:text-primary rounded-lg text-xs font-medium border border-outline-variant dark:border-[#2e2620] transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[15px]">map</span>
                           Xem chỉ đường cửa hàng
                         </button>
                         <button
                           type="button"
                           onClick={() => toast.info('Kết nối hotline cửa hàng: 0912.345.678')}
-                          className="px-3.5 py-2 bg-surface-container text-on-surface rounded-lg text-xs font-medium hover:bg-surface-container-high flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2 bg-surface-container dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] rounded-lg text-xs font-medium hover:bg-surface-container-high dark:hover:bg-[#26201b] transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[15px]">support_agent</span>
                           Liên hệ cửa hàng
                         </button>
                       </div>
@@ -439,15 +460,13 @@ export const MyOrdersPage = () => {
                   )}
 
                   {order.successNote && (
-                    <div className="bg-[#f6f0e8] rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs text-[#15803d] font-medium">
-                      <span className="material-symbols-outlined text-[18px]">done_all</span>
+                    <div className="bg-[#f6f0e8] dark:bg-[#181411] rounded-xl px-4 py-2.5 text-xs text-[#15803d] font-medium">
                       <span>{order.successNote}</span>
                     </div>
                   )}
 
                   {order.cancelReason && (
-                    <div className="bg-surface-container-low/80 rounded-xl p-4 flex items-center gap-3 text-xs text-[#b91c1c]">
-                      <span className="material-symbols-outlined text-[18px] shrink-0">info</span>
+                    <div className="bg-surface-container-low/80 dark:bg-[#181411] rounded-xl p-4 text-xs text-[#b91c1c]">
                       <span className="leading-relaxed">
                         Lý do hủy: {order.cancelReason}
                       </span>
@@ -463,7 +482,7 @@ export const MyOrdersPage = () => {
                       >
                         <div className="flex gap-4 items-center min-w-0">
                           {/* Khung ảnh vuông theo phong cách */}
-                          <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface-container-high">
+                          <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface-container-high dark:bg-[#26201b]">
                             <img
                               alt={item.title}
                               src={item.image}
@@ -471,20 +490,20 @@ export const MyOrdersPage = () => {
                             />
                           </div>
                           <div className="flex flex-col gap-1 min-w-0">
-                            <h3 className="font-headline text-lg sm:text-xl text-on-surface font-semibold tracking-tight truncate">
+                            <h3 className="font-headline text-lg sm:text-xl text-on-surface dark:text-[#f5efe6] font-semibold tracking-tight truncate">
                               {item.title}
                             </h3>
-                            <p className="text-xs text-on-surface-variant font-body">{item.spec}</p>
-                            <div className="flex items-center gap-2 text-xs text-on-surface mt-0.5">
-                              <span className="font-semibold">{item.price}</span>
-                              <span className="text-on-surface-variant/70">× {item.quantity}</span>
+                            <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body">{item.spec}</p>
+                            <div className="flex items-center gap-2 text-xs text-on-surface dark:text-[#f5efe6] mt-0.5">
+                              <span className="font-semibold">{formatCurrency(item.price)}</span>
+                              <span className="text-on-surface-variant/70 dark:text-[#a89887]">× {item.quantity}</span>
                             </div>
                           </div>
                         </div>
 
                         {order.items.length === 1 && (
                           <div className="text-right shrink-0 self-end sm:self-center">
-                            <span className="text-xs text-on-surface-variant block">
+                            <span className="text-xs text-on-surface-variant dark:text-[#a89887] block">
                               {(order.status === 'CANCELED' || order.status === 'CANCELLED')
                                 ? 'Giá trị đơn hủy'
                                 : order.status === 'READY_FOR_PICKUP'
@@ -494,11 +513,11 @@ export const MyOrdersPage = () => {
                             <span
                               className={`text-base font-semibold ${
                                 (order.status === 'CANCELED' || order.status === 'CANCELLED')
-                                  ? 'text-on-surface-variant/80'
+                                  ? 'text-on-surface-variant/80 dark:text-[#a89887]'
                                   : 'text-primary'
                               }`}
                             >
-                              {order.totalPrice}
+                              {order.totalPrice || formatCurrency(order.totalAmount)}
                             </span>
                           </div>
                         )}
@@ -506,28 +525,44 @@ export const MyOrdersPage = () => {
                     ))}
                   </div>
 
+                  {/* Hiển thị tổng thanh toán nếu đơn có nhiều hơn 1 sản phẩm */}
+                  {order.items.length > 1 && (
+                    <div className="pt-3 pb-1 flex items-center justify-between border-t border-outline-variant/30 dark:border-[#2e2620] text-xs">
+                      <span className="text-on-surface-variant dark:text-[#a89887] font-medium">
+                        Tổng cộng ({order.items.length} món gốm):
+                      </span>
+                      <div className="text-right">
+                        <span className="text-[11px] text-on-surface-variant dark:text-[#a89887] block">
+                          {(order.status === 'CANCELED' || order.status === 'CANCELLED')
+                            ? 'Giá trị đơn hủy'
+                            : order.status === 'READY_FOR_PICKUP'
+                            ? 'Tổng cần thanh toán'
+                            : 'Tổng thanh toán'}
+                        </span>
+                        <span className="text-base font-semibold text-primary">
+                          {order.totalPrice || formatCurrency(order.totalAmount)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Thông tin vận chuyển tinh gọn & thực tế (Cho đơn SHIPPING) */}
                   {order.status === 'SHIPPING' && (
-                    <div className="bg-surface-container-low rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                          <span className="material-symbols-outlined text-[22px]">local_shipping</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-semibold text-on-surface">
-                              Đơn vị vận chuyển: {order.shippingProvider || 'Đang bàn giao'}
+                    <div className="bg-surface-container-low dark:bg-[#181411] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-on-surface dark:text-[#f5efe6]">
+                            Đơn vị vận chuyển: {order.shippingProvider || 'Đang bàn giao'}
+                          </span>
+                          {order.trackingCode && (
+                            <span className="text-xs font-mono bg-surface-container-lowest dark:bg-[#1c1815] px-2 py-0.5 rounded border border-outline-variant dark:border-[#2e2620] font-semibold text-primary">
+                              {order.trackingCode}
                             </span>
-                            {order.trackingCode && (
-                              <span className="text-xs font-mono bg-surface-container-lowest px-2 py-0.5 rounded border border-outline-variant font-semibold text-primary">
-                                {order.trackingCode}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-on-surface-variant">
-                            {order.shippingNote || 'Kiện gốm đang trên đường vận chuyển, bọc chống sốc đa tầng.'}
-                          </p>
+                          )}
                         </div>
+                        <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
+                          {order.shippingNote || 'Kiện gốm đang trên đường vận chuyển, bọc chống sốc đa tầng.'}
+                        </p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
@@ -540,9 +575,8 @@ export const MyOrdersPage = () => {
                                 toast.success(`Đã sao chép mã vận đơn: ${order.trackingCode}`);
                               }
                             }}
-                            className="px-3.5 py-2 bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 border border-outline-variant cursor-pointer"
+                            className="px-3.5 py-2 bg-surface-container-lowest dark:bg-[#1c1815] hover:bg-surface-container dark:hover:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] text-xs font-medium rounded-lg transition-all border border-outline-variant dark:border-[#2e2620] cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-[15px]">content_copy</span>
                             Sao chép mã
                           </button>
                         )}
@@ -550,9 +584,8 @@ export const MyOrdersPage = () => {
                           href={order.trackingUrl || `https://i.ghtk.vn/${order.trackingCode || ''}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[15px]">open_in_new</span>
                           Tra cứu bưu cục
                         </a>
                       </div>
@@ -565,19 +598,19 @@ export const MyOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => setCancelModalOrder(order)}
-                        className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all flex items-center gap-1.5 bg-surface-container-low cursor-pointer"
+                        className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all bg-surface-container-low dark:bg-[#181411] cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[16px]">cancel</span>
                         Hủy đơn
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => toast.info('Đang chuyển hướng sang cổng thanh toán QR PayOS...')}
-                        className="px-5 py-2 rounded-lg text-xs font-semibold text-on-primary bg-primary hover:bg-primary/90 active:scale-95 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
-                        Thanh toán ngay
-                      </button>
+                      {order.canPay && (
+                        <button
+                          type="button"
+                          onClick={() => toast.info('Đang chuyển hướng sang cổng thanh toán QR PayOS...')}
+                          className="px-5 py-2 rounded-lg text-xs font-semibold text-on-primary bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer"
+                        >
+                          Thanh toán ngay
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -586,9 +619,8 @@ export const MyOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => toast.info('Kết nối trực tuyến với nghệ nhân xưởng nung...')}
-                        className="px-4 py-2 bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 bg-surface-container-low dark:bg-[#181411] hover:bg-surface-container dark:hover:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] text-xs font-semibold rounded-lg transition-all cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[16px]">chat</span>
                         Liên hệ hỗ trợ
                       </button>
                     </div>
@@ -599,25 +631,47 @@ export const MyOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => handleReorder(order)}
-                        className="px-4 py-2 border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 border border-outline-variant dark:border-[#2e2620] hover:bg-surface-container dark:hover:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] text-xs font-semibold rounded-lg transition-all cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[16px]">replay</span>
                         Mua lại tác phẩm
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => navigate(`/return-request/${order.id}`)}
+                        className="px-3.5 py-2 border border-amber-300 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-amber-700">assignment_return</span>
+                        <span>Yêu cầu trả hàng</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstItem = order.items?.[0];
+                          const existingReview = firstItem?.review;
                           setReviewModalData({
                             orderId: order.id,
-                            orderDetailId: order.items?.[0]?.id,
+                            orderDetailId: firstItem?.id,
+                            reviewId: existingReview?.id || null,
                             items: order.items || [],
                             title: order.items.map((i) => i.title).join(' & '),
-                          })
-                        }
-                        className="px-5 py-2.5 bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold rounded-lg shadow-sm active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+                          });
+                          if (existingReview) {
+                            setReviewStars(existingReview.rating || 5);
+                            setReviewContent(existingReview.comment || '');
+                            setReviewImages(existingReview.images || []);
+                          } else {
+                            setReviewStars(5);
+                            setReviewContent('');
+                            setReviewImages([]);
+                          }
+                        }}
+                        className={`px-5 py-2.5 text-xs font-semibold rounded-lg shadow-sm active:scale-95 transition-all cursor-pointer ${
+                          order.hasReviewedAny
+                            ? 'bg-surface-container-high dark:bg-[#26201b] hover:bg-surface-container-highest dark:hover:bg-[#2e2620] text-on-surface dark:text-[#f5efe6] border border-outline-variant/50 dark:border-[#2e2620]'
+                            : 'bg-primary hover:bg-primary/90 text-on-primary'
+                        }`}
                       >
-                        <span className="material-symbols-outlined text-[16px]">rate_review</span>
-                        Viết đánh giá kèm ảnh
+                        {order.hasReviewedAny ? 'Chỉnh sửa đánh giá' : 'Viết đánh giá kèm ảnh'}
                       </button>
                     </div>
                   )}
@@ -627,11 +681,8 @@ export const MyOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => handleReorder(order)}
-                        className="px-4 py-2 border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 border border-outline-variant dark:border-[#2e2620] hover:bg-surface-container dark:hover:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] text-xs font-semibold rounded-lg transition-all cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[16px] text-primary">
-                          refresh
-                        </span>
                         Đặt lại đơn hàng
                       </button>
                     </div>
@@ -652,21 +703,21 @@ export const MyOrdersPage = () => {
           onClick={() => setReviewModalData(null)}
         >
           <div
-            className="bg-surface-container-lowest rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-xl flex flex-col gap-6 relative"
+            className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-xl flex flex-col gap-6 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-xs font-semibold tracking-wider text-primary uppercase font-label">
-                  Chia sẻ cảm nhận
+                  {reviewModalData.reviewId ? 'Cập nhật cảm nhận' : 'Chia sẻ cảm nhận'}
                 </span>
-                <h3 className="font-headline text-2xl font-semibold text-on-surface mt-1 truncate max-w-xs sm:max-w-md">
-                  {reviewModalData.title || 'Đánh Giá Sản Phẩm'}
+                <h3 className="font-headline text-2xl font-semibold text-on-surface dark:text-[#f5efe6] mt-1 truncate max-w-xs sm:max-w-md">
+                  {reviewModalData.reviewId ? 'Chỉnh Sửa Đánh Giá' : (reviewModalData.title || 'Đánh Giá Sản Phẩm')}
                 </h3>
               </div>
               <button
                 type="button"
-                className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface cursor-pointer"
+                className="w-8 h-8 rounded-full bg-surface-container dark:bg-[#1c1815] flex items-center justify-center text-on-surface-variant dark:text-[#a89887] hover:text-on-surface dark:hover:text-[#f5efe6] cursor-pointer"
                 onClick={() => setReviewModalData(null)}
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
@@ -676,15 +727,34 @@ export const MyOrdersPage = () => {
             {/* Selector nếu đơn có nhiều món */}
             {reviewModalData.items && reviewModalData.items.length > 1 && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-on-surface">Chọn món gốm cần đánh giá:</label>
+                <label className="text-xs font-semibold text-on-surface dark:text-[#f5efe6]">Chọn món gốm cần đánh giá:</label>
                 <select
                   value={reviewModalData.orderDetailId}
-                  onChange={(e) => setReviewModalData((prev) => ({ ...prev, orderDetailId: e.target.value }))}
-                  className="p-2.5 bg-surface-container-low text-xs rounded-xl border border-outline-variant text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  onChange={(e) => {
+                    const selId = e.target.value;
+                    const selItem = reviewModalData.items.find((it) => it.id === selId);
+                    const rev = selItem?.review;
+                    setReviewModalData((prev) => ({
+                      ...prev,
+                      orderDetailId: selId,
+                      reviewId: rev?.id || null,
+                      title: selItem?.title || prev.title,
+                    }));
+                    if (rev) {
+                      setReviewStars(rev.rating || 5);
+                      setReviewContent(rev.comment || '');
+                      setReviewImages(rev.images || []);
+                    } else {
+                      setReviewStars(5);
+                      setReviewContent('');
+                      setReviewImages([]);
+                    }
+                  }}
+                  className="p-2.5 bg-surface-container-low dark:bg-[#181411] text-xs rounded-xl border border-outline-variant dark:border-[#2e2620] text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   {reviewModalData.items.map((it) => (
                     <option key={it.id} value={it.id}>
-                      {it.title} ({it.variant})
+                      {it.title} ({it.variant}) {it.review ? '• (Đã đánh giá)' : ''}
                     </option>
                   ))}
                 </select>
@@ -692,9 +762,9 @@ export const MyOrdersPage = () => {
             )}
 
             {/* Rating Stars Selection */}
-            <div className="flex flex-col items-center justify-center py-2 bg-surface-container-low/50 rounded-xl gap-2">
-              <span className="text-xs text-on-surface-variant font-medium">
-                Chất lượng tác phẩm gốm mộc:
+            <div className="flex flex-col items-center justify-center py-2 bg-surface-container-low/50 dark:bg-[#181411] rounded-xl gap-2">
+              <span className="text-xs text-on-surface-variant dark:text-[#a89887] font-medium">
+                Chất lượng tác phẩm gốm sứ nghệ thuật:
               </span>
               <div className="flex items-center gap-1 text-surface-container-highest cursor-pointer">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -723,7 +793,7 @@ export const MyOrdersPage = () => {
             {/* Textarea */}
             <div className="flex flex-col gap-2">
               <label
-                className="text-xs font-semibold text-on-surface"
+                className="text-xs font-semibold text-on-surface dark:text-[#f5efe6]"
                 htmlFor="modal-review-content"
               >
                 Cảm nhận chi tiết (Chất men, độ đầm tay, âm gõ, vân nứt hỏa biến...)
@@ -734,16 +804,16 @@ export const MyOrdersPage = () => {
                 value={reviewContent}
                 onChange={(e) => setReviewContent(e.target.value)}
                 placeholder="Hãy kể về trải nghiệm khi thưởng gốm trong không gian của bạn..."
-                className="w-full p-3.5 bg-surface-container-low text-on-surface placeholder:text-outline text-xs rounded-xl focus:outline-none focus:ring-1 focus:ring-primary transition-all font-body resize-none"
+                className="w-full p-3.5 bg-surface-container-low dark:bg-[#181411] text-on-surface dark:text-[#f5efe6] placeholder:text-outline text-xs rounded-xl focus:outline-none focus:ring-1 focus:ring-primary transition-all font-body resize-none"
               />
-              <span className="text-[11px] text-on-surface-variant/70 text-right">
-                Tối thiểu 30 ký tự để nhận +50 điểm
+              <span className="text-[11px] text-on-surface-variant/70 dark:text-[#a89887] text-right">
+                Tối thiểu 10 ký tự chia sẻ cảm nhận thực tế
               </span>
             </div>
 
             {/* Photo Upload Box */}
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-on-surface">Thêm ảnh thực tế</span>
+              <span className="text-xs font-semibold text-on-surface dark:text-[#f5efe6]">Thêm ảnh thực tế</span>
               <div className="flex items-center gap-3 flex-wrap">
                 <input
                   type="file"
@@ -755,7 +825,7 @@ export const MyOrdersPage = () => {
                 />
                 <label
                   htmlFor="modal-photo-upload"
-                  className="w-16 h-16 rounded-xl bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-center text-on-surface-variant gap-1 transition-all cursor-pointer border border-dashed border-outline-variant"
+                  className="w-16 h-16 rounded-xl bg-surface-container-low dark:bg-[#181411] hover:bg-surface-container dark:hover:bg-[#1c1815] flex flex-col items-center justify-center text-on-surface-variant dark:text-[#a89887] gap-1 transition-all cursor-pointer border border-dashed border-outline-variant dark:border-[#2e2620]"
                 >
                   <span className="material-symbols-outlined text-[20px]">add_a_photo</span>
                   <span className="text-[9px]">Tải ảnh</span>
@@ -763,7 +833,7 @@ export const MyOrdersPage = () => {
 
                 {/* Previews */}
                 {reviewImages.map((src, i) => (
-                  <div key={i} className="relative w-16 h-16 rounded-xl overflow-hidden border border-outline-variant">
+                  <div key={i} className="relative w-16 h-16 rounded-xl overflow-hidden border border-outline-variant dark:border-[#2e2620]">
                     <img src={src} alt="Feedback" className="w-full h-full object-cover" />
                     <button
                       type="button"
@@ -775,7 +845,7 @@ export const MyOrdersPage = () => {
                   </div>
                 ))}
 
-                <div className="text-[11px] text-on-surface-variant leading-relaxed max-w-xs">
+                <div className="text-[11px] text-on-surface-variant dark:text-[#a89887] leading-relaxed max-w-xs">
                   Khuyến khích góc chụp tự nhiên với ánh sáng ngày để cộng đồng thưởng lãm rõ nhất chất gốm.
                 </div>
               </div>
@@ -785,7 +855,7 @@ export const MyOrdersPage = () => {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                className="px-4 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-on-surface-variant dark:text-[#a89887] hover:text-on-surface dark:hover:text-[#f5efe6] cursor-pointer"
                 onClick={() => setReviewModalData(null)}
               >
                 Để sau
@@ -795,7 +865,7 @@ export const MyOrdersPage = () => {
                 onClick={handleSubmitReview}
                 className="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition-all flex items-center gap-2 cursor-pointer"
               >
-                <span>Gửi Đánh Giá &amp; Nhận Điểm</span>
+                <span>{reviewModalData.reviewId ? 'Lưu Cập Nhật Đánh Giá' : 'Gửi Đánh Giá Tác Phẩm'}</span>
                 <span className="material-symbols-outlined text-[15px]">send</span>
               </button>
             </div>
@@ -812,19 +882,19 @@ export const MyOrdersPage = () => {
           onClick={() => setCancelModalOrder(null)}
         >
           <div
-            className="bg-surface-container-lowest rounded-2xl w-full max-w-md p-6 sm:p-7 shadow-xl flex flex-col gap-5 relative"
+            className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl w-full max-w-md p-6 sm:p-7 shadow-xl flex flex-col gap-5 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center">
               <span className="material-symbols-outlined text-[22px]">warning</span>
             </div>
             <div>
-              <h3 className="font-headline text-xl font-bold text-on-surface">
+              <h3 className="font-headline text-xl font-bold text-on-surface dark:text-[#f5efe6]">
                 Xác Nhận Hủy Đơn Hàng?
               </h3>
-              <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
+              <p className="text-xs text-on-surface-variant dark:text-[#a89887] mt-1.5 leading-relaxed">
                 Đơn hàng{' '}
-                <span className="font-mono font-bold text-on-surface">
+                <span className="font-mono font-bold text-on-surface dark:text-[#f5efe6]">
                   {cancelModalOrder.code}
                 </span>{' '}
                 sẽ bị hủy ngay lập tức trên hệ thống xưởng nung.
@@ -832,7 +902,7 @@ export const MyOrdersPage = () => {
             </div>
             <div className="flex flex-col gap-2">
               <label
-                className="text-xs font-semibold text-on-surface"
+                className="text-xs font-semibold text-on-surface dark:text-[#f5efe6]"
                 htmlFor="modal-cancel-reason"
               >
                 Lý do hủy đơn
@@ -841,7 +911,7 @@ export const MyOrdersPage = () => {
                 id="modal-cancel-reason"
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full p-2.5 bg-surface-container-low text-xs rounded-lg text-on-surface focus:outline-none"
+                className="w-full p-2.5 bg-surface-container-low dark:bg-[#181411] text-xs rounded-lg text-on-surface dark:text-[#f5efe6] focus:outline-none"
               >
                 <option value="Tôi muốn thay đổi mẫu sản phẩm khác">
                   Tôi muốn thay đổi mẫu sản phẩm khác
@@ -859,7 +929,7 @@ export const MyOrdersPage = () => {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                className="px-4 py-2 text-xs font-medium text-on-surface-variant cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-on-surface-variant dark:text-[#a89887] cursor-pointer"
                 onClick={() => setCancelModalOrder(null)}
               >
                 Quay lại

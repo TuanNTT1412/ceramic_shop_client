@@ -22,6 +22,13 @@ export const reviewApi = {
   createReview: (data) => client.post('/reviews', data),
 
   /**
+   * Khách hàng chỉnh sửa đánh giá đã gửi
+   * @param {string} reviewId
+   * @param {{ rating?: number, comment?: string, images?: string[] }} data
+   */
+  updateReview: (reviewId, data) => client.put(`/reviews/${reviewId}`, data),
+
+  /**
    * Admin / Staff gửi phản hồi đánh giá của khách
    * @param {string} reviewId
    * @param {{ adminReply: string }} data

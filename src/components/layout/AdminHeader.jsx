@@ -63,7 +63,7 @@ export const AdminHeader = ({
       case 'users':
         return 'Tìm họ tên, email, mã khách hàng...';
       default:
-        return 'Tìm kiếm trong hệ thống gốm mộc...';
+        return 'Tìm kiếm trong hệ thống gốm sứ nghệ thuật Hữu Nhật...';
     }
   };
 
