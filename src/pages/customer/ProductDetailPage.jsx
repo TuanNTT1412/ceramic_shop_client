@@ -1248,7 +1248,7 @@ export const ProductDetailPage = () => {
               </div>
             )}
             <span className="absolute bottom-3 left-3 text-[11px] bg-black/40 text-white px-2.5 py-1 rounded-md backdrop-blur-xs">
-              🖱️ Giữ chuột trái để xoay 360°
+              Giữ chuột trái để xoay 360°
             </span>
           </div>
 
@@ -1256,9 +1256,6 @@ export const ProductDetailPage = () => {
           <div className="w-full md:w-80 flex flex-col justify-between p-5 rounded-2xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)]">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <span className="w-6 h-6 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center text-xs">
-                  📱
-                </span>
                 <h4 className="font-serif font-semibold text-base text-[#3a302a] dark:text-[#FAF3EA]">
                   Ướm thử vào phòng (AR)
                 </h4>
@@ -1288,7 +1285,7 @@ export const ProductDetailPage = () => {
                       product?.webarUrl ? `${product.webarUrl}?productId=${product?.id}` : window.location.href
                     )}`}
                     alt="Mã QR xem AR"
-                    className="w-36 h-36 rounded-lg object-contain mb-3"
+                    className="w-36 h-36 bg-white p-1 object-contain mb-3"
                   />
                   <p className="text-[11px] text-center text-[#78706a] dark:text-[#FAF3EA] leading-tight">
                     Dùng camera điện thoại quét mã này để bật camera chiếu vào nhà bạn.
