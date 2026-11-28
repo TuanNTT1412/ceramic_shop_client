@@ -169,6 +169,7 @@ export const HomePage = () => {
                 image: img && !img.includes('example.com') ? img : '/images/hero-vase.jpg',
                 raw: p,
                 variantId: primaryVariant.id,
+                has3D: Boolean(p.has3D ?? p.glbUrl),
               };
             });
             setFeaturedProductsList(mappedProds);

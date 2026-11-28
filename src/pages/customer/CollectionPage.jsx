@@ -82,6 +82,7 @@ export const CollectionPage = () => {
               price: `${priceNum.toLocaleString('vi-VN')}₫`,
               priceNumber: priceNum,
               image: validImage,
+              has3D: Boolean(p.has3D ?? p.glbUrl),
               raw: p,
             };
           });
@@ -668,6 +669,13 @@ export const CollectionPage = () => {
                         <div className="absolute top-3 left-3 bg-[#e8ded2]/90 dark:bg-[var(--dark-bg-card-elevated)]/90 backdrop-blur-xs text-[#5c493a] dark:text-[#FAF3EA] text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wider border border-[#dfd2c4] dark:border-[var(--dark-border-subtle)]">
                           {item.tag}
                         </div>
+
+                        {/* Badge 3D / AR góc trên phải */}
+                        {item.has3D && (
+                          <div className="absolute top-3 right-3 pointer-events-none bg-black/70 text-white text-[10px] font-bold px-2 py-1 rounded-md tracking-wider backdrop-blur-xs border border-white/15">
+                            3D / AR
+                          </div>
+                        )}
                       </div>
 
                       {/* Nội Dung Thẻ */}

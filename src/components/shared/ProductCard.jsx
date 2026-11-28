@@ -30,6 +30,7 @@ export const ProductCard = ({
     primaryImage,
     badge = 'Độc bản nung củi',
     badgeVariant = 'primary',
+    has3D = false,
   } = product;
 
   const displayImage = primaryImage || image;
@@ -80,6 +81,15 @@ export const ProductCard = ({
             <Badge variant={badgeVariant} shape="pill" size="sm">
               {badge}
             </Badge>
+          </div>
+        )}
+
+        {/* Badge 3D / AR */}
+        {has3D && (
+          <div className="absolute top-3 right-3 pointer-events-none">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-black/70 text-white backdrop-blur-xs border border-white/15">
+              3D / AR
+            </span>
           </div>
         )}
       </div>

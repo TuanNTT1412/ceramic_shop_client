@@ -403,7 +403,7 @@ const SAMPLE_STUDIO_MEDIA = {
 /**
  * Component Quản lý Media Biến Thể: Bộ 4 góc xoay chuẩn + Ảnh chụp chi tiết + Video thực tế
  */
-const ProductMediaUploader = ({ media, onChange }) => {
+const ProductMediaUploader = ({ media, onChange, readOnly = false }) => {
   const [activeTab, setActiveTab] = useState('angles'); // 'angles' | 'details' | 'video'
 
   // Số lượng góc ảnh đã nạp
@@ -620,33 +620,37 @@ const ProductMediaUploader = ({ media, onChange }) => {
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <label
-                          htmlFor={fileInputId}
-                          className="flex-1 text-center py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface hover:text-primary cursor-pointer transition-colors"
-                        >
-                          Đổi ảnh
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAngle(slot.key)}
-                          className="text-xs font-medium text-error hover:bg-error/10 px-2 py-1 rounded-md transition-colors cursor-pointer"
-                        >
-                          Xóa
-                        </button>
-                      </div>
+                      {!readOnly && (
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <label
+                            htmlFor={fileInputId}
+                            className="flex-1 text-center py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface hover:text-primary cursor-pointer transition-colors"
+                          >
+                            Đổi ảnh
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAngle(slot.key)}
+                            className="text-xs font-medium text-error hover:bg-error/10 px-2 py-1 rounded-md transition-colors cursor-pointer"
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="aspect-square w-full rounded-md border-2 border-dashed border-outline-variant/60 hover:border-primary/80 bg-surface-container-lowest/60 flex flex-col items-center justify-center gap-1.5 p-2 transition-colors">
                       <span className="text-xs text-secondary font-body text-center">
                         Chưa có ảnh {slot.label.toLowerCase()}
                       </span>
-                      <label
-                        htmlFor={fileInputId}
-                        className="px-3 py-1 rounded-md bg-primary text-on-primary text-xs font-medium hover:bg-primary-container cursor-pointer transition-colors shadow-2xs mt-1"
-                      >
-                        Đổi ảnh
-                      </label>
+                      {!readOnly && (
+                        <label
+                          htmlFor={fileInputId}
+                          className="px-3 py-1 rounded-md bg-primary text-on-primary text-xs font-medium hover:bg-primary-container cursor-pointer transition-colors shadow-2xs mt-1"
+                        >
+                          Đổi ảnh
+                        </label>
+                      )}
                     </div>
                   )}
                 </div>
@@ -661,12 +665,14 @@ const ProductMediaUploader = ({ media, onChange }) => {
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs text-secondary font-body">
             <span>Cận cảnh nước men, hoa văn thủ công và triện đáy</span>
-            <label
-              htmlFor="add-detail-input"
-              className="text-primary font-medium hover:underline cursor-pointer"
-            >
-              Thêm ảnh
-            </label>
+            {!readOnly && (
+              <label
+                htmlFor="add-detail-input"
+                className="text-primary font-medium hover:underline cursor-pointer"
+              >
+                Thêm ảnh
+              </label>
+            )}
           </div>
 
           <input
@@ -693,14 +699,16 @@ const ProductMediaUploader = ({ media, onChange }) => {
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-                <button
-                  type="button"
-                  onClick={() => handleRemoveDetail(detail.id)}
-                  className="absolute top-1.5 right-1.5 text-xs text-white bg-black/60 hover:bg-error px-1.5 py-0.5 rounded transition-colors cursor-pointer"
-                  title="Xóa ảnh chi tiết"
-                >
-                  Xóa
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveDetail(detail.id)}
+                    className="absolute top-1.5 right-1.5 text-xs text-white bg-black/60 hover:bg-error px-1.5 py-0.5 rounded transition-colors cursor-pointer"
+                    title="Xóa ảnh chi tiết"
+                  >
+                    Xóa
+                  </button>
+                )}
                 <span className="relative z-10 px-2 py-1 text-[10px] font-semibold text-white truncate font-body">
                   {detail.caption || `Chi tiết ${idx + 1}`}
                 </span>
@@ -708,14 +716,16 @@ const ProductMediaUploader = ({ media, onChange }) => {
             ))}
 
             {/* Ô thêm ảnh chi tiết mới */}
-            <div className="aspect-square rounded-md border-2 border-dashed border-outline-variant/60 hover:border-primary/80 bg-surface-container-low/40 flex flex-col items-center justify-center p-2 transition-colors">
-              <label
-                htmlFor="add-detail-input"
-                className="text-xs font-medium text-primary hover:underline cursor-pointer text-center"
-              >
-                Thêm ảnh
-              </label>
-            </div>
+            {!readOnly && (
+              <div className="aspect-square rounded-md border-2 border-dashed border-outline-variant/60 hover:border-primary/80 bg-surface-container-low/40 flex flex-col items-center justify-center p-2 transition-colors">
+                <label
+                  htmlFor="add-detail-input"
+                  className="text-xs font-medium text-primary hover:underline cursor-pointer text-center"
+                >
+                  Thêm ảnh
+                </label>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -756,21 +766,23 @@ const ProductMediaUploader = ({ media, onChange }) => {
                     Độ phân giải cao, hiển thị góc xoay sinh động
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="video-file-input"
-                    className="px-3 py-1.5 rounded-md bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface cursor-pointer transition-colors"
-                  >
-                    Đổi video
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleRemoveVideo}
-                    className="px-2 py-1.5 rounded-md text-xs font-medium text-error hover:bg-error/10 transition-colors cursor-pointer"
-                  >
-                    Xóa
-                  </button>
-                </div>
+                {!readOnly && (
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="video-file-input"
+                      className="px-3 py-1.5 rounded-md bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface cursor-pointer transition-colors"
+                    >
+                      Đổi video
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleRemoveVideo}
+                      className="px-2 py-1.5 rounded-md text-xs font-medium text-error hover:bg-error/10 transition-colors cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -778,15 +790,19 @@ const ProductMediaUploader = ({ media, onChange }) => {
               <span className="text-xs font-medium text-on-surface font-body">
                 Chưa có video cho biến thể này
               </span>
-              <p className="text-[11px] text-secondary font-body max-w-xs">
-                Tải lên video định dạng MP4, MOV, WebM từ máy tính
-              </p>
-              <label
-                htmlFor="video-file-input"
-                className="px-4 py-1.5 rounded-md bg-primary text-on-primary text-xs font-medium hover:bg-primary-container cursor-pointer transition-colors shadow-xs mt-1"
-              >
-                Đổi video
-              </label>
+              {!readOnly && (
+                <>
+                  <p className="text-[11px] text-secondary font-body max-w-xs">
+                    Tải lên video định dạng MP4, MOV, WebM từ máy tính
+                  </p>
+                  <label
+                    htmlFor="video-file-input"
+                    className="px-4 py-1.5 rounded-md bg-primary text-on-primary text-xs font-medium hover:bg-primary-container cursor-pointer transition-colors shadow-xs mt-1"
+                  >
+                    Đổi video
+                  </label>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -835,6 +851,12 @@ export const AdminProductsPage = () => {
   const [productFormInitialPrice, setProductFormInitialPrice] = useState(1500000);
   const [productFormInitialStock, setProductFormInitialStock] = useState(10);
   const [productFormImage, setProductFormImage] = useState('/images/hero-vase.jpg');
+  const [productFormGlbUrl, setProductFormGlbUrl] = useState('');
+  const [productFormUsdzUrl, setProductFormUsdzUrl] = useState('');
+  const [productFormArPlacement, setProductFormArPlacement] = useState('floor');
+  const [productFormWidthCm, setProductFormWidthCm] = useState('');
+  const [productFormHeightCm, setProductFormHeightCm] = useState('');
+  const [productFormDepthCm, setProductFormDepthCm] = useState('');
 
   // ==========================================
   // MODAL / DRAWER 2: FORM BIẾN THỂ (THÊM / SỬA)
@@ -880,6 +902,30 @@ export const AdminProductsPage = () => {
   const handleCloseProductDetail = () => {
     setIsProductDetailDrawerOpen(false);
     setSelectedProductForDetail(null);
+  };
+
+  useEffect(() => {
+    if (isProductDetailDrawerOpen && selectedProductForDetail?.glbUrl) {
+      import('@google/model-viewer').catch((err) => {
+        console.warn('Không thể tải trình xem 3D:', err?.message);
+      });
+    }
+  }, [isProductDetailDrawerOpen, selectedProductForDetail?.glbUrl]);
+
+  // ==========================================
+  // DRAWER 5: XEM CHI TIẾT BIẾN THỂ SKU
+  // ==========================================
+  const [selectedVariantForDetail, setSelectedVariantForDetail] = useState(null);
+  const [isVariantDetailDrawerOpen, setIsVariantDetailDrawerOpen] = useState(false);
+
+  const handleOpenVariantDetail = (product, variant) => {
+    setSelectedVariantForDetail({ product, variant });
+    setIsVariantDetailDrawerOpen(true);
+  };
+
+  const handleCloseVariantDetail = () => {
+    setIsVariantDetailDrawerOpen(false);
+    setSelectedVariantForDetail(null);
   };
 
   // Tải sản phẩm & danh mục từ Backend API
@@ -933,6 +979,13 @@ export const AdminProductsPage = () => {
             description: p.description || 'Cốt đất sét thô nung nhiệt cao 1300°C.',
             isActive: p.isActive !== false,
             isReturnable: p.isReturnable ?? true,
+            glbUrl: p.glbUrl || '',
+            usdzUrl: p.usdzUrl || '',
+            arPlacement: p.arPlacement || 'floor',
+            widthCm: p.widthCm ?? '',
+            heightCm: p.heightCm ?? '',
+            depthCm: p.depthCm ?? '',
+            has3D: Boolean(p.has3D ?? p.glbUrl),
             glazeType: p.category?.name || 'Men tro tự nhiên',
             primaryImage: variants[0]?.imageUrl || '/images/hero-vase.jpg',
             variants,
@@ -1075,6 +1128,12 @@ export const AdminProductsPage = () => {
     setProductFormInitialPrice(1850000);
     setProductFormInitialStock(12);
     setProductFormImage('https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263');
+    setProductFormGlbUrl('');
+    setProductFormUsdzUrl('');
+    setProductFormArPlacement('floor');
+    setProductFormWidthCm('');
+    setProductFormHeightCm('');
+    setProductFormDepthCm('');
     setIsProductModalOpen(true);
   };
 
@@ -1086,6 +1145,12 @@ export const AdminProductsPage = () => {
     setProductFormActive(product.isActive);
     setProductFormIsReturnable(product.isReturnable !== false);
     setProductFormGlaze(product.glazeType || 'Men tro củi tự nhiên');
+    setProductFormGlbUrl(product.glbUrl || '');
+    setProductFormUsdzUrl(product.usdzUrl || '');
+    setProductFormArPlacement(product.arPlacement || 'floor');
+    setProductFormWidthCm(product.widthCm ?? '');
+    setProductFormHeightCm(product.heightCm ?? '');
+    setProductFormDepthCm(product.depthCm ?? '');
     setIsProductModalOpen(true);
   };
 
@@ -1096,6 +1161,13 @@ export const AdminProductsPage = () => {
       return;
     }
 
+    const normalizedGlbUrl = productFormGlbUrl.trim() || null;
+    const normalizedUsdzUrl = productFormUsdzUrl.trim() || null;
+    const normalizedArPlacement = productFormArPlacement === 'wall' ? 'wall' : 'floor';
+    const normalizedWidthCm = productFormWidthCm !== '' && Number(productFormWidthCm) > 0 ? Number(productFormWidthCm) : null;
+    const normalizedHeightCm = productFormHeightCm !== '' && Number(productFormHeightCm) > 0 ? Number(productFormHeightCm) : null;
+    const normalizedDepthCm = productFormDepthCm !== '' && Number(productFormDepthCm) > 0 ? Number(productFormDepthCm) : null;
+
     if (editingProduct) {
       // 1. Chỉnh sửa sản phẩm hiện tại
       try {
@@ -1105,9 +1177,16 @@ export const AdminProductsPage = () => {
           description: productFormDesc.trim(),
           isActive: productFormActive,
           isReturnable: productFormIsReturnable,
+          glbUrl: normalizedGlbUrl,
+          usdzUrl: normalizedUsdzUrl,
+          arPlacement: normalizedArPlacement,
+          widthCm: normalizedWidthCm,
+          heightCm: normalizedHeightCm,
+          depthCm: normalizedDepthCm,
         });
       } catch (err) {
-        // Optimistic
+        toast.error(err?.response?.data?.message || 'Cập nhật tác phẩm thất bại, vui lòng kiểm tra lại dữ liệu!');
+        return;
       }
 
       setProducts((prev) =>
@@ -1122,6 +1201,13 @@ export const AdminProductsPage = () => {
                 description: productFormDesc.trim(),
                 isActive: productFormActive,
                 isReturnable: productFormIsReturnable,
+                glbUrl: normalizedGlbUrl || '',
+                usdzUrl: normalizedUsdzUrl || '',
+                arPlacement: normalizedArPlacement,
+                widthCm: normalizedWidthCm ?? '',
+                heightCm: normalizedHeightCm ?? '',
+                depthCm: normalizedDepthCm ?? '',
+                has3D: Boolean(normalizedGlbUrl),
                 glazeType: productFormGlaze,
               }
             : p
@@ -1131,18 +1217,54 @@ export const AdminProductsPage = () => {
     } else {
       // 2. Tạo mới sản phẩm
       const selectedCat = categories.find((c) => c.id === productFormCategory);
-      const newId = `prd-${Date.now().toString().slice(-4)}`;
+      let createdId = `prd-${Date.now().toString().slice(-4)}`;
       const newSku = `PRD-GMC-${Date.now().toString().slice(-4)}`;
 
+      try {
+        const res = await productApi.adminCreateProduct({
+          name: productFormName.trim(),
+          categoryId: productFormCategory,
+          description: productFormDesc.trim(),
+          isReturnable: productFormIsReturnable,
+          glbUrl: normalizedGlbUrl,
+          usdzUrl: normalizedUsdzUrl,
+          arPlacement: normalizedArPlacement,
+          widthCm: normalizedWidthCm,
+          heightCm: normalizedHeightCm,
+          depthCm: normalizedDepthCm,
+          initialVariant: {
+            variantName: 'Bản Tiêu Chuẩn Nung Củi',
+            price: Number(productFormInitialPrice) || 1200000,
+            stockQuantity: Number(productFormInitialStock) || 10,
+            initialImage: {
+              imageUrl: productFormImage,
+              isPrimary: true,
+              displayOrder: 0,
+            },
+          },
+        });
+        if (res?.data?.id) createdId = res.data.id;
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Tạo tác phẩm mới thất bại, vui lòng kiểm tra lại dữ liệu!');
+        return;
+      }
+
       const newProductObj = {
-        id: newId,
-        code: newSku,
+        id: createdId,
+        code: createdId.startsWith('prd-') ? newSku : `PRD-${createdId.slice(-6).toUpperCase()}`,
         name: productFormName.trim(),
         categoryId: productFormCategory,
         categoryName: selectedCat?.name || 'Tác phẩm gốm sứ nghệ thuật',
         description: productFormDesc.trim(),
         isActive: productFormActive,
         isReturnable: productFormIsReturnable,
+        glbUrl: normalizedGlbUrl || '',
+        usdzUrl: normalizedUsdzUrl || '',
+        arPlacement: normalizedArPlacement,
+        widthCm: normalizedWidthCm ?? '',
+        heightCm: normalizedHeightCm ?? '',
+        depthCm: normalizedDepthCm ?? '',
+        has3D: Boolean(normalizedGlbUrl),
         glazeType: productFormGlaze,
         primaryImage: productFormImage,
         variants: [
@@ -1159,29 +1281,8 @@ export const AdminProductsPage = () => {
         ],
       };
 
-      try {
-        await productApi.adminCreateProduct({
-          name: productFormName.trim(),
-          categoryId: productFormCategory,
-          description: productFormDesc.trim(),
-          isReturnable: productFormIsReturnable,
-          initialVariant: {
-            variantName: 'Bản Tiêu Chuẩn Nung Củi',
-            price: Number(productFormInitialPrice) || 1200000,
-            stockQuantity: Number(productFormInitialStock) || 10,
-            initialImage: {
-              imageUrl: productFormImage,
-              isPrimary: true,
-              displayOrder: 0,
-            },
-          },
-        });
-      } catch (err) {
-        // Optimistic
-      }
-
       setProducts((prev) => [newProductObj, ...prev]);
-      setExpandedProducts((prev) => [newId, ...prev]);
+      setExpandedProducts((prev) => [createdId, ...prev]);
       toast.success(`Đã khai hỏa tác phẩm mới: "${productFormName}"!`);
     }
 
@@ -1214,6 +1315,26 @@ export const AdminProductsPage = () => {
     setIsVariantDrawerOpen(true);
   };
 
+  const buildVariantMedia = (variant) => {
+    if (variant?.media) return { ...variant.media };
+    const baseAngles = {
+      front: variant?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.front,
+      left: variant?.images?.[1]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.left,
+      back: variant?.images?.[2]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.back,
+      right: variant?.images?.[3]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.right,
+    };
+    const baseDetails =
+      variant?.images && variant.images.length > 4
+        ? variant.images.slice(4).map((img, idx) => ({
+            id: img.id || `dt-${idx}`,
+            url: img.imageUrl,
+            caption: `Chi tiết ${idx + 1}`,
+          }))
+        : [...SAMPLE_STUDIO_MEDIA.details];
+    const baseVideo = variant?.video || SAMPLE_STUDIO_MEDIA.video;
+    return { angles: baseAngles, details: baseDetails, video: baseVideo };
+  };
+
   const openEditVariantDrawer = (product, variant) => {
     setParentProductForVariant(product);
     setEditingVariant(variant);
@@ -1224,33 +1345,7 @@ export const AdminProductsPage = () => {
     setVariantSpecInput(variant.spec || 'Dung tích chuẩn');
     setVariantImageInput(variant.imageUrl || product.primaryImage);
     setVariantIsPrimary(variant.isPrimary || false);
-
-    // Nạp đầy đủ 4 góc ảnh, chi tiết và video (ưu tiên ảnh của variant, fallback studio Cloudinary)
-    const baseAngles = {
-      front: variant.imageUrl || SAMPLE_STUDIO_MEDIA.angles.front,
-      left: variant.images?.[1]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.left,
-      back: variant.images?.[2]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.back,
-      right: variant.images?.[3]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.right,
-    };
-    const baseDetails =
-      variant.images && variant.images.length > 4
-        ? variant.images.slice(4).map((img, idx) => ({
-            id: img.id || `dt-${idx}`,
-            url: img.imageUrl,
-            caption: `Chi tiết ${idx + 1}`,
-          }))
-        : [...SAMPLE_STUDIO_MEDIA.details];
-    const baseVideo = variant.video || SAMPLE_STUDIO_MEDIA.video;
-
-    setVariantMedia(
-      variant.media
-        ? { ...variant.media }
-        : {
-            angles: baseAngles,
-            details: baseDetails,
-            video: baseVideo,
-          }
-    );
+    setVariantMedia(buildVariantMedia(variant));
     setIsVariantDrawerOpen(true);
   };
 
@@ -1642,6 +1737,11 @@ export const AdminProductsPage = () => {
                                     Đổi trả
                                   </span>
                                 )}
+                                {product.has3D && (
+                                  <span className="text-[10px] text-indigo-700 bg-indigo-50 px-1 rounded font-medium">
+                                    3D / AR
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -1805,14 +1905,25 @@ export const AdminProductsPage = () => {
                                             </span>
                                           )}
                                         </td>
-                                        <td className="py-2.5 px-3 text-right">
-                                          <button
-                                            type="button"
-                                            onClick={() => openEditVariantDrawer(product, variant)}
-                                            className="px-2.5 py-1 rounded-md bg-surface-container-low hover:bg-surface-container text-primary text-[11px] font-semibold transition-colors cursor-pointer border border-outline-variant/30"
-                                          >
-                                            Sửa
-                                          </button>
+                                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                          <div className="flex items-center justify-end gap-1.5">
+                                            <button
+                                              type="button"
+                                              onClick={() => handleOpenVariantDetail(product, variant)}
+                                              className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors inline-flex items-center justify-center cursor-pointer"
+                                              title="Xem chi tiết biến thể"
+                                            >
+                                              <span className="material-symbols-outlined text-[17px]">visibility</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => openEditVariantDrawer(product, variant)}
+                                              className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors inline-flex items-center justify-center cursor-pointer"
+                                              title="Chỉnh sửa biến thể"
+                                            >
+                                              <span className="material-symbols-outlined text-[17px]">edit</span>
+                                            </button>
+                                          </div>
                                         </td>
                                       </tr>
                                     ))}
@@ -1909,21 +2020,16 @@ export const AdminProductsPage = () => {
       {/* ========================================================= */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-surface-container-lowest w-full max-w-xl rounded-lg border border-outline-variant/50 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-surface-container-lowest w-full max-w-2xl rounded-xl border border-outline-variant/30 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Header Form */}
             <div className="px-6 py-4 bg-surface-container flex items-center justify-between border-b border-outline-variant/30">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-on-primary font-headline text-lg font-bold">
-                  G
-                </div>
-                <div>
-                  <h3 className="font-headline font-bold text-lg text-on-surface">
-                    {editingProduct ? 'Chỉnh Sửa Tác Phẩm Gốm' : 'Khai Hỏa Tác Phẩm Mới'}
-                  </h3>
-                  <p className="text-xs text-on-surface-variant font-body">
-                    {editingProduct ? editingProduct.code : 'Khởi tạo mã tác phẩm gốc vào cơ sở dữ liệu'}
-                  </p>
-                </div>
+              <div>
+                <h3 className="font-headline font-bold text-lg text-on-surface">
+                  {editingProduct ? 'Chỉnh Sửa Tác Phẩm Gốm' : 'Khai Hỏa Tác Phẩm Mới'}
+                </h3>
+                <p className="text-xs text-on-surface-variant font-body">
+                  {editingProduct ? editingProduct.code : 'Khởi tạo mã tác phẩm gốc vào cơ sở dữ liệu'}
+                </p>
               </div>
               <button
                 type="button"
@@ -2083,6 +2189,103 @@ export const AdminProductsPage = () => {
                 </label>
               </div>
 
+              {/* Mô hình 3D & WebAR */}
+              <div className="p-4 rounded-md bg-surface-container-low/40 border border-outline-variant/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-on-surface font-label">
+                    Mô hình 3D &amp; WebAR (Tùy chọn)
+                  </span>
+                  <span className="text-[10px] text-secondary font-body">
+                    Để trống nếu tác phẩm chưa có model 3D
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
+                      Link file .GLB (Web 3D / Android)
+                    </label>
+                    <input
+                      type="url"
+                      value={productFormGlbUrl}
+                      onChange={(e) => setProductFormGlbUrl(e.target.value)}
+                      placeholder="https://.../model.glb"
+                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-xs text-on-surface font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
+                      Link file .USDZ (iOS AR Quick Look)
+                    </label>
+                    <input
+                      type="url"
+                      value={productFormUsdzUrl}
+                      onChange={(e) => setProductFormUsdzUrl(e.target.value)}
+                      placeholder="https://.../model.usdz"
+                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-xs text-on-surface font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
+                      Vị trí đặt AR
+                    </label>
+                    <select
+                      value={productFormArPlacement}
+                      onChange={(e) => setProductFormArPlacement(e.target.value)}
+                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary outline-none text-xs text-on-surface"
+                    >
+                      <option value="floor">Đặt bàn / Sàn (floor)</option>
+                      <option value="wall">Treo tường (wall)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
+                      Rộng (cm)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={productFormWidthCm}
+                      onChange={(e) => setProductFormWidthCm(e.target.value)}
+                      placeholder="VD: 18"
+                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary outline-none text-xs text-on-surface"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
+                      Cao (cm)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={productFormHeightCm}
+                      onChange={(e) => setProductFormHeightCm(e.target.value)}
+                      placeholder="VD: 30.5"
+                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary outline-none text-xs text-on-surface"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
+                      Sâu (cm)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={productFormDepthCm}
+                      onChange={(e) => setProductFormDepthCm(e.target.value)}
+                      placeholder="VD: 18"
+                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary outline-none text-xs text-on-surface"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/30">
                 <button
@@ -2105,50 +2308,46 @@ export const AdminProductsPage = () => {
       )}
 
       {/* ========================================================= */}
-      {/* DRAWER 2: FORM THÊM / SỬA BIẾN THỂ (SLIDE-OVER DRAWER)     */}
+      {/* MODAL 2: FORM THÊM / SỬA BIẾN THỂ (ĐỒNG BỘ VỚI MODAL 1)   */}
       {/* ========================================================= */}
       {isVariantDrawerOpen && parentProductForVariant && (
-        <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
-            onClick={() => setIsVariantDrawerOpen(false)}
-          />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-surface-container-lowest w-full max-w-2xl rounded-xl shadow-2xl border border-outline-variant/30 overflow-hidden">
+            {/* Header Modal */}
+            <div className="px-6 py-4 bg-surface-container flex items-center justify-between border-b border-outline-variant/30">
+              <div className="min-w-0">
+                <h3 className="font-headline font-bold text-lg text-on-surface truncate">
+                  {editingVariant ? 'Chỉnh Sửa Biến Thể' : 'Thêm Biến Thể Mới'}
+                </h3>
+                <p className="text-xs text-on-surface-variant font-body truncate">
+                  {parentProductForVariant.name} • <span className="font-mono">{variantSkuInput}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsVariantDrawerOpen(false)}
+                className="text-on-surface-variant hover:text-on-surface cursor-pointer shrink-0 ml-3"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-            <aside className="w-screen max-w-lg sm:max-w-xl bg-surface-container-lowest shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-outline-variant/40 p-6">
+            {/* Body Form */}
+            <form onSubmit={handleSaveVariant} id="variantDrawerForm" className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              {/* Tên biến thể */}
               <div>
-                {/* Header Drawer */}
-                <div className="flex items-center justify-between pb-4 border-b border-outline-variant/30">
-                  <div>
-                    <h3 className="text-base font-headline font-semibold text-on-surface leading-snug">
-                      {editingVariant ? 'Chỉnh Sửa Biến Thể' : 'Thêm Biến Thể Mới'}
-                    </h3>
-                    <p className="text-[11px] text-secondary font-body">
-                      Tác phẩm: {parentProductForVariant.name}
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-body text-on-surface-variant bg-surface-container-low border border-outline-variant/40 px-2.5 py-1 rounded-md font-semibold">
-                    {variantSkuInput}
-                  </span>
-                </div>
-
-                {/* Form Inputs */}
-                <form onSubmit={handleSaveVariant} id="variantDrawerForm" className="space-y-4 pt-5">
-                  {/* Tên biến thể */}
-                  <div>
-                    <label className="block text-xs font-medium text-on-surface mb-1.5 font-body">
-                      Tên biến thể quy cách *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={variantNameInput}
-                      onChange={(e) => setVariantNameInput(e.target.value)}
-                      placeholder="Ví dụ: Men tro củi • Size M"
-                      className="w-full px-3.5 py-2.5 bg-surface-container-low/70 border border-outline-variant/60 rounded-md text-sm text-on-surface focus:outline-none focus:bg-surface-container-lowest focus:border-primary font-medium transition-colors font-body"
-                    />
-                  </div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5 font-label">
+                  Tên Biến Thể Quy Cách *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={variantNameInput}
+                  onChange={(e) => setVariantNameInput(e.target.value)}
+                  placeholder="Ví dụ: Men tro củi • Size M"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-sm text-on-surface font-medium transition-colors"
+                />
+              </div>
 
                   {/* Giá & Tồn kho Grid */}
                   <div className="grid grid-cols-2 gap-3.5">
@@ -2203,27 +2402,24 @@ export const AdminProductsPage = () => {
                       }
                     }}
                   />
-                </form>
-              </div>
 
-              {/* Action Buttons Footer */}
-              <div className="flex items-center gap-3 pt-6 border-t border-outline-variant/30">
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/30">
                 <button
                   type="button"
                   onClick={() => setIsVariantDrawerOpen(false)}
-                  className="w-1/2 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container transition-colors text-xs font-semibold font-label cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container text-xs font-semibold font-label cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  form="variantDrawerForm"
-                  className="w-1/2 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-container transition-all text-xs font-semibold font-label shadow-sm hover:shadow-md cursor-pointer"
+                  className="px-5 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-container text-xs font-semibold font-label shadow-sm hover:shadow-md transition-all cursor-pointer"
                 >
-                  Lưu
+                  {editingVariant ? 'Lưu' : 'Tạo mới'}
                 </button>
               </div>
-            </aside>
+            </form>
           </div>
         </div>
       )}
@@ -2403,37 +2599,38 @@ export const AdminProductsPage = () => {
       )}
 
       {/* ========================================================= */}
-      {/* DRAWER 4: XEM CHI TIẾT TÁC PHẨM (SLIDE-OVER DRAWER)       */}
+      {/* MODAL 4: XEM CHI TIẾT TÁC PHẨM (CENTERED MODAL)           */}
       {/* ========================================================= */}
       {isProductDetailDrawerOpen && selectedProductForDetail && (
-        <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fadeIn"
+          onClick={handleCloseProductDetail}
+        >
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
-            onClick={handleCloseProductDetail}
-          />
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-2xl bg-surface-container-lowest shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-outline-variant/30">
-              {/* Header */}
-              <div className="px-6 py-5 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between sticky top-0 z-10">
-                <div>
-                  <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
-                    Chi Tiết Tác Phẩm #{selectedProductForDetail.code || selectedProductForDetail.id.slice(-6).toUpperCase()}
-                  </span>
-                  <h3 className="font-headline text-lg font-bold text-on-surface mt-0.5">
-                    {selectedProductForDetail.name}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCloseProductDetail}
-                  className="w-8 h-8 rounded-md hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px]">close</span>
-                </button>
+            className="bg-surface-container-lowest w-full max-w-2xl rounded-xl shadow-2xl border border-outline-variant/30 overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between shrink-0">
+              <div>
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
+                  Chi Tiết Tác Phẩm #{selectedProductForDetail.code || selectedProductForDetail.id.slice(-6).toUpperCase()}
+                </span>
+                <h3 className="font-headline text-lg font-bold text-on-surface mt-0.5">
+                  {selectedProductForDetail.name}
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={handleCloseProductDetail}
+                className="w-8 h-8 rounded-md hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
 
-              {/* Body */}
-              <div className="p-6 space-y-6 flex-1">
+            {/* Body */}
+            <div className="p-6 space-y-6 overflow-y-auto flex-1">
                 {/* Ảnh đại diện & Thông tin nhanh */}
                 <div className="flex gap-4 items-start p-4 bg-surface-container-low rounded-lg border border-outline-variant/40">
                   <img
@@ -2454,6 +2651,11 @@ export const AdminProductsPage = () => {
                           Được đổi trả
                         </span>
                       )}
+                      {selectedProductForDetail.has3D && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700">
+                          Có 3D / AR
+                        </span>
+                      )}
                     </div>
                     <div className="text-on-surface-variant">
                       <span className="font-medium">Mã tác phẩm:</span> <span className="font-mono">{selectedProductForDetail.code}</span>
@@ -2461,6 +2663,12 @@ export const AdminProductsPage = () => {
                     <div className="text-on-surface-variant">
                       <span className="font-medium">Tổng biến thể:</span> {selectedProductForDetail.variants?.length || 0} SKU
                     </div>
+                    {(selectedProductForDetail.widthCm || selectedProductForDetail.heightCm || selectedProductForDetail.depthCm) && (
+                      <div className="text-on-surface-variant">
+                        <span className="font-medium">Kích thước AR:</span>{' '}
+                        {selectedProductForDetail.widthCm || '—'} × {selectedProductForDetail.heightCm || '—'} × {selectedProductForDetail.depthCm || '—'} cm ({selectedProductForDetail.arPlacement || 'floor'})
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -2472,6 +2680,81 @@ export const AdminProductsPage = () => {
                   <div className="p-4 bg-surface-container-lowest rounded-md border border-outline-variant/40 text-xs text-on-surface-variant leading-relaxed">
                     {selectedProductForDetail.description || 'Chưa có thông tin mô tả chi tiết cho tác phẩm gốm sứ nghệ thuật này.'}
                   </div>
+                </div>
+
+                {/* Mô hình 3D & WebAR */}
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-secondary font-label mb-2">
+                    Mô Hình 3D &amp; WebAR
+                  </h4>
+                  {selectedProductForDetail.glbUrl ? (
+                    <div className="p-4 bg-surface-container-lowest rounded-md border border-outline-variant/40 space-y-3">
+                      <div className="w-full h-[260px] rounded-lg bg-surface-container-low border border-outline-variant/30 overflow-hidden">
+                        <model-viewer
+                          src={selectedProductForDetail.glbUrl}
+                          ios-src={selectedProductForDetail.usdzUrl || undefined}
+                          ar-placement={selectedProductForDetail.arPlacement || 'floor'}
+                          camera-controls
+                          auto-rotate
+                          shadow-intensity="1"
+                          style={{ width: '100%', height: '260px' }}
+                        />
+                      </div>
+                      <div className="space-y-1.5 text-[11px] text-on-surface-variant">
+                        <div className="flex items-start gap-2">
+                          <span className="font-semibold text-on-surface shrink-0">GLB:</span>
+                          <a
+                            href={selectedProductForDetail.glbUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-mono text-primary hover:underline break-all"
+                          >
+                            {selectedProductForDetail.glbUrl}
+                          </a>
+                        </div>
+                        {selectedProductForDetail.usdzUrl && (
+                          <div className="flex items-start gap-2">
+                            <span className="font-semibold text-on-surface shrink-0">USDZ:</span>
+                            <a
+                              href={selectedProductForDetail.usdzUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-mono text-primary hover:underline break-all"
+                            >
+                              {selectedProductForDetail.usdzUrl}
+                            </a>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-4 pt-1">
+                          <span>
+                            <strong className="text-on-surface">Vị trí AR:</strong>{' '}
+                            {selectedProductForDetail.arPlacement === 'wall' ? 'Treo tường (wall)' : 'Đặt bàn/sàn (floor)'}
+                          </span>
+                          {(selectedProductForDetail.widthCm || selectedProductForDetail.heightCm || selectedProductForDetail.depthCm) && (
+                            <span>
+                              <strong className="text-on-surface">Kích thước:</strong>{' '}
+                              {selectedProductForDetail.widthCm || '—'} × {selectedProductForDetail.heightCm || '—'} × {selectedProductForDetail.depthCm || '—'} cm
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-surface-container-lowest rounded-md border border-outline-variant/40 text-xs text-on-surface-variant flex items-center justify-between">
+                      <span>Tác phẩm này chưa được gắn mô hình 3D (.glb).</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const prod = selectedProductForDetail;
+                          handleCloseProductDetail();
+                          openEditProductModal(prod);
+                        }}
+                        className="text-primary font-semibold hover:underline cursor-pointer shrink-0 ml-3"
+                      >
+                        Thêm ngay
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Danh sách biến thể SKU */}
@@ -2507,38 +2790,163 @@ export const AdminProductsPage = () => {
                 </div>
               </div>
 
-              {/* Footer */}
-              <div className="p-5 bg-surface-container border-t border-outline-variant/30 flex items-center justify-between sticky bottom-0">
-                <a
-                  href={`/product/${selectedProductForDetail.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 rounded-md bg-surface-container-lowest hover:bg-surface-container text-xs font-semibold text-on-surface border border-outline-variant/40 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            {/* Footer */}
+            <div className="px-6 py-4 bg-surface-container border-t border-outline-variant/30 flex items-center justify-between shrink-0">
+              <a
+                href={`/products/${selectedProductForDetail.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2 rounded-md bg-surface-container-lowest hover:bg-surface-container text-xs font-semibold text-on-surface border border-outline-variant/40 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span>Xem trên Storefront</span>
+              </a>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prod = selectedProductForDetail;
+                    handleCloseProductDetail();
+                    openEditProductModal(prod);
+                  }}
+                  className="px-4 py-2 rounded-md bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold shadow-2xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[16px]">open_in_new</span>
-                  <span>Xem trên Storefront</span>
-                </a>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prod = selectedProductForDetail;
-                      handleCloseProductDetail();
-                      openEditProductModal(prod);
-                    }}
-                    className="px-4 py-2 rounded-md bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold shadow-2xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                    <span>Chỉnh Sửa</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCloseProductDetail}
-                    className="px-4 py-2 rounded-md bg-surface-container-high hover:bg-surface-container text-xs font-semibold text-on-surface transition-colors cursor-pointer"
-                  >
-                    Đóng
-                  </button>
+                  <span className="material-symbols-outlined text-[16px]">edit</span>
+                  <span>Chỉnh Sửa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseProductDetail}
+                  className="px-4 py-2 rounded-md bg-surface-container-high hover:bg-surface-container text-xs font-semibold text-on-surface transition-colors cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL 5: XEM CHI TIẾT BIẾN THỂ SKU (CENTERED MODAL)       */}
+      {/* ========================================================= */}
+      {isVariantDetailDrawerOpen && selectedVariantForDetail && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fadeIn"
+          onClick={handleCloseVariantDetail}
+        >
+          <div
+            className="bg-surface-container-lowest w-full max-w-2xl rounded-xl shadow-2xl border border-outline-variant/30 overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between shrink-0">
+              <div>
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
+                  Chi Tiết Biến Thể #{selectedVariantForDetail.variant.sku || selectedVariantForDetail.variant.id?.slice(-6).toUpperCase()}
+                </span>
+                <h3 className="font-headline text-lg font-bold text-on-surface mt-0.5">
+                  {selectedVariantForDetail.variant.variantName}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseVariantDetail}
+                className="w-8 h-8 rounded-md hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-6 overflow-y-auto flex-1">
+                {/* Thông tin tóm tắt biến thể */}
+                <div className="flex gap-4 items-start p-4 bg-surface-container-low rounded-lg border border-outline-variant/40">
+                  <img
+                    src={
+                      selectedVariantForDetail.variant.imageUrl ||
+                      selectedVariantForDetail.variant.images?.[0]?.imageUrl ||
+                      selectedVariantForDetail.product.primaryImage
+                    }
+                    alt={selectedVariantForDetail.variant.variantName}
+                    className="w-24 h-24 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
+                  />
+                  <div className="space-y-1.5 min-w-0 flex-1 text-xs">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary">
+                        {selectedVariantForDetail.product.name}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          selectedVariantForDetail.variant.stockQuantity > 0
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : 'bg-error-container text-on-error-container'
+                        }`}
+                      >
+                        {selectedVariantForDetail.variant.stockQuantity > 0
+                          ? `Còn ${selectedVariantForDetail.variant.stockQuantity} cái`
+                          : 'Cạn kho'}
+                      </span>
+                    </div>
+                    <div className="text-on-surface-variant">
+                      <span className="font-medium">Mã SKU:</span>{' '}
+                      <span className="font-mono">{selectedVariantForDetail.variant.sku}</span>
+                    </div>
+                    <div className="text-on-surface-variant">
+                      <span className="font-medium">Đơn giá:</span>{' '}
+                      <span className="font-bold text-primary font-mono text-sm">
+                        {formatCurrency(selectedVariantForDetail.variant.price)}
+                      </span>
+                    </div>
+                    <div className="text-on-surface-variant">
+                      <span className="font-medium">Quy cách:</span> {selectedVariantForDetail.variant.spec || 'Tiêu chuẩn'}
+                    </div>
+                  </div>
                 </div>
+
+                {/* Bộ ảnh & video biến thể (Đồng bộ 3 tab với form Chỉnh sửa) */}
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-secondary font-label mb-3">
+                    Bộ Ảnh &amp; Video Biến Thể
+                  </h4>
+                  <ProductMediaUploader
+                    media={buildVariantMedia(selectedVariantForDetail.variant)}
+                    readOnly
+                  />
+                </div>
+              </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 bg-surface-container border-t border-outline-variant/30 flex items-center justify-between shrink-0">
+              <a
+                href={`/products/${selectedVariantForDetail.product.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2 rounded-md bg-surface-container-lowest hover:bg-surface-container text-xs font-semibold text-on-surface border border-outline-variant/40 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span>Xem trên Storefront</span>
+              </a>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { product, variant } = selectedVariantForDetail;
+                    handleCloseVariantDetail();
+                    openEditVariantDrawer(product, variant);
+                  }}
+                  className="px-4 py-2 rounded-md bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold shadow-2xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">edit</span>
+                  <span>Chỉnh Sửa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseVariantDetail}
+                  className="px-4 py-2 rounded-md bg-surface-container-high hover:bg-surface-container text-xs font-semibold text-on-surface transition-colors cursor-pointer"
+                >
+                  Đóng
+                </button>
               </div>
             </div>
           </div>

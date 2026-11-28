@@ -47,6 +47,14 @@ export const ProductDetailPage = () => {
     setIsMobileDevice(checkMobile);
   }, []);
 
+  useEffect(() => {
+    if (is3DModalOpen && product?.glbUrl) {
+      import('@google/model-viewer').catch((err) => {
+        console.warn('Không thể tải trình xem 3D:', err?.message);
+      });
+    }
+  }, [is3DModalOpen, product?.glbUrl]);
+
   // Tải chi tiết sản phẩm thật từ Backend khi có ID
   useEffect(() => {
     let isMounted = true;
@@ -125,6 +133,7 @@ export const ProductDetailPage = () => {
                     !rp.variants?.[0]?.images?.[0]?.imageUrl.includes('example.com')
                       ? rp.variants[0].images[0].imageUrl
                       : '/images/hero-vase.jpg',
+                  has3D: Boolean(rp.has3D ?? rp.glbUrl),
                   link: `${ROUTES.PRODUCTS}/${rp.id}`,
                 }));
             } else if (relRes.status === 'rejected') {
@@ -162,6 +171,12 @@ export const ProductDetailPage = () => {
             ],
             reviews,
             relatedProducts: related,
+            glbUrl: p.glbUrl || null,
+            usdzUrl: p.usdzUrl || null,
+            webarUrl: p.webarUrl || null,
+            arPlacement: p.arPlacement || 'floor',
+            dimensions: p.dimensions || null,
+            has3D: Boolean(p.has3D ?? p.glbUrl),
           };
 
           setProduct(formatted);
@@ -462,18 +477,20 @@ export const ProductDetailPage = () => {
                 </div>
 
                 {/* NÚT XEM 3D / AR NẰM TRÊN KHUNG ẢNH CHÍNH */}
-                <button
-                  type="button"
-                  onClick={() => setIs3DModalOpen(true)}
-                  className="absolute bottom-4 left-4 h-10 px-4 rounded-full bg-white/95 dark:bg-[var(--dark-bg-card)] backdrop-blur-md text-[#3a302a] dark:text-[#FAF3EA] flex items-center gap-2 shadow-md hover:bg-[#c2652a] hover:text-white transition-all cursor-pointer border border-[#ebdcd0] dark:border-[var(--dark-border)] text-xs font-semibold group"
-                  title="Xem 3D 360° & Đặt thử vào phòng"
-                >
-                  {/* Icon 3D Cube */}
-                  <svg className="w-4 h-4 text-[#c2652a] dark:text-[#E9AD75] group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                  </svg>
-                  <span>Xem 3D & Thử vào phòng</span>
-                </button>
+                {product.has3D && (
+                  <button
+                    type="button"
+                    onClick={() => setIs3DModalOpen(true)}
+                    className="absolute bottom-4 left-4 h-10 px-4 rounded-full bg-white/95 dark:bg-[var(--dark-bg-card)] backdrop-blur-md text-[#3a302a] dark:text-[#FAF3EA] flex items-center gap-2 shadow-md hover:bg-[#c2652a] hover:text-white transition-all cursor-pointer border border-[#ebdcd0] dark:border-[var(--dark-border)] text-xs font-semibold group"
+                    title="Xem 3D 360° & Đặt thử vào phòng"
+                  >
+                    {/* Icon 3D Cube */}
+                    <svg className="w-4 h-4 text-[#c2652a] dark:text-[#E9AD75] group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span>Xem 3D & Thử vào phòng</span>
+                  </button>
+                )}
 
                 {/* Nút phóng to ảnh chi tiết men góc dưới phải */}
                 <button
@@ -1202,30 +1219,31 @@ export const ProductDetailPage = () => {
         maxWidth="xl"
       >
         <div className="flex flex-col md:flex-row gap-6 p-4 sm:p-6">
-          {/* CỘT 1: KHUNG XEM 3D (Hiện tại mock khung xoay / placeholder trước) */}
-          <div className="flex-1 min-h-[380px] bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] rounded-2xl border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col items-center justify-center relative overflow-hidden">
-            {/* ⚠️ KHI CÓ DỮ LIỆU THẬT SẼ NHÚNG <model-viewer> VÀO ĐÂY */}
+          {/* CỘT 1: KHUNG XEM 3D */}
+          <div className="flex-1 h-[380px] sm:h-[420px] bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] rounded-2xl border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col items-center justify-center relative overflow-hidden">
             {product?.glbUrl ? (
               <model-viewer
                 src={product.glbUrl}
+                ios-src={product.usdzUrl || undefined}
+                ar-placement={product.arPlacement || 'floor'}
                 camera-controls
                 auto-rotate
                 shadow-intensity="1"
-                style={{ width: '100%', height: '100%' }}
+                style={{ width: '100%', height: '100%', minHeight: '380px' }}
               />
             ) : (
-              /* KHUNG CHỜ (MOCK KHUNG 3D KHI CHƯA CÓ API) */
+              /* KHUNG CHỜ KHI SẢN PHẨM CHƯA CÓ FILE 3D */
               <div className="flex flex-col items-center text-center p-6">
-                <div className="w-16 h-16 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center mb-3 animate-pulse">
+                <div className="w-16 h-16 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center mb-3">
                   <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                   </svg>
                 </div>
                 <p className="font-serif font-medium text-lg text-[#3a302a] dark:text-[#FAF3EA] mb-1">
-                  Không gian 3D tương tác 360°
+                  Chưa có mô hình 3D tương tác
                 </p>
                 <p className="text-xs text-[#78706a] dark:text-[#FAF3EA] max-w-xs">
-                  (Đang kết nối Server AI 3D... Bạn có thể dùng chuột xoay và lăn để phóng to chi tiết vân men)
+                  Tác phẩm này hiện chưa được dựng bản quét 3D. Quý khách vui lòng xem ảnh chi tiết các góc chụp.
                 </p>
               </div>
             )}
