@@ -172,7 +172,6 @@ export const ProductDetailPage = () => {
             reviews,
             relatedProducts: related,
             glbUrl: p.glbUrl || null,
-            usdzUrl: p.usdzUrl || null,
             webarUrl: p.webarUrl || null,
             arPlacement: p.arPlacement || 'floor',
             dimensions: p.dimensions || null,
@@ -1224,7 +1223,6 @@ export const ProductDetailPage = () => {
             {product?.glbUrl ? (
               <model-viewer
                 src={product.glbUrl}
-                ios-src={product.usdzUrl || undefined}
                 ar-placement={product.arPlacement || 'floor'}
                 camera-controls
                 auto-rotate

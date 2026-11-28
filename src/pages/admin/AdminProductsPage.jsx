@@ -852,8 +852,6 @@ export const AdminProductsPage = () => {
   const [productFormInitialStock, setProductFormInitialStock] = useState(10);
   const [productFormImage, setProductFormImage] = useState('/images/hero-vase.jpg');
   const [productFormGlbUrl, setProductFormGlbUrl] = useState('');
-  const [productFormUsdzUrl, setProductFormUsdzUrl] = useState('');
-  const [productFormArPlacement, setProductFormArPlacement] = useState('floor');
   const [productFormWidthCm, setProductFormWidthCm] = useState('');
   const [productFormHeightCm, setProductFormHeightCm] = useState('');
   const [productFormDepthCm, setProductFormDepthCm] = useState('');
@@ -980,8 +978,6 @@ export const AdminProductsPage = () => {
             isActive: p.isActive !== false,
             isReturnable: p.isReturnable ?? true,
             glbUrl: p.glbUrl || '',
-            usdzUrl: p.usdzUrl || '',
-            arPlacement: p.arPlacement || 'floor',
             widthCm: p.widthCm ?? '',
             heightCm: p.heightCm ?? '',
             depthCm: p.depthCm ?? '',
@@ -1129,8 +1125,6 @@ export const AdminProductsPage = () => {
     setProductFormInitialStock(12);
     setProductFormImage('https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263');
     setProductFormGlbUrl('');
-    setProductFormUsdzUrl('');
-    setProductFormArPlacement('floor');
     setProductFormWidthCm('');
     setProductFormHeightCm('');
     setProductFormDepthCm('');
@@ -1146,8 +1140,6 @@ export const AdminProductsPage = () => {
     setProductFormIsReturnable(product.isReturnable !== false);
     setProductFormGlaze(product.glazeType || 'Men tro củi tự nhiên');
     setProductFormGlbUrl(product.glbUrl || '');
-    setProductFormUsdzUrl(product.usdzUrl || '');
-    setProductFormArPlacement(product.arPlacement || 'floor');
     setProductFormWidthCm(product.widthCm ?? '');
     setProductFormHeightCm(product.heightCm ?? '');
     setProductFormDepthCm(product.depthCm ?? '');
@@ -1162,8 +1154,6 @@ export const AdminProductsPage = () => {
     }
 
     const normalizedGlbUrl = productFormGlbUrl.trim() || null;
-    const normalizedUsdzUrl = productFormUsdzUrl.trim() || null;
-    const normalizedArPlacement = productFormArPlacement === 'wall' ? 'wall' : 'floor';
     const normalizedWidthCm = productFormWidthCm !== '' && Number(productFormWidthCm) > 0 ? Number(productFormWidthCm) : null;
     const normalizedHeightCm = productFormHeightCm !== '' && Number(productFormHeightCm) > 0 ? Number(productFormHeightCm) : null;
     const normalizedDepthCm = productFormDepthCm !== '' && Number(productFormDepthCm) > 0 ? Number(productFormDepthCm) : null;
@@ -1178,8 +1168,6 @@ export const AdminProductsPage = () => {
           isActive: productFormActive,
           isReturnable: productFormIsReturnable,
           glbUrl: normalizedGlbUrl,
-          usdzUrl: normalizedUsdzUrl,
-          arPlacement: normalizedArPlacement,
           widthCm: normalizedWidthCm,
           heightCm: normalizedHeightCm,
           depthCm: normalizedDepthCm,
@@ -1202,7 +1190,6 @@ export const AdminProductsPage = () => {
                 isActive: productFormActive,
                 isReturnable: productFormIsReturnable,
                 glbUrl: normalizedGlbUrl || '',
-                usdzUrl: normalizedUsdzUrl || '',
                 arPlacement: normalizedArPlacement,
                 widthCm: normalizedWidthCm ?? '',
                 heightCm: normalizedHeightCm ?? '',
@@ -1227,8 +1214,6 @@ export const AdminProductsPage = () => {
           description: productFormDesc.trim(),
           isReturnable: productFormIsReturnable,
           glbUrl: normalizedGlbUrl,
-          usdzUrl: normalizedUsdzUrl,
-          arPlacement: normalizedArPlacement,
           widthCm: normalizedWidthCm,
           heightCm: normalizedHeightCm,
           depthCm: normalizedDepthCm,
@@ -1259,8 +1244,6 @@ export const AdminProductsPage = () => {
         isActive: productFormActive,
         isReturnable: productFormIsReturnable,
         glbUrl: normalizedGlbUrl || '',
-        usdzUrl: normalizedUsdzUrl || '',
-        arPlacement: normalizedArPlacement,
         widthCm: normalizedWidthCm ?? '',
         heightCm: normalizedHeightCm ?? '',
         depthCm: normalizedDepthCm ?? '',
@@ -2203,7 +2186,7 @@ export const AdminProductsPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
-                      Link file .GLB (Web 3D / Android)
+                      Link file .GLB (Web 3D / Android &amp; iOS AR)
                     </label>
                     <input
                       type="url"
@@ -2213,34 +2196,9 @@ export const AdminProductsPage = () => {
                       className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-xs text-on-surface font-mono"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
-                      Link file .USDZ (iOS AR Quick Look)
-                    </label>
-                    <input
-                      type="url"
-                      value={productFormUsdzUrl}
-                      onChange={(e) => setProductFormUsdzUrl(e.target.value)}
-                      placeholder="https://.../model.usdz"
-                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-xs text-on-surface font-mono"
-                    />
-                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
-                      Vị trí đặt AR
-                    </label>
-                    <select
-                      value={productFormArPlacement}
-                      onChange={(e) => setProductFormArPlacement(e.target.value)}
-                      className="w-full px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 focus:border-primary outline-none text-xs text-on-surface"
-                    >
-                      <option value="floor">Đặt bàn / Sàn (floor)</option>
-                      <option value="wall">Treo tường (wall)</option>
-                    </select>
-                  </div>
+                <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-on-surface-variant mb-1 font-label">
                       Rộng (cm)
@@ -2666,7 +2624,7 @@ export const AdminProductsPage = () => {
                     {(selectedProductForDetail.widthCm || selectedProductForDetail.heightCm || selectedProductForDetail.depthCm) && (
                       <div className="text-on-surface-variant">
                         <span className="font-medium">Kích thước AR:</span>{' '}
-                        {selectedProductForDetail.widthCm || '—'} × {selectedProductForDetail.heightCm || '—'} × {selectedProductForDetail.depthCm || '—'} cm ({selectedProductForDetail.arPlacement || 'floor'})
+                        {selectedProductForDetail.widthCm || '—'} × {selectedProductForDetail.heightCm || '—'} × {selectedProductForDetail.depthCm || '—'} cm
                       </div>
                     )}
                   </div>
@@ -2692,8 +2650,7 @@ export const AdminProductsPage = () => {
                       <div className="w-full h-[260px] rounded-lg bg-surface-container-low border border-outline-variant/30 overflow-hidden">
                         <model-viewer
                           src={selectedProductForDetail.glbUrl}
-                          ios-src={selectedProductForDetail.usdzUrl || undefined}
-                          ar-placement={selectedProductForDetail.arPlacement || 'floor'}
+                          ar-placement="floor"
                           camera-controls
                           auto-rotate
                           shadow-intensity="1"
@@ -2712,24 +2669,7 @@ export const AdminProductsPage = () => {
                             {selectedProductForDetail.glbUrl}
                           </a>
                         </div>
-                        {selectedProductForDetail.usdzUrl && (
-                          <div className="flex items-start gap-2">
-                            <span className="font-semibold text-on-surface shrink-0">USDZ:</span>
-                            <a
-                              href={selectedProductForDetail.usdzUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="font-mono text-primary hover:underline break-all"
-                            >
-                              {selectedProductForDetail.usdzUrl}
-                            </a>
-                          </div>
-                        )}
                         <div className="flex items-center gap-4 pt-1">
-                          <span>
-                            <strong className="text-on-surface">Vị trí AR:</strong>{' '}
-                            {selectedProductForDetail.arPlacement === 'wall' ? 'Treo tường (wall)' : 'Đặt bàn/sàn (floor)'}
-                          </span>
                           {(selectedProductForDetail.widthCm || selectedProductForDetail.heightCm || selectedProductForDetail.depthCm) && (
                             <span>
                               <strong className="text-on-surface">Kích thước:</strong>{' '}
