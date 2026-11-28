@@ -39,12 +39,12 @@ export const MemberDropdown = () => {
           isAuthenticated ? 'px-3' : 'px-2'
         } py-1.5 rounded-full border transition-all duration-200 text-xs font-medium cursor-pointer ${
           isOpen
-            ? 'border-[#c2652a] dark:border-[#d47a3e] bg-[#faefe4] dark:bg-[#2a221b] text-[#c2652a] dark:text-[#d47a3e] shadow-sm'
-            : 'border-[#ded0c0] dark:border-[#2e2620] bg-white dark:bg-[#1c1815] text-[#26201b] dark:text-[#f5efe6] hover:border-[#c2652a]/50 dark:hover:border-[#d47a3e]/50 hover:bg-[#faf6f0] dark:hover:bg-[#26211c]'
+            ? 'border-[#c2652a] dark:border-[var(--dark-primary)] bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] shadow-sm'
+            : 'border-[#ded0c0] dark:border-[var(--dark-border-subtle)] bg-white dark:bg-[var(--dark-bg-card)] text-[#26201b] dark:text-[#FAF3EA] hover:border-[#c2652a]/50 dark:hover:border-[var(--dark-primary)]/50 hover:bg-[#faf6f0] dark:hover:bg-[var(--dark-bg-card-hover)]'
         }`}
         aria-expanded={isOpen}
       >
-        <div className="w-5 h-5 rounded-full bg-[#faefe4] dark:bg-[#2c221a] border border-[#ebd8c8] dark:border-[#3d2e24] flex items-center justify-center text-[#c2652a] dark:text-[#d47a3e]">
+        <div className="w-5 h-5 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] border border-[#ebd8c8] dark:border-[var(--dark-border-subtle)] flex items-center justify-center text-[#c2652a] dark:text-[#E9AD75]">
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
@@ -60,8 +60,8 @@ export const MemberDropdown = () => {
           </span>
         )}
         <svg
-          className={`w-3.5 h-3.5 text-[#8a705b] dark:text-[#a89887] transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-[#c2652a] dark:text-[#d47a3e]' : ''
+          className={`w-3.5 h-3.5 text-[#8a705b] dark:text-[#FAF3EA] transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#c2652a] dark:text-[#E9AD75]' : ''
           }`}
           fill="none"
           stroke="currentColor"
@@ -73,11 +73,11 @@ export const MemberDropdown = () => {
 
       {/* 2. MENU DROPDOWN PANEL (TINH GIẢN, GỌN GÀNG, ĐỒNG BỘ DARK THEME) */}
       {isOpen && (
-        <div className="absolute right-0 mt-2.5 w-60 rounded-2xl bg-[#faf6f0]/95 dark:bg-[#1c1815] backdrop-blur-xl border border-[#e6dcce] dark:border-[var(--dark-border)] shadow-[0_12px_36px_rgba(90,60,40,0.14)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] z-50 p-2 overflow-hidden transform opacity-100 scale-100 transition-all origin-top-right animate-scaleUp">
+        <div className="absolute right-0 mt-2.5 w-60 rounded-2xl bg-[#faf6f0]/95 dark:bg-[var(--dark-bg-card)] backdrop-blur-xl border border-[#e6dcce] dark:border-[var(--dark-border)] shadow-[0_12px_36px_rgba(90,60,40,0.14)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] z-50 p-2 overflow-hidden transform opacity-100 scale-100 transition-all origin-top-right animate-scaleUp">
           {/* Thông tin tài khoản ngắn gọn (khi đã đăng nhập) */}
           {isAuthenticated && (
-            <div className="px-3 py-2 border-b border-[#ebdcd0] dark:border-[#2e2620] mb-1">
-              <p className="font-semibold text-xs text-[#26201b] dark:text-[#f5efe6] truncate">{user?.name}</p>
+            <div className="px-3 py-2 border-b border-[#ebdcd0] dark:border-[var(--dark-border-subtle)] mb-1">
+              <p className="font-semibold text-xs text-[#26201b] dark:text-[#FAF3EA] truncate">{user?.name}</p>
             </div>
           )}
 
@@ -89,9 +89,9 @@ export const MemberDropdown = () => {
                 <Link
                   to={ROUTES.LOGIN}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#c2652a] dark:text-[#d47a3e] font-semibold hover:bg-[#faefe4] dark:hover:bg-[#26211c] transition-colors group"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#c2652a] dark:text-[#E9AD75] font-semibold hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors group"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-[#faefe4] dark:bg-[#2c221a] flex items-center justify-center text-[#c2652a] dark:text-[#d47a3e] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] flex items-center justify-center text-[#c2652a] dark:text-[#E9AD75] shrink-0">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -101,15 +101,15 @@ export const MemberDropdown = () => {
                       />
                     </svg>
                   </div>
-                  <span className="font-semibold text-xs text-[#c2652a] dark:text-[#d47a3e]">Đăng Nhập</span>
+                  <span className="font-semibold text-xs text-[#c2652a] dark:text-[#E9AD75]">Đăng Nhập</span>
                 </Link>
 
                 <Link
                   to={ROUTES.REGISTER}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#524337] dark:text-[#d1c5b8] hover:bg-[#faefe4] dark:hover:bg-[#26211c] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors group"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#524337] dark:text-[#FAF3EA] hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors group"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-[#f0e5d8] dark:bg-[#28211b] group-hover:bg-[#faefe4] dark:group-hover:bg-[#342a22] flex items-center justify-center text-[#735e4d] dark:text-[#a89887] group-hover:text-[#c2652a] dark:group-hover:text-[#d47a3e] transition-colors shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#f0e5d8] dark:bg-[var(--dark-bg-card-elevated)] group-hover:bg-[#faefe4] dark:group-hover:bg-[#342a22] flex items-center justify-center text-[#735e4d] dark:text-[#FAF3EA] group-hover:text-[#c2652a] dark:group-hover:text-[#d47a3e] transition-colors shrink-0">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -131,9 +131,9 @@ export const MemberDropdown = () => {
               <Link
                 to={ROUTES.PROFILE}
                 onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#26201b] dark:text-[#d1c5b8] hover:bg-white dark:hover:bg-[#26211c] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors group"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#26201b] dark:text-[#FAF3EA] hover:bg-white dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors group"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#f0e5d8] dark:bg-[#28211b] group-hover:bg-[#faefe4] dark:group-hover:bg-[#342a22] flex items-center justify-center text-[#735e4d] dark:text-[#a89887] group-hover:text-[#c2652a] dark:group-hover:text-[#d47a3e] transition-colors shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#f0e5d8] dark:bg-[var(--dark-bg-card-elevated)] group-hover:bg-[#faefe4] dark:group-hover:bg-[var(--dark-bg-card-hover)] flex items-center justify-center text-[#735e4d] dark:text-[#FAF3EA] group-hover:text-[#c2652a] dark:group-hover:text-[var(--dark-primary)] transition-colors shrink-0">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -143,7 +143,7 @@ export const MemberDropdown = () => {
                     />
                   </svg>
                 </div>
-                <span className="font-semibold text-xs text-[#26201b] dark:text-[#d1c5b8] group-hover:text-[#c2652a] dark:group-hover:text-[#d47a3e] transition-colors">
+                <span className="font-semibold text-xs text-[#26201b] dark:text-[#FAF3EA] group-hover:text-[#c2652a] dark:group-hover:text-[var(--dark-primary)] transition-colors">
                   Quản Lý Hồ Sơ Cá Nhân
                 </span>
               </Link>
@@ -151,13 +151,13 @@ export const MemberDropdown = () => {
 
             {/* Mục 2: Cổng Quản Trị Xưởng Gốm (Chỉ hiển thị khi tài khoản có quyền ADMIN) */}
             {isAdmin && (
-              <div className="pt-1 border-t border-[#ebdcd0] dark:border-[#2e2620]">
+              <div className="pt-1 border-t border-[#ebdcd0] dark:border-[var(--dark-border-subtle)]">
                 <Link
                   to={ROUTES.ADMIN.DASHBOARD}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#faefe4] dark:hover:bg-[#26211c] text-[#c2652a] dark:text-[#d47a3e] transition-colors group"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)] text-[#c2652a] dark:text-[#E9AD75] transition-colors group"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-[#ebdcd0] dark:bg-[#2e2620] group-hover:bg-white dark:group-hover:bg-[#382d24] flex items-center justify-center text-[#c2652a] dark:text-[#d47a3e] transition-colors shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#ebdcd0] dark:bg-[var(--dark-border-subtle)] group-hover:bg-white dark:group-hover:bg-[var(--dark-bg-card-hover)] flex items-center justify-center text-[#c2652a] dark:text-[#E9AD75] transition-colors shrink-0">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -173,7 +173,7 @@ export const MemberDropdown = () => {
                       />
                     </svg>
                   </div>
-                  <span className="font-semibold text-xs text-[#26201b] dark:text-[#d1c5b8] group-hover:text-[#c2652a] dark:group-hover:text-[#d47a3e] transition-colors">
+                  <span className="font-semibold text-xs text-[#26201b] dark:text-[#FAF3EA] group-hover:text-[#c2652a] dark:group-hover:text-[#f0a878] transition-colors">
                     Cổng Quản Trị Xưởng
                   </span>
                 </Link>
@@ -182,7 +182,7 @@ export const MemberDropdown = () => {
 
             {/* Mục 4: Đăng Xuất (khi đã đăng nhập) */}
             {isAuthenticated && (
-              <div className="pt-1 border-t border-[#ebdcd0] dark:border-[#2e2620]">
+              <div className="pt-1 border-t border-[#ebdcd0] dark:border-[var(--dark-border-subtle)]">
                 <button
                   type="button"
                   onClick={handleLogout}

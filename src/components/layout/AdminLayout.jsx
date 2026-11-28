@@ -22,7 +22,7 @@ export const AdminLayout = ({ children }) => {
 
   return (
     <AdminFilterProvider>
-      <div className="admin-scope min-h-screen bg-background font-body text-on-background selection:bg-primary/20 selection:text-primary">
+      <div className="admin-scope min-h-screen bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background dark:text-[var(--dark-text-body)] selection:bg-primary/20 selection:text-primary">
         {/* 1. Admin Sidebar */}
         <AdminSidebar
           isCollapsed={isCollapsed}

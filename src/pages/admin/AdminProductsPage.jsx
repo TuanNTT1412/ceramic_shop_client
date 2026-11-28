@@ -2446,11 +2446,11 @@ export const AdminProductsPage = () => {
                       <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary">
                         {selectedProductForDetail.categoryName}
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${selectedProductForDetail.isActive ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-200 text-stone-600'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${selectedProductForDetail.isActive ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300'}`}>
                         {selectedProductForDetail.isActive ? 'Đang mở bán' : 'Tạm dừng bán'}
                       </span>
                       {selectedProductForDetail.isReturnable && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
                           Được đổi trả
                         </span>
                       )}

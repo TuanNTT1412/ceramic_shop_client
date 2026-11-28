@@ -7,7 +7,7 @@ import React from 'react';
 export const Skeleton = ({ className = '', ...props }) => {
   return (
     <div
-      className={`animate-pulse bg-[#e8ded2]/65 dark:bg-[#2a231d] rounded-sm ${className}`}
+      className={`animate-pulse bg-[#e8ded2]/65 dark:bg-[var(--dark-bg-card)] rounded-sm ${className}`}
       {...props}
     />
   );
@@ -19,9 +19,9 @@ export const Skeleton = ({ className = '', ...props }) => {
  */
 export const ProductCardSkeleton = () => {
   return (
-    <div className="bg-white dark:bg-[#1c1815] border border-sahara-border dark:border-[#2e2620] rounded-md overflow-hidden p-3.5 space-y-3 shadow-warm-sm">
+    <div className="bg-white dark:bg-[var(--dark-bg-card)] border border-sahara-border dark:border-[var(--dark-border)] rounded-md overflow-hidden p-3.5 space-y-3 shadow-warm-sm">
       {/* Khung ảnh bình gốm tỉ lệ 4:5 */}
-      <Skeleton className="w-full aspect-[4/5] rounded-sm bg-[#e8ded2]/60 dark:bg-[#2a231d]" />
+      <Skeleton className="w-full aspect-[4/5] rounded-sm bg-[#e8ded2]/60 dark:bg-[var(--dark-bg-card)]" />
 
       {/* Tag thể loại */}
       <Skeleton className="w-1/3 h-4 rounded-full" />

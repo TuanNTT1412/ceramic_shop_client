@@ -63,10 +63,10 @@ export const Pagination = ({
         type="button"
         onClick={() => currentPage > 1 && onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
-        className={`w-8 h-8 rounded-full border border-[#ebdcd0] dark:border-[#2e2620] flex items-center justify-center text-xs transition-colors ${
+        className={`w-8 h-8 rounded-full border border-[#ebdcd0] dark:border-[var(--dark-border)] flex items-center justify-center text-xs transition-colors ${
           currentPage <= 1
-            ? 'opacity-40 cursor-not-allowed text-[#a69280] dark:text-[#6b5d52]'
-            : 'text-[#735e4d] dark:text-[#d1c5b8] hover:bg-white dark:hover:bg-[#1c1815] hover:text-[#c2652a] dark:hover:text-[#d47a3e]'
+            ? 'opacity-40 cursor-not-allowed text-[#a69280] dark:text-[#C6B5A7]'
+            : 'text-[#735e4d] dark:text-[#FAF3EA] hover:bg-white dark:hover:bg-[var(--dark-bg-card-elevated)] hover:text-[#c2652a] dark:hover:text-[#E9AD75]'
         }`}
         aria-label="Trang trước"
       >
@@ -77,7 +77,7 @@ export const Pagination = ({
       {pages.map((p, idx) => {
         if (p === '...') {
           return (
-            <span key={`dots-${idx}`} className="text-xs text-[#9c8472] dark:text-[#8a7c6f] px-1 select-none">
+            <span key={`dots-${idx}`} className="text-xs text-[#9c8472] dark:text-[#C6B5A7] px-1 select-none">
               ...
             </span>
           );
@@ -91,8 +91,8 @@ export const Pagination = ({
             onClick={() => onPageChange(p)}
             className={`w-8 h-8 rounded-full text-xs font-medium flex items-center justify-center transition-all ${
               isCurrent
-                ? 'bg-[#c2652a] dark:bg-[#d47a3e] text-white font-bold shadow-xs'
-                : 'border border-[#ebdcd0] dark:border-[#2e2620] text-[#735e4d] dark:text-[#d1c5b8] hover:bg-white dark:hover:bg-[#1c1815] hover:text-[#c2652a] dark:hover:text-[#d47a3e]'
+                ? 'bg-[#c2652a] dark:bg-[var(--dark-primary)] text-white dark:text-[#241B17] font-bold shadow-xs'
+                : 'border border-[#ebdcd0] dark:border-[var(--dark-border)] text-[#735e4d] dark:text-[#FAF3EA] hover:bg-white dark:hover:bg-[var(--dark-bg-card-elevated)] hover:text-[#c2652a] dark:hover:text-[#E9AD75]'
             }`}
             aria-current={isCurrent ? 'page' : undefined}
           >
@@ -106,10 +106,10 @@ export const Pagination = ({
         type="button"
         onClick={() => currentPage < totalPages && onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
-        className={`w-8 h-8 rounded-full border border-[#ebdcd0] dark:border-[#2e2620] flex items-center justify-center text-xs transition-colors ${
+        className={`w-8 h-8 rounded-full border border-[#ebdcd0] dark:border-[var(--dark-border)] flex items-center justify-center text-xs transition-colors ${
           currentPage >= totalPages
-            ? 'opacity-40 cursor-not-allowed text-[#a69280] dark:text-[#6b5d52]'
-            : 'text-[#735e4d] dark:text-[#d1c5b8] hover:bg-white dark:hover:bg-[#1c1815] hover:text-[#c2652a] dark:hover:text-[#d47a3e]'
+            ? 'opacity-40 cursor-not-allowed text-[#a69280] dark:text-[#C6B5A7]'
+            : 'text-[#735e4d] dark:text-[#FAF3EA] hover:bg-white dark:hover:bg-[var(--dark-bg-card-elevated)] hover:text-[#c2652a] dark:hover:text-[#E9AD75]'
         }`}
         aria-label="Trang sau"
       >

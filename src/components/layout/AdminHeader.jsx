@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useToast, useAdminFilter } from '../../context';
+import { useToast, useAdminFilter, useTheme } from '../../context';
 import { ROUTES } from '../../constants';
 import { AdminDropdown } from './AdminDropdown';
 
@@ -10,6 +10,7 @@ export const AdminHeader = ({
   onOpenMobile,
 }) => {
   const toast = useToast();
+  const { isDark, toggleTheme } = useTheme();
 
   const {
     activeSection,
@@ -84,8 +85,8 @@ export const AdminHeader = ({
     }
   };
 
-  // Mock notifications
-  const notifications = [
+  // Mock notifications state
+  const [notifications, setNotifications] = useState([
     {
       id: 1,
       title: 'Đơn hàng mới #ORD-9824',
@@ -110,7 +111,20 @@ export const AdminHeader = ({
       unread: false,
       icon: 'star',
     },
-  ];
+  ]);
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const handleMarkAsRead = (id) => {
+    setNotifications((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, unread: false } : item))
+    );
+  };
+
+  const handleMarkAllAsRead = () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })));
+    toast.success('Đã đánh dấu đã đọc tất cả thông báo.');
+  };
 
   return (
     <header
@@ -457,17 +471,30 @@ export const AdminHeader = ({
 
       {/* CỤM PHẢI: Xem Cửa Hàng + Chuông Thông Báo + Admin Dropdown (Đồng nhất với Khách hàng) */}
       <div className="flex items-center gap-2 sm:gap-3.5">
-        {/* Nút Xem Cửa Hàng (Storefront Link) */}
+        {/* Nút Xem Cửa Hàng (Storefront Link - Icon gọn gàng) */}
         <Link
           to={ROUTES.HOME}
-          className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-label font-medium border border-outline-variant/30 hover:border-primary/30 transition-all group"
-          title="Xem trang bán hàng"
+          className="w-9 h-9 rounded-lg hover:bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+          title="Xem trang bán hàng (Cửa hàng bán lẻ)"
+          aria-label="Xem trang bán hàng"
         >
-          <span className="material-symbols-outlined text-[16px] text-primary group-hover:scale-110 transition-transform">
+          <span className="material-symbols-outlined text-[20px] text-primary hover:scale-110 transition-transform">
             storefront
           </span>
-          <span>Xem Cửa Hàng</span>
         </Link>
+
+        {/* Nút Chuyển đổi Dark / Light Theme */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="w-9 h-9 rounded-lg hover:bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+          title={isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+          aria-label="Chuyển chế độ giao diện"
+        >
+          <span className="material-symbols-outlined text-[20px] text-primary">
+            {isDark ? 'light_mode' : 'dark_mode'}
+          </span>
+        </button>
 
         {/* Chuông Thông Báo */}
         <div className="relative" ref={notifRef}>
@@ -480,49 +507,71 @@ export const AdminHeader = ({
             <span className="material-symbols-outlined text-[20px]">
               notifications
             </span>
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary ring-2 ring-surface animate-pulse" />
+            {unreadCount > 0 && (
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary ring-2 ring-surface dark:ring-[var(--dark-bg-card)] animate-pulse" />
+            )}
           </button>
 
           {/* Notification Dropdown Panel */}
           {isNotifOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-88 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl z-50 p-3 flex flex-col gap-2 animate-scaleUp">
-              <div className="flex items-center justify-between pb-2 border-b border-outline-variant/30 px-1">
-                <span className="font-headline font-bold text-sm text-on-surface">
+            <div className="absolute right-0 mt-2 w-80 sm:w-88 rounded-2xl bg-surface-container-lowest dark:bg-[var(--dark-bg-card-elevated)] border border-outline-variant/40 dark:border-[var(--dark-border)] shadow-xl z-50 p-3 flex flex-col gap-2 animate-scaleUp">
+              <div className="flex items-center justify-between pb-2 border-b border-outline-variant/30 dark:border-[var(--dark-border-subtle)] px-1">
+                <span className="font-headline font-bold text-sm text-on-surface dark:text-[#FAF3EA]">
                   Thông Báo Xưởng Gốm
                 </span>
-                <span className="text-[10px] font-label font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                  2 mới
-                </span>
+                {unreadCount > 0 ? (
+                  <span className="text-[10px] font-label font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25">
+                    {unreadCount} mới
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-label font-medium px-2 py-0.5 rounded-full bg-surface-container dark:bg-[var(--dark-bg-card)] text-on-surface-variant dark:text-[var(--dark-text-muted)]">
+                    Đã đọc hết
+                  </span>
+                )}
               </div>
 
-              <div className="space-y-1 max-h-72 overflow-y-auto">
+              <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
                 {notifications.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-2.5 rounded-xl transition-colors cursor-pointer flex items-start gap-3 ${
+                    onClick={() => handleMarkAsRead(item.id)}
+                    className={`p-2.5 rounded-xl transition-all cursor-pointer flex items-start gap-3 border ${
                       item.unread
-                        ? 'bg-surface-container-low/80 hover:bg-surface-container'
-                        : 'hover:bg-surface-container-low'
+                        ? 'bg-primary/8 dark:bg-primary/15 border-primary/25 dark:border-primary/30 hover:bg-primary/12 dark:hover:bg-primary/20'
+                        : 'bg-transparent border-transparent hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] opacity-75 hover:opacity-100'
                     }`}
+                    title={item.unread ? 'Nhấp để đánh dấu đã đọc' : undefined}
                   >
-                    <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0 mt-0.5">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                        item.unread
+                          ? 'bg-primary/15 dark:bg-primary/25 text-primary'
+                          : 'bg-surface-container dark:bg-[var(--dark-bg-card)] text-on-surface-variant dark:text-[var(--dark-text-muted)]'
+                      }`}
+                    >
                       <span className="material-symbols-outlined text-[18px]">
                         {item.icon}
                       </span>
                     </div>
-                    <div className="flex-1 text-xs">
-                      <p className="font-semibold text-on-surface leading-snug">
+                    <div className="flex-1 text-xs min-w-0">
+                      <p
+                        className={`font-semibold leading-snug transition-colors ${
+                          item.unread
+                            ? 'text-on-surface dark:text-[#FAF3EA]'
+                            : 'text-on-surface-variant dark:text-[var(--dark-text-muted)] font-medium'
+                        }`}
+                      >
                         {item.title}
                       </p>
-                      <p className="text-on-surface-variant text-[11px] leading-relaxed mt-0.5">
+                      <p className="text-on-surface-variant dark:text-[var(--dark-text-muted)] text-[11px] leading-relaxed mt-0.5 break-words">
                         {item.desc}
                       </p>
-                      <span className="text-[10px] text-secondary mt-1 block">
+                      <span className="text-[10px] text-secondary dark:text-[var(--dark-text-muted)]/70 mt-1 block">
                         {item.time}
                       </span>
                     </div>
                     {item.unread && (
-                      <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                      <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5 shadow-[0_0_8px_rgba(194,101,42,0.6)]" />
                     )}
                   </div>
                 ))}
@@ -530,11 +579,8 @@ export const AdminHeader = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  toast.info('Đã đánh dấu đã đọc tất cả thông báo.');
-                  setIsNotifOpen(false);
-                }}
-                className="w-full text-center py-2 text-[11px] font-label font-semibold text-primary hover:bg-surface-container-low rounded-lg transition-colors border-t border-outline-variant/20 mt-1 cursor-pointer"
+                onClick={handleMarkAllAsRead}
+                className="w-full text-center py-2 text-[11px] font-label font-semibold text-primary hover:bg-primary/10 dark:hover:bg-[var(--dark-bg-card-hover)] rounded-lg transition-colors border-t border-outline-variant/20 dark:border-[var(--dark-border-subtle)] mt-1 cursor-pointer"
               >
                 Đánh dấu đã đọc tất cả
               </button>

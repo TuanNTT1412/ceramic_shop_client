@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 
 /**
  * Xác định giao diện tự động theo giờ địa phương của người dùng:
@@ -51,7 +51,7 @@ export const ThemeProvider = ({ children }) => {
   // Đồng bộ class trên thẻ html và lưu cấu hình
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('dark-slate');
+
     if (theme === 'dark') {
       root.classList.add('dark');
     } else {
@@ -60,7 +60,6 @@ export const ThemeProvider = ({ children }) => {
 
     try {
       localStorage.setItem('ceramic_theme', theme);
-      localStorage.removeItem('ceramic_dark_variant');
     } catch {
       // Ignore localStorage errors
     }
@@ -93,18 +92,17 @@ export const ThemeProvider = ({ children }) => {
   }, [themeMode]);
 
   // Khi người dùng bấm đổi giao diện -> Chuyển sang chế độ thủ công (manual)
-  const toggleTheme = () => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  const toggleTheme = useCallback(() => {
     setThemeMode('manual');
     try {
       localStorage.setItem('ceramic_theme_mode', 'manual');
     } catch {
       // Ignore localStorage errors
     }
-    setThemeState(nextTheme);
-  };
+    setThemeState((current) => (current === 'dark' ? 'light' : 'dark'));
+  }, []);
 
-  const setTheme = (nextTheme) => {
+  const setTheme = useCallback((nextTheme) => {
     if (nextTheme === 'light' || nextTheme === 'dark') {
       setThemeMode('manual');
       try {
@@ -114,10 +112,10 @@ export const ThemeProvider = ({ children }) => {
       }
       setThemeState(nextTheme);
     }
-  };
+  }, []);
 
   // Trở về chế độ tự động theo giờ
-  const resetToAuto = () => {
+  const resetToAuto = useCallback(() => {
     setThemeMode('auto');
     try {
       localStorage.removeItem('ceramic_theme_mode');
@@ -125,20 +123,23 @@ export const ThemeProvider = ({ children }) => {
       // Ignore localStorage errors
     }
     setThemeState(getAutoThemeByTime());
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      theme,
+      isDark,
+      isAuto,
+      themeMode,
+      toggleTheme,
+      setTheme,
+      resetToAuto,
+    }),
+    [theme, isDark, isAuto, themeMode, toggleTheme, setTheme, resetToAuto]
+  );
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        isDark,
-        isAuto,
-        themeMode,
-        toggleTheme,
-        setTheme,
-        resetToAuto,
-      }}
-    >
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

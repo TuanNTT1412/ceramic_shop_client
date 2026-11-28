@@ -27,11 +27,11 @@ export const Button = ({
 
     // Nút phụ viền mảnh: Nền trong/trắng, viền sa thạch mộc mạc, hover lên nền cam nhạt
     outline:
-      'bg-white/80 dark:bg-[#1c1815]/80 backdrop-blur-sm text-sahara-primary dark:text-[#d47a3e] border border-sahara-primary/60 dark:border-[#d47a3e]/60 hover:bg-sahara-primary-light dark:hover:bg-[#28201a] hover:border-sahara-primary dark:hover:border-[#d47a3e] hover:text-sahara-primary-hover dark:hover:text-[#f0a878] hover:-translate-y-0.5 active:translate-y-0 shadow-sm',
+      'bg-white/80 dark:bg-[var(--dark-bg-card-elevated)] backdrop-blur-sm text-sahara-primary dark:text-[#FAF3EA] border border-sahara-primary/60 dark:border-[var(--dark-border)] hover:bg-sahara-primary-light dark:hover:bg-[var(--dark-bg-card-hover)] hover:border-sahara-primary dark:hover:border-[var(--dark-primary)] hover:text-sahara-primary-hover dark:hover:text-[#FAF3EA] hover:-translate-y-0.5 active:translate-y-0 shadow-sm',
 
     // Ghost: Không viền, lướt chuột tạo nền men sứ mờ tinh tế
     ghost:
-      'bg-transparent text-text-body dark:text-[#d1c5b8] hover:bg-sahara-primary-light/60 dark:hover:bg-[#28201a] hover:text-sahara-primary dark:hover:text-[#d47a3e] active:bg-sahara-primary-light',
+      'bg-transparent text-text-body dark:text-[#FAF3EA] hover:bg-sahara-primary-light/60 dark:hover:bg-[var(--dark-bg-card-elevated)] hover:text-sahara-primary dark:hover:text-[var(--dark-primary)] active:bg-sahara-primary-light',
 
     // Danger: Dùng cho nút Hủy đơn / Xóa giỏ hàng
     danger:

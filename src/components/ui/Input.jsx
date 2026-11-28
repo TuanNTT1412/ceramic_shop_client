@@ -22,17 +22,17 @@ export const Input = forwardRef(({
       {label && (
         <label
           htmlFor={inputId}
-          className="text-xs font-semibold uppercase tracking-wider text-text-body dark:text-[#d1c5b8] flex items-center gap-1"
+          className="text-xs font-semibold uppercase tracking-wider text-text-body dark:text-[#FAF3EA] flex items-center gap-1"
         >
           {label}
-          {required && <span className="text-sahara-primary dark:text-[#d47a3e] font-bold">*</span>}
+          {required && <span className="text-sahara-primary dark:text-[#E9AD75] font-bold">*</span>}
         </label>
       )}
 
       {/* Input Container */}
       <div className="relative flex items-center">
         {Icon && (
-          <div className="absolute left-3.5 text-text-muted dark:text-[#8a7c6f] pointer-events-none">
+          <div className="absolute left-3.5 text-text-muted dark:text-[#C6B5A7] pointer-events-none">
             <Icon className="w-4 h-4" />
           </div>
         )}
@@ -41,13 +41,13 @@ export const Input = forwardRef(({
           ref={ref}
           id={inputId}
           className={`
-            w-full bg-white dark:bg-[#1a1613] text-text-main dark:text-[#f5efe6] text-sm font-sans placeholder:text-text-muted/70 dark:placeholder:text-[#6b5d52]
+            w-full bg-white dark:bg-[var(--dark-bg-banner)] text-text-main dark:text-[#FAF3EA] text-sm font-sans placeholder:text-text-muted/70 dark:placeholder:text-[#A99586]
             px-4 py-2.5 rounded-sm transition-all duration-150 outline-none
             ${Icon ? 'pl-10' : 'pl-4'}
             ${
               error
                 ? 'border border-red-500 bg-red-50/20 dark:bg-red-950/20 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:focus:ring-red-900/40'
-                : 'border border-sahara-border-card dark:border-[#2e2620] hover:border-sahara-primary/40 dark:hover:border-[#d47a3e]/40 focus:border-sahara-primary dark:focus:border-[#d47a3e] focus:ring-3 focus:ring-sahara-primary/15'
+                : 'border border-sahara-border-card dark:border-[var(--dark-border)] hover:border-sahara-primary/40 dark:hover:border-[#E9AD75]/40 focus:border-sahara-primary dark:focus:border-[#E9AD75] focus:ring-3 focus:ring-sahara-primary/15'
             }
             ${className}
           `}
@@ -71,7 +71,7 @@ export const Input = forwardRef(({
 
       {/* Chú thích thông thường (nếu không có lỗi) */}
       {!error && helperText && (
-        <p className="text-xs text-text-muted dark:text-[#8a7c6f] mt-0.5">{helperText}</p>
+        <p className="text-xs text-text-muted dark:text-[#C6B5A7] mt-0.5">{helperText}</p>
       )}
     </div>
   );

@@ -192,9 +192,9 @@ export const CheckoutPage = () => {
   // Nếu giỏ hàng đang được đồng bộ tải từ máy chủ, hiển thị trạng thái chuẩn bị mượt mà
   if (isCartLoading && currentStep !== 3) {
     return (
-      <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background min-h-[70vh] flex flex-col items-center justify-center py-20 px-4">
+      <div className="w-full bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background min-h-[70vh] flex flex-col items-center justify-center py-20 px-4">
         <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin mb-4"></div>
-        <p className="text-xs uppercase tracking-widest text-on-surface-variant dark:text-[#a89887] font-medium">
+        <p className="text-xs uppercase tracking-widest text-on-surface-variant dark:text-[#FAF3EA] font-medium">
           Đang chuẩn bị thông tin đơn hàng gốm sứ nghệ thuật...
         </p>
       </div>
@@ -204,8 +204,8 @@ export const CheckoutPage = () => {
   // Nếu giỏ hàng trống và không phải bước 3 (đã hoàn tất đặt hàng), chặn quy trình checkout
   if (currentStep !== 3 && cartItemsList.length === 0) {
     return (
-      <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background min-h-[70vh] flex items-center justify-center py-20 px-4">
-        <div className="max-w-xl w-full p-8 sm:p-12 rounded-3xl bg-surface-container-low dark:bg-[#181411] border border-outline-variant/30 dark:border-[#2e2620] text-center shadow-sm space-y-6">
+      <div className="w-full bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background min-h-[70vh] flex items-center justify-center py-20 px-4">
+        <div className="max-w-xl w-full p-8 sm:p-12 rounded-3xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] border border-outline-variant/30 dark:border-[var(--dark-border)] text-center shadow-sm space-y-6">
           <div className="w-20 h-20 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
             <span className="material-symbols-outlined text-4xl">shopping_basket</span>
           </div>
@@ -214,10 +214,10 @@ export const CheckoutPage = () => {
             <span className="text-xs uppercase tracking-widest font-semibold text-primary font-label">
               Quy trình đặt đơn hàng
             </span>
-            <h2 className="text-2xl sm:text-3xl font-headline font-bold text-on-surface dark:text-[#f5efe6]">
+            <h2 className="text-2xl sm:text-3xl font-headline font-bold text-on-surface dark:text-[#FAF3EA]">
               Giỏ hàng của quý khách đang trống
             </h2>
-            <p className="text-sm text-on-surface-variant dark:text-[#a89887] max-w-md mx-auto leading-relaxed">
+            <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] max-w-md mx-auto leading-relaxed">
               Quý khách chưa có tác phẩm gốm sứ nghệ thuật nào trong giỏ để thực hiện quy trình đặt đơn hàng.
               Vui lòng thưởng lãm và chọn tác phẩm yêu thích vào giỏ trước khi thanh toán.
             </p>
@@ -233,7 +233,7 @@ export const CheckoutPage = () => {
             </Link>
             <Link
               to={ROUTES.MY_ORDERS}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-surface-container-high dark:bg-[#26201b] text-on-surface dark:text-[#f5efe6] text-xs uppercase tracking-wider font-semibold hover:bg-surface-container-highest dark:hover:bg-[#2e2620] transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] text-on-surface dark:text-[#FAF3EA] text-xs uppercase tracking-wider font-semibold hover:bg-surface-container-highest dark:hover:bg-[var(--dark-bg-card-elevated)] transition-all"
             >
               <span className="material-symbols-outlined text-sm">receipt_long</span>
               <span>Lịch sử đơn hàng</span>
@@ -245,18 +245,18 @@ export const CheckoutPage = () => {
   }
 
   return (
-    <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background min-h-screen pb-20">
+    <div className="w-full bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background min-h-screen pb-20">
       {/* ========================================================= */}
       {/* 1. PROGRESS STEPPER (SAHARA WARM MINIMALIST HEADER) */}
       {/* ========================================================= */}
-      <section className="w-full bg-surface-container-low/60 dark:bg-[#181411] py-10 shadow-sm border-b border-outline-variant/30 dark:border-[#2e2620]">
+      <section className="w-full bg-surface-container-low/60 dark:bg-[var(--dark-bg-section-alt)] py-10 shadow-sm border-b border-outline-variant/30 dark:border-[var(--dark-border)]">
         <div className="max-w-6xl mx-auto px-6 lg:px-12">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
             <div>
               <span className="text-xs uppercase tracking-widest font-semibold text-primary font-label">
                 Quy trình đặt đơn hàng
               </span>
-              <h1 className="text-3xl lg:text-4xl font-headline font-bold text-on-surface dark:text-[#f5efe6] tracking-tight mt-1">
+              <h1 className="text-3xl lg:text-4xl font-headline font-bold text-on-surface dark:text-[#FAF3EA] tracking-tight mt-1">
                 {currentStep === 3 ? 'Đặt Hàng Thành Công' : 'Đặt Đơn Hàng'}
               </h1>
             </div>
@@ -285,7 +285,7 @@ export const CheckoutPage = () => {
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-headline text-base font-bold shadow-sm transition-all ${
                   currentStep >= 1
                     ? 'bg-primary text-on-primary shadow-primary/20'
-                    : 'bg-surface-container-high dark:bg-[#26201b] text-secondary'
+                    : 'bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] text-secondary'
                 }`}
               >
                 {currentStep > 1 ? (
@@ -298,8 +298,8 @@ export const CheckoutPage = () => {
                 <p
                   className={`text-xs sm:text-sm font-headline tracking-wide ${
                     currentStep === 1
-                      ? 'font-bold text-on-surface dark:text-[#f5efe6]'
-                      : 'font-medium text-on-surface-variant dark:text-[#a89887]'
+                      ? 'font-bold text-on-surface dark:text-[#FAF3EA]'
+                      : 'font-medium text-on-surface-variant dark:text-[#FAF3EA]'
                   }`}
                 >
                   Thông Tin Giao Nhận
@@ -316,7 +316,7 @@ export const CheckoutPage = () => {
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-headline text-base font-semibold shadow-sm transition-all ${
                   currentStep >= 2
                     ? 'bg-primary text-on-primary shadow-primary/20'
-                    : 'bg-surface-container-high dark:bg-[#26201b] text-secondary'
+                    : 'bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] text-secondary'
                 }`}
               >
                 {currentStep > 2 ? (
@@ -329,7 +329,7 @@ export const CheckoutPage = () => {
                 <p
                   className={`text-xs sm:text-sm font-headline ${
                     currentStep === 2
-                      ? 'font-bold text-on-surface dark:text-[#f5efe6]'
+                      ? 'font-bold text-on-surface dark:text-[#FAF3EA]'
                       : 'font-medium text-secondary'
                   }`}
                 >
@@ -347,7 +347,7 @@ export const CheckoutPage = () => {
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-headline text-base font-semibold shadow-sm transition-all ${
                   currentStep === 3
                     ? 'bg-primary text-on-primary shadow-primary/20'
-                    : 'bg-surface-container-high dark:bg-[#26201b] text-secondary'
+                    : 'bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] text-secondary'
                 }`}
               >
                 03
@@ -356,7 +356,7 @@ export const CheckoutPage = () => {
                 <p
                   className={`text-xs sm:text-sm font-headline ${
                     currentStep === 3
-                      ? 'font-bold text-on-surface dark:text-[#f5efe6]'
+                      ? 'font-bold text-on-surface dark:text-[#FAF3EA]'
                       : 'font-medium text-secondary'
                   }`}
                 >
@@ -377,7 +377,7 @@ export const CheckoutPage = () => {
       <main className="max-w-6xl mx-auto w-full px-6 lg:px-12 py-12 lg:py-16">
         {/* NẾU LÀ BƯỚC 3: MÀN HÌNH HOÀN TẤT THÀNH CÔNG */}
         {currentStep === 3 ? (
-          <div className="max-w-2xl mx-auto bg-surface-container-low dark:bg-[#181411] rounded-2xl p-8 sm:p-12 shadow-sm border border-outline-variant/40 dark:border-[#2e2620] text-center flex flex-col items-center gap-6 animate-fadeIn">
+          <div className="max-w-2xl mx-auto bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-2xl p-8 sm:p-12 shadow-sm border border-outline-variant/40 dark:border-[var(--dark-border)] text-center flex flex-col items-center gap-6 animate-fadeIn">
             <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center text-primary shadow-md">
               <span className="material-symbols-outlined text-4xl">check_circle</span>
             </div>
@@ -386,10 +386,10 @@ export const CheckoutPage = () => {
               <span className="text-xs uppercase tracking-widest font-semibold text-primary font-label">
                 Đặt hàng thành công
               </span>
-              <h2 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface dark:text-[#f5efe6]">
+              <h2 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface dark:text-[#FAF3EA]">
                 Cảm Ơn Quý Khách Đã Đặt Hàng!
               </h2>
-              <p className="text-sm text-on-surface-variant dark:text-[#a89887] font-body max-w-md mx-auto leading-relaxed mt-1">
+              <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body max-w-md mx-auto leading-relaxed mt-1">
                 {(createdOrder?.deliveryType || deliveryType) === 'PICKUP'
                   ? 'Đơn hàng của Quý khách đã được Cửa Hàng Gốm Sứ Nghệ Thuật Hữu Nhật tiếp nhận. Chúng tôi sẽ chuẩn bị sẵn sản phẩm tại cửa hàng để quý khách ghé nhận.'
                   : 'Đơn hàng của Quý khách đã được Cửa Hàng Gốm Sứ Nghệ Thuật Hữu Nhật tiếp nhận. Chúng tôi sẽ liên hệ xác nhận và tiến hành đóng gói cẩn thận để gửi đến quý khách trong thời gian sớm nhất.'}
@@ -397,39 +397,39 @@ export const CheckoutPage = () => {
             </div>
 
             {/* Chi tiết đơn hàng vừa tạo */}
-            <div className="w-full bg-surface-container-lowest dark:bg-[#1c1815] rounded-xl p-5 border border-outline-variant/30 dark:border-[#2e2620] flex flex-col gap-3 text-left">
-              <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20 dark:border-[#2e2620]">
-                <span className="text-xs text-on-surface-variant dark:text-[#a89887] font-label">Mã đơn hàng:</span>
+            <div className="w-full bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-xl p-5 border border-outline-variant/30 dark:border-[var(--dark-border)] flex flex-col gap-3 text-left">
+              <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20 dark:border-[var(--dark-border)]">
+                <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-label">Mã đơn hàng:</span>
                 <span className="font-mono font-bold text-primary text-sm">
                   {createdOrder?.orderCode || 'ORD-2025-0928'}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#a89887]">
+              <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA]">
                 <span>Người nhận:</span>
-                <span className="font-semibold text-on-surface dark:text-[#f5efe6]">
+                <span className="font-semibold text-on-surface dark:text-[#FAF3EA]">
                   {createdOrder?.receiverName || receiverName || 'Quý khách'}
                   {(createdOrder?.receiverPhone || receiverPhone)
                     ? ` • ${formatPhoneNumber(createdOrder?.receiverPhone || receiverPhone)}`
                     : ''}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#a89887]">
+              <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA]">
                 <span>Hình thức:</span>
-                <span className="font-semibold text-on-surface dark:text-[#f5efe6]">
+                <span className="font-semibold text-on-surface dark:text-[#FAF3EA]">
                   {(createdOrder?.deliveryType || deliveryType) === 'SHIPPING'
                     ? 'Giao hàng tận nơi'
                     : 'Nhận tại cửa hàng'}
                 </span>
               </div>
               {(createdOrder?.deliveryAddress || deliveryAddress) && (
-                <div className="flex items-start justify-between text-xs text-on-surface-variant dark:text-[#a89887] gap-4">
+                <div className="flex items-start justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA] gap-4">
                   <span className="shrink-0">Địa chỉ:</span>
-                  <span className="text-right text-on-surface dark:text-[#f5efe6] font-medium">
+                  <span className="text-right text-on-surface dark:text-[#FAF3EA] font-medium">
                     {createdOrder?.deliveryAddress || deliveryAddress}
                   </span>
                 </div>
               )}
-              <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#a89887] pt-2 border-t border-outline-variant/20 dark:border-[#2e2620]">
+              <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA] pt-2 border-t border-outline-variant/20 dark:border-[var(--dark-border)]">
                 <span>Phương thức thanh toán:</span>
                 <span className="font-semibold text-primary">
                   {(createdOrder?.paymentMethod || paymentMethod) === 'PAYOS'
@@ -437,7 +437,7 @@ export const CheckoutPage = () => {
                     : 'Thanh toán khi nhận gốm (COD)'}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm font-semibold text-on-surface dark:text-[#f5efe6] pt-1">
+              <div className="flex items-center justify-between text-sm font-semibold text-on-surface dark:text-[#FAF3EA] pt-1">
                 <span>Tổng giá trị đơn:</span>
                 <span className="font-headline text-lg font-bold text-primary">
                   {formatCurrency(createdOrder?.totalAmount ?? totalAmount)}
@@ -447,7 +447,7 @@ export const CheckoutPage = () => {
 
             {/* Thông báo riêng nếu chọn PayOS */}
             {paymentMethod === 'PAYOS' && (
-              <div className="w-full bg-[#f6f0e8] dark:bg-[#181411] rounded-xl p-4 flex items-center gap-3 text-xs text-on-surface dark:text-[#f5efe6] border border-primary/20 text-left">
+              <div className="w-full bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-4 flex items-center gap-3 text-xs text-on-surface dark:text-[#FAF3EA] border border-primary/20 text-left">
                 <span className="material-symbols-outlined text-primary text-[24px] shrink-0">
                   qr_code_scanner
                 </span>
@@ -468,7 +468,7 @@ export const CheckoutPage = () => {
               </Link>
               <Link
                 to={ROUTES.COLLECTION}
-                className="w-full sm:flex-1 py-4 px-6 rounded-lg bg-surface-container-lowest dark:bg-[#1c1815] hover:bg-surface-container dark:hover:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] font-body text-sm font-semibold tracking-wide border border-outline-variant dark:border-[#2e2620] transition-all text-center flex items-center justify-center gap-2"
+                className="w-full sm:flex-1 py-4 px-6 rounded-lg bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] font-body text-sm font-semibold tracking-wide border border-outline-variant dark:border-[var(--dark-border)] transition-all text-center flex items-center justify-center gap-2"
               >
                 <span>TIẾP TỤC XEM SẢN PHẨM</span>
               </Link>
@@ -494,8 +494,8 @@ export const CheckoutPage = () => {
                         onClick={() => setDeliveryType('SHIPPING')}
                         className={`cursor-pointer relative flex flex-col p-5 rounded-xl shadow-sm transition-all hover:shadow-md border-l-4 ${
                           deliveryType === 'SHIPPING'
-                            ? 'bg-surface-container-low dark:bg-[#181411] border-primary'
-                            : 'bg-surface-container dark:bg-[#1c1815] border-transparent opacity-80'
+                            ? 'bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] border-primary'
+                            : 'bg-surface-container dark:bg-[var(--dark-bg-card)] border-transparent opacity-80'
                         }`}
                       >
                         <input
@@ -506,13 +506,13 @@ export const CheckoutPage = () => {
                           onChange={() => setDeliveryType('SHIPPING')}
                           className="sr-only"
                         />
-                        <p className="font-headline font-bold text-lg text-on-surface dark:text-[#f5efe6]">
+                        <p className="font-headline font-bold text-lg text-on-surface dark:text-[#FAF3EA]">
                           Giao Tận Nơi
                         </p>
-                        <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body leading-relaxed mt-1">
+                        <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
                           Đóng gói xốp màng rơm tự nhiên, nẹp mây đa lớp. Đảm bảo bảo hiểm bể vỡ gốm sứ 100%.
                         </p>
-                        <div className="mt-4 pt-3 flex items-center justify-between text-xs font-medium text-on-surface-variant dark:text-[#a89887] border-t border-outline-variant/30 dark:border-[#2e2620]">
+                        <div className="mt-4 pt-3 flex items-center justify-between text-xs font-medium text-on-surface-variant dark:text-[#FAF3EA] border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
                           <span>Thời gian: 2 - 3 ngày</span>
                           <span className="text-primary font-bold">50.000₫</span>
                         </div>
@@ -526,8 +526,8 @@ export const CheckoutPage = () => {
                         }}
                         className={`cursor-pointer relative flex flex-col p-5 rounded-xl shadow-sm transition-all hover:shadow-md border-l-4 ${
                           deliveryType === 'PICKUP'
-                            ? 'bg-surface-container-low dark:bg-[#181411] border-primary'
-                            : 'bg-surface-container dark:bg-[#1c1815] border-transparent opacity-80'
+                            ? 'bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] border-primary'
+                            : 'bg-surface-container dark:bg-[var(--dark-bg-card)] border-transparent opacity-80'
                         }`}
                       >
                         <input
@@ -541,13 +541,13 @@ export const CheckoutPage = () => {
                           }}
                           className="sr-only"
                         />
-                        <p className="font-headline font-bold text-lg text-on-surface dark:text-[#f5efe6]">
+                        <p className="font-headline font-bold text-lg text-on-surface dark:text-[#FAF3EA]">
                           Tại Cửa Hàng
                         </p>
-                        <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body leading-relaxed mt-1">
+                        <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
                           Ghé thăm showroom Hữu Nhật; trực tiếp ngắm nhìn chất gốm và tự tay đón nhận tác phẩm.
                         </p>
-                        <div className="mt-4 pt-3 flex items-center justify-between text-xs font-medium text-on-surface-variant dark:text-[#a89887] border-t border-outline-variant/30 dark:border-[#2e2620]">
+                        <div className="mt-4 pt-3 flex items-center justify-between text-xs font-medium text-on-surface-variant dark:text-[#FAF3EA] border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
                           <span>Nhận trong 24h</span>
                           <span className="text-secondary font-bold">Miễn phí nhận tại cửa hàng</span>
                         </div>
@@ -558,12 +558,12 @@ export const CheckoutPage = () => {
                   {/* Form chi tiết thông tin giao nhận */}
                   <form
                     onSubmit={handleProceedToStep2}
-                    className="flex flex-col gap-8 bg-surface-container-low/70 dark:bg-[#181411] p-6 sm:p-8 rounded-2xl shadow-sm border border-outline-variant/30 dark:border-[#2e2620]"
+                    className="flex flex-col gap-8 bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] p-6 sm:p-8 rounded-2xl shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]"
                   >
                     {/* Thông tin người nhận */}
                     <div className="flex flex-col gap-5">
                       <div>
-                        <h2 className="font-headline text-xl font-bold text-on-surface dark:text-[#f5efe6] tracking-tight">
+                        <h2 className="font-headline text-xl font-bold text-on-surface dark:text-[#FAF3EA] tracking-tight">
                           Thông Tin Người Nhận
                         </h2>
                       </div>
@@ -571,7 +571,7 @@ export const CheckoutPage = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {/* Họ và tên */}
                         <div className="flex flex-col gap-1.5 sm:col-span-2">
-                          <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold">
+                          <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                             Họ và tên người nhận <span className="text-primary">*</span>
                           </label>
                           <div className="relative">
@@ -584,14 +584,14 @@ export const CheckoutPage = () => {
                               value={receiverName}
                               onChange={(e) => setReceiverName(e.target.value)}
                               placeholder="Nhập tên người tiếp nhận tác phẩm"
-                              className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[#2e2620]"
+                              className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]"
                             />
                           </div>
                         </div>
 
                         {/* Số điện thoại */}
                         <div className="flex flex-col gap-1.5">
-                          <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold">
+                          <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                             Số điện thoại <span className="text-primary">*</span>
                           </label>
                           <div className="relative">
@@ -604,14 +604,14 @@ export const CheckoutPage = () => {
                               value={receiverPhone}
                               onChange={(e) => setReceiverPhone(formatPhoneNumber(e.target.value))}
                               placeholder="Ví dụ: 0911.111.111"
-                              className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[#2e2620]"
+                              className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]"
                             />
                           </div>
                         </div>
 
                         {/* Email nhận thông báo đơn hàng */}
                         <div className="flex flex-col gap-1.5">
-                          <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold">
+                          <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                             Email nhận thông báo đơn hàng <span className="text-primary">*</span>
                           </label>
                           <div className="relative">
@@ -624,7 +624,7 @@ export const CheckoutPage = () => {
                               value={receiverEmail}
                               onChange={(e) => setReceiverEmail(e.target.value)}
                               placeholder="Email nhận thông tin đơn hàng & hóa đơn"
-                              className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[#2e2620]"
+                              className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]"
                             />
                           </div>
                         </div>
@@ -642,14 +642,14 @@ export const CheckoutPage = () => {
                     {deliveryType === 'SHIPPING' ? (
                       <div className="flex flex-col gap-5">
                         <div>
-                          <h2 className="font-headline text-xl font-bold text-on-surface dark:text-[#f5efe6] tracking-tight">
+                          <h2 className="font-headline text-xl font-bold text-on-surface dark:text-[#FAF3EA] tracking-tight">
                             Địa Chỉ Nhận Hàng Tận Nơi
                           </h2>
                         </div>
 
                         {/* Nếu đã chọn một địa chỉ cụ thể từ sổ địa chỉ: Hiển thị thẻ tóm tắt */}
                         {selectedAddressId && deliveryAddress ? (
-                          <div className="bg-surface-container-lowest dark:bg-[#1c1815] p-5 rounded-xl border border-primary/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+                          <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] p-5 rounded-xl border border-primary/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
                             <div className="flex items-start gap-3.5">
                               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
                                 <span className="material-symbols-outlined text-[22px]">
@@ -658,11 +658,11 @@ export const CheckoutPage = () => {
                               </div>
                               <div className="flex flex-col gap-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-semibold text-sm text-on-surface dark:text-[#f5efe6]">
+                                  <span className="font-semibold text-sm text-on-surface dark:text-[#FAF3EA]">
                                     {receiverName}
                                   </span>
                                   {receiverPhone && (
-                                    <span className="text-xs text-on-surface-variant dark:text-[#a89887] font-mono">
+                                    <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-mono">
                                       ({formatPhoneNumber(receiverPhone)})
                                     </span>
                                   )}
@@ -672,7 +672,7 @@ export const CheckoutPage = () => {
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-xs sm:text-sm text-on-surface dark:text-[#f5efe6] leading-relaxed">
+                                <p className="text-xs sm:text-sm text-on-surface dark:text-[#FAF3EA] leading-relaxed">
                                   {deliveryAddress}
                                 </p>
                               </div>
@@ -683,7 +683,7 @@ export const CheckoutPage = () => {
                                 <button
                                   type="button"
                                   onClick={() => setIsAddressModalOpen(true)}
-                                  className="px-3.5 py-2 rounded-lg bg-surface-container dark:bg-[#1c1815] hover:bg-surface-container-high dark:hover:bg-[#26201b] text-on-surface dark:text-[#f5efe6] text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                                  className="px-3.5 py-2 rounded-lg bg-surface-container dark:bg-[var(--dark-bg-card)] hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
                                 >
                                   <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
                                   Đổi địa chỉ
@@ -705,7 +705,7 @@ export const CheckoutPage = () => {
                           /* Nếu chưa chọn từ sổ hoặc chọn nhập tay: Chỉ hiển thị ô textarea nhập địa chỉ */
                           <div className="flex flex-col gap-1.5">
                             <div className="flex items-center justify-between">
-                              <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold">
+                              <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                                 Địa chỉ giao hàng chi tiết <span className="text-primary">*</span>
                               </label>
                               {savedAddresses.length > 0 && (
@@ -729,10 +729,10 @@ export const CheckoutPage = () => {
                                 value={deliveryAddress}
                                 onChange={(e) => setDeliveryAddress(e.target.value)}
                                 placeholder="Số nhà, ngõ/ngách, tên đường, thôn/xóm, phường/xã, quận/huyện, tỉnh/thành phố..."
-                                className="w-full pl-11 pr-4 py-2.5 bg-surface-container-lowest dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[#2e2620] resize-none"
+                                className="w-full pl-11 pr-4 py-2.5 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)] resize-none"
                               />
                             </div>
-                            <p className="text-[11px] text-on-surface-variant dark:text-[#a89887]">
+                            <p className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]">
                               * Vui lòng điền rõ địa chỉ để đội ngũ đóng gói xuất xưởng giao đúng hẹn.
                             </p>
                           </div>
@@ -742,19 +742,19 @@ export const CheckoutPage = () => {
                       /* Thông tin khi nhận tại cửa hàng */
                       <div className="flex flex-col gap-4">
                         <div>
-                          <h2 className="font-headline text-xl font-bold text-on-surface dark:text-[#f5efe6] tracking-tight">
+                          <h2 className="font-headline text-xl font-bold text-on-surface dark:text-[#FAF3EA] tracking-tight">
                             Địa Điểm Nhận Hàng Trực Tiếp
                           </h2>
                         </div>
-                        <div className="bg-surface-container-lowest dark:bg-[#1c1815] p-5 rounded-xl border border-outline-variant/40 dark:border-[#2e2620] flex items-start gap-3.5">
+                        <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] p-5 rounded-xl border border-outline-variant/40 dark:border-[var(--dark-border)] flex items-start gap-3.5">
                           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
                             <span className="material-symbols-outlined text-[22px]">store</span>
                           </div>
                           <div className="flex flex-col gap-1">
-                            <h4 className="font-headline text-base font-bold text-on-surface dark:text-[#f5efe6]">
+                            <h4 className="font-headline text-base font-bold text-on-surface dark:text-[#FAF3EA]">
                               Showroom Gốm Sứ Nghệ Thuật Hữu Nhật
                             </h4>
-                            <p className="text-xs text-on-surface-variant dark:text-[#a89887] leading-relaxed">
+                            <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed">
                               Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội
                             </p>
                             <div className="flex items-center gap-4 text-xs text-primary font-medium mt-1">
@@ -789,17 +789,17 @@ export const CheckoutPage = () => {
               {currentStep === 2 && (
                 <div className="flex flex-col gap-8 animate-fadeIn">
                   {/* Review Snapshot of Step 1: Thông tin giao nhận đã chọn */}
-                  <div className="bg-surface-container-low dark:bg-[#181411] rounded-xl p-6 lg:p-7 shadow-sm border border-outline-variant/40 dark:border-[#2e2620]">
-                    <div className="flex items-center justify-between pb-3 border-b border-outline-variant/50 dark:border-[#2e2620] mb-4">
+                  <div className="bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-6 lg:p-7 shadow-sm border border-outline-variant/40 dark:border-[var(--dark-border)]">
+                    <div className="flex items-center justify-between pb-3 border-b border-outline-variant/50 dark:border-[var(--dark-border)] mb-4">
                       <div>
-                        <h3 className="font-headline text-lg font-bold text-on-surface dark:text-[#f5efe6]">
+                        <h3 className="font-headline text-lg font-bold text-on-surface dark:text-[#FAF3EA]">
                           Thông Tin Giao Nhận Đã Chọn
                         </h3>
                       </div>
                       <button
                         type="button"
                         onClick={() => setCurrentStep(1)}
-                        className="text-xs text-primary hover:text-[#a8531e] font-medium flex items-center gap-1 group py-1 px-2.5 rounded bg-surface dark:bg-[#12100e] border border-primary/20 hover:border-primary transition-all cursor-pointer"
+                        className="text-xs text-primary hover:text-[#a8531e] font-medium flex items-center gap-1 group py-1 px-2.5 rounded bg-surface dark:bg-[var(--dark-bg-page)] border border-primary/20 hover:border-primary transition-all cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-sm group-hover:scale-110 transition-transform">
                           edit
@@ -810,26 +810,26 @@ export const CheckoutPage = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                       {/* Người nhận & Liên hệ */}
-                      <div className="bg-surface dark:bg-[#12100e] p-3.5 rounded-lg border border-outline-variant/30 dark:border-[#2e2620] flex flex-col gap-1">
-                        <span className="text-[10px] uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold">
+                      <div className="bg-surface dark:bg-[var(--dark-bg-page)] p-3.5 rounded-lg border border-outline-variant/30 dark:border-[var(--dark-border)] flex flex-col gap-1">
+                        <span className="text-[10px] uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                           Người nhận &amp; Liên hệ
                         </span>
-                        <span className="font-bold text-on-surface dark:text-[#f5efe6] text-sm">{receiverName}</span>
+                        <span className="font-bold text-on-surface dark:text-[#FAF3EA] text-sm">{receiverName}</span>
                         <span className="font-mono text-primary font-medium tracking-wide">
                           {formatPhoneNumber(receiverPhone)}
                         </span>
                       </div>
 
                       {/* Hình thức vận chuyển */}
-                      <div className="bg-surface dark:bg-[#12100e] p-3.5 rounded-lg border border-outline-variant/30 dark:border-[#2e2620] flex flex-col gap-1">
-                        <span className="text-[10px] uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold">
+                      <div className="bg-surface dark:bg-[var(--dark-bg-page)] p-3.5 rounded-lg border border-outline-variant/30 dark:border-[var(--dark-border)] flex flex-col gap-1">
+                        <span className="text-[10px] uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                           Hình thức nhận gốm
                         </span>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold text-[11px]">
                             {deliveryType === 'SHIPPING' ? 'Giao tận nơi' : 'Tại Cửa Hàng'}
                           </span>
-                          <span className="text-on-surface-variant dark:text-[#a89887] text-[11px]">
+                          <span className="text-on-surface-variant dark:text-[#FAF3EA] text-[11px]">
                             {deliveryType === 'SHIPPING' ? '• 2-3 ngày' : '• Nhận trong 24h'}
                           </span>
                         </div>
@@ -842,11 +842,11 @@ export const CheckoutPage = () => {
                     </div>
 
                     {/* Địa chỉ nhận */}
-                    <div className="mt-3 bg-surface dark:bg-[#12100e] p-3.5 rounded-lg border border-outline-variant/30 dark:border-[#2e2620]">
-                      <span className="text-[10px] uppercase tracking-wider text-on-surface-variant dark:text-[#a89887] font-semibold block mb-1">
+                    <div className="mt-3 bg-surface dark:bg-[var(--dark-bg-page)] p-3.5 rounded-lg border border-outline-variant/30 dark:border-[var(--dark-border)]">
+                      <span className="text-[10px] uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold block mb-1">
                         {deliveryType === 'SHIPPING' ? 'Địa chỉ nhận tác phẩm' : 'Địa điểm nhận gốm'}
                       </span>
-                      <p className="font-medium text-on-surface dark:text-[#f5efe6] text-xs leading-relaxed">
+                      <p className="font-medium text-on-surface dark:text-[#FAF3EA] text-xs leading-relaxed">
                         {deliveryType === 'SHIPPING'
                           ? deliveryAddress
                           : 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật: Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội (08:00 - 21:00)'}
@@ -855,11 +855,11 @@ export const CheckoutPage = () => {
                   </div>
 
                   {/* Payment Methods Selection Section */}
-                  <div className="bg-surface-container-low dark:bg-[#181411] rounded-xl p-6 lg:p-8 shadow-sm flex flex-col gap-5 border border-outline-variant/40 dark:border-[#2e2620]">
-                    <div className="flex items-center justify-between pb-3 border-b border-outline-variant/50 dark:border-[#2e2620]">
+                  <div className="bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-6 lg:p-8 shadow-sm flex flex-col gap-5 border border-outline-variant/40 dark:border-[var(--dark-border)]">
+                    <div className="flex items-center justify-between pb-3 border-b border-outline-variant/50 dark:border-[var(--dark-border)]">
                       <div className="flex items-center gap-3">
                         <span className="w-2 h-2 rounded-full bg-primary" />
-                        <h2 className="font-headline text-2xl font-bold text-on-surface dark:text-[#f5efe6]">
+                        <h2 className="font-headline text-2xl font-bold text-on-surface dark:text-[#FAF3EA]">
                           Chọn Phương Thức Thanh Toán
                         </h2>
                       </div>
@@ -874,10 +874,10 @@ export const CheckoutPage = () => {
                       {/* Option 1: Chuyển khoản QR Ngân Hàng (PayOS) */}
                       <label
                         onClick={() => setPaymentMethod('PAYOS')}
-                        className={`p-5 rounded-xl bg-surface dark:bg-[#12100e] border transition-all cursor-pointer flex flex-col gap-3 ${
+                        className={`p-5 rounded-xl bg-surface dark:bg-[var(--dark-bg-page)] border transition-all cursor-pointer flex flex-col gap-3 ${
                           paymentMethod === 'PAYOS'
-                            ? 'border-2 border-primary shadow-sm bg-surface-container-lowest dark:bg-[#1c1815]'
-                            : 'border-outline-variant/60 dark:border-[#2e2620] hover:border-primary/50'
+                            ? 'border-2 border-primary shadow-sm bg-surface-container-lowest dark:bg-[var(--dark-bg-card)]'
+                            : 'border-outline-variant/60 dark:border-[var(--dark-border)] hover:border-primary/50'
                         }`}
                       >
                         <div className="flex items-start justify-between">
@@ -892,14 +892,14 @@ export const CheckoutPage = () => {
                             />
                             <div>
                               <div className="flex items-center gap-2.5 flex-wrap">
-                                <span className="font-headline text-lg font-bold text-on-surface dark:text-[#f5efe6]">
+                                <span className="font-headline text-lg font-bold text-on-surface dark:text-[#FAF3EA]">
                                   Chuyển khoản QR Ngân Hàng (PayOS / VietQR)
                                 </span>
                                 <span className="bg-emerald-100 text-emerald-800 text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">
                                   Tự động 100%
                                 </span>
                               </div>
-                              <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body leading-relaxed mt-1">
+                              <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
                                 Sau khi bấm xác nhận đặt hàng, hệ thống sẽ tự động tạo mã VietQR chuẩn xác với mã đơn để Quý khách quét thanh toán tức thì qua App ngân hàng.
                               </p>
                             </div>
@@ -911,7 +911,7 @@ export const CheckoutPage = () => {
 
                         {/* Hướng dẫn khi chọn PayOS (không hiện QR giả định sớm) */}
                         {paymentMethod === 'PAYOS' && (
-                          <div className="mt-1 pt-3 border-t border-outline-variant/30 dark:border-[#2e2620] flex items-center gap-3 text-xs text-on-surface-variant dark:text-[#a89887] bg-surface-container-low/60 dark:bg-[#181411] p-3 rounded-lg">
+                          <div className="mt-1 pt-3 border-t border-outline-variant/30 dark:border-[var(--dark-border)] flex items-center gap-3 text-xs text-on-surface-variant dark:text-[#FAF3EA] bg-surface-container-low/60 dark:bg-[var(--dark-bg-section-alt)] p-3 rounded-lg">
                             <span className="material-symbols-outlined text-primary text-[18px] shrink-0">
                               info
                             </span>
@@ -925,10 +925,10 @@ export const CheckoutPage = () => {
                       {/* Option 2: COD - Thanh toán tiền mặt */}
                       <label
                         onClick={() => setPaymentMethod('COD')}
-                        className={`p-5 rounded-xl bg-surface dark:bg-[#12100e] border transition-all cursor-pointer flex items-start justify-between ${
+                        className={`p-5 rounded-xl bg-surface dark:bg-[var(--dark-bg-page)] border transition-all cursor-pointer flex items-start justify-between ${
                           paymentMethod === 'COD'
-                            ? 'border-2 border-primary shadow-sm bg-surface-container-lowest dark:bg-[#1c1815]'
-                            : 'border-outline-variant/60 dark:border-[#2e2620] hover:border-primary/50'
+                            ? 'border-2 border-primary shadow-sm bg-surface-container-lowest dark:bg-[var(--dark-bg-card)]'
+                            : 'border-outline-variant/60 dark:border-[var(--dark-border)] hover:border-primary/50'
                         }`}
                       >
                         <div className="flex items-start gap-3.5">
@@ -942,16 +942,16 @@ export const CheckoutPage = () => {
                           />
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-headline text-lg font-bold text-on-surface dark:text-[#f5efe6]">
+                              <span className="font-headline text-lg font-bold text-on-surface dark:text-[#FAF3EA]">
                                 {deliveryType === 'SHIPPING'
                                   ? 'Thanh toán khi nhận gốm (COD / Tiền mặt)'
                                   : 'Thanh toán trực tiếp tại quầy cửa hàng'}
                               </span>
-                              <span className="bg-surface-container dark:bg-[#1c1815] text-on-surface-variant dark:text-[#a89887] text-[10px] uppercase font-semibold px-2 py-0.5 rounded tracking-wider">
+                              <span className="bg-surface-container dark:bg-[var(--dark-bg-card)] text-on-surface-variant dark:text-[#FAF3EA] text-[10px] uppercase font-semibold px-2 py-0.5 rounded tracking-wider">
                                 Tiền mặt
                               </span>
                             </div>
-                            <p className="text-xs text-on-surface-variant dark:text-[#a89887] font-body leading-relaxed mt-1">
+                            <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
                               {deliveryType === 'SHIPPING'
                                 ? 'Kiểm tra tác phẩm kỹ lưỡng trước khi thanh toán tiền mặt trực tiếp cho nhân viên vận chuyển.'
                                 : 'Thanh toán tiền mặt hoặc quẹt thẻ trực tiếp tại quầy thu ngân khi tới nhận gốm tại cửa hàng.'}
@@ -970,7 +970,7 @@ export const CheckoutPage = () => {
                     <button
                       type="button"
                       onClick={() => setCurrentStep(1)}
-                      className="w-full sm:w-auto px-6 py-4 rounded-lg border border-outline dark:border-[#382d24] text-on-surface dark:text-[#f5efe6] hover:bg-surface-container dark:hover:bg-[#1c1815] transition-colors font-body text-sm sm:text-base font-semibold tracking-wide flex items-center justify-center gap-2 group cursor-pointer"
+                      className="w-full sm:w-auto px-6 py-4 rounded-lg border border-outline dark:border-[var(--dark-border)] text-on-surface dark:text-[#FAF3EA] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors font-body text-sm sm:text-base font-semibold tracking-wide flex items-center justify-center gap-2 group cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-lg group-hover:-translate-x-1 transition-transform">
                         arrow_back
@@ -996,14 +996,14 @@ export const CheckoutPage = () => {
 
             {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG (STICKY SIDEBAR ~ 40%) */}
             <aside className="lg:col-span-5 xl:col-span-5 flex flex-col gap-6 sticky top-24">
-              <div className="bg-surface-container-low dark:bg-[#181411] rounded-2xl p-6 lg:p-7 shadow-sm flex flex-col gap-6 border border-outline-variant/30 dark:border-[#2e2620]">
+              <div className="bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-2xl p-6 lg:p-7 shadow-sm flex flex-col gap-6 border border-outline-variant/30 dark:border-[var(--dark-border)]">
                 {/* Title & Order Meta */}
-                <div className="flex items-center justify-between pb-4 border-b border-outline-variant/30 dark:border-[#2e2620]">
+                <div className="flex items-center justify-between pb-4 border-b border-outline-variant/30 dark:border-[var(--dark-border)]">
                   <div>
                     <span className="text-[10px] tracking-widest font-label uppercase text-secondary font-semibold">
                       Tóm tắt giỏ gốm
                     </span>
-                    <h3 className="font-headline font-bold text-2xl text-on-surface dark:text-[#f5efe6] tracking-tight">
+                    <h3 className="font-headline font-bold text-2xl text-on-surface dark:text-[#FAF3EA] tracking-tight">
                       Đơn Hàng Hữu Nhật
                     </h3>
                   </div>
@@ -1017,9 +1017,9 @@ export const CheckoutPage = () => {
                   {orderItems.map((item, idx) => (
                     <div
                       key={item.id || idx}
-                      className="flex items-center gap-3.5 bg-surface-container-lowest/80 dark:bg-[#1c1815] p-3 rounded-xl shadow-sm border border-outline-variant/20 dark:border-[#2e2620]"
+                      className="flex items-center gap-3.5 bg-surface-container-lowest/80 dark:bg-[var(--dark-bg-card)] p-3 rounded-xl shadow-sm border border-outline-variant/20 dark:border-[var(--dark-border)]"
                     >
-                      <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-surface-container dark:bg-[#1c1815]">
+                      <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-surface-container dark:bg-[var(--dark-bg-card)]">
                         <img
                           alt={item.name}
                           src={item.image}
@@ -1027,7 +1027,7 @@ export const CheckoutPage = () => {
                         />
                       </div>
                       <div className="flex flex-col min-w-0 flex-1">
-                        <h4 className="font-headline font-bold text-sm text-on-surface dark:text-[#f5efe6] truncate">
+                        <h4 className="font-headline font-bold text-sm text-on-surface dark:text-[#FAF3EA] truncate">
                           {item.name}
                         </h4>
                         <p className="text-[11px] font-label text-secondary mt-0.5 truncate">
@@ -1037,7 +1037,7 @@ export const CheckoutPage = () => {
                           <span className="text-xs font-semibold text-primary font-body">
                             {formatCurrency(item.price)}
                           </span>
-                          <span className="text-[11px] text-on-surface-variant dark:text-[#a89887] font-label">
+                          <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA] font-label">
                             SL: {item.quantity < 10 ? `0${item.quantity}` : item.quantity}
                           </span>
                         </div>
@@ -1047,13 +1047,13 @@ export const CheckoutPage = () => {
                 </div>
 
                 {/* Bảng tính chi phí */}
-                <div className="flex flex-col gap-2.5 pt-2 border-t border-outline-variant/30 dark:border-[#2e2620]">
-                  <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#a89887] font-body">
+                <div className="flex flex-col gap-2.5 pt-2 border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
+                  <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body">
                     <span>Tạm tính</span>
-                    <span className="font-medium text-on-surface dark:text-[#f5efe6]">{formatCurrency(subtotal)}</span>
+                    <span className="font-medium text-on-surface dark:text-[#FAF3EA]">{formatCurrency(subtotal)}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#a89887] font-body">
+                  <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body">
                     <span>Phí vận chuyển</span>
                     <span
                       className={`font-semibold ${
@@ -1082,21 +1082,21 @@ export const CheckoutPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-center gap-2 text-center text-[11px] text-on-surface-variant dark:text-[#a89887] pt-2 border-t border-outline-variant/30 dark:border-[#2e2620]">
+                  <div className="flex items-center justify-center gap-2 text-center text-[11px] text-on-surface-variant dark:text-[#FAF3EA] pt-2 border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
                     <span className="material-symbols-outlined text-primary text-sm">verified</span>
                     <span>Kèm Giấy Chứng Nhận Nghệ Nhân đánh số series độc bản đáy bình</span>
                   </div>
                 </div>
 
                 {/* Lời trích nghệ nhân (Artisan Thought Quote) */}
-                <div className="p-4 rounded-xl bg-surface-container-high/60 dark:bg-[#26201b] relative overflow-hidden border border-outline-variant/20 dark:border-[#2e2620]">
+                <div className="p-4 rounded-xl bg-surface-container-high/60 dark:bg-[var(--dark-bg-card-elevated)] relative overflow-hidden border border-outline-variant/20 dark:border-[var(--dark-border)]">
                   <div className="absolute -right-2 -bottom-2 opacity-10 text-primary pointer-events-none">
                     <span className="material-symbols-outlined text-7xl">format_quote</span>
                   </div>
-                  <p className="font-headline italic text-xs sm:text-sm text-on-surface-variant dark:text-[#a89887] leading-relaxed relative z-10">
+                  <p className="font-headline italic text-xs sm:text-sm text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed relative z-10">
                     &ldquo;Đất thô nung lửa đỏ, qua gió sương mới hóa hình gốm. Mỗi gói hàng trao đi là gửi gắm trọn vẹn sự bình yên của lò củi quê hương.&rdquo;
                   </p>
-                  <div className="flex items-center gap-2 mt-3 pt-2 text-[11px] font-label text-secondary font-semibold relative z-10 border-t border-outline-variant/20 dark:border-[#2e2620]">
+                  <div className="flex items-center gap-2 mt-3 pt-2 text-[11px] font-label text-secondary font-semibold relative z-10 border-t border-outline-variant/20 dark:border-[var(--dark-border)]">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                     <span>Nghệ nhân Mộc Thao — Lò Nung Củi Cổ</span>
                   </div>
@@ -1116,22 +1116,22 @@ export const CheckoutPage = () => {
           onClick={() => setIsAddressModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl shadow-xl p-6 sm:p-7 flex flex-col gap-5 border border-outline-variant/40 dark:border-[#2e2620]"
+            className="relative w-full max-w-lg bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl shadow-xl p-6 sm:p-7 flex flex-col gap-5 border border-outline-variant/40 dark:border-[var(--dark-border)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30 dark:border-[#2e2620]">
+            <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30 dark:border-[var(--dark-border)]">
               <div className="flex flex-col">
                 <span className="text-xs uppercase font-label font-bold text-primary tracking-wider">
                   Sổ Địa Chỉ Của Tôi
                 </span>
-                <h3 className="font-headline text-xl font-bold text-on-surface dark:text-[#f5efe6]">
+                <h3 className="font-headline text-xl font-bold text-on-surface dark:text-[#FAF3EA]">
                   Chọn Địa Chỉ Giao Hàng
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddressModalOpen(false)}
-                className="p-1.5 rounded-full text-secondary hover:text-on-surface dark:hover:text-[#f5efe6] hover:bg-surface-container dark:hover:bg-[#1c1815] transition-colors cursor-pointer"
+                className="p-1.5 rounded-full text-secondary hover:text-on-surface dark:hover:text-[#FAF3EA] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
@@ -1139,10 +1139,10 @@ export const CheckoutPage = () => {
 
             <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1">
               {savedAddresses.length === 0 ? (
-                <div className="p-8 text-center space-y-2 bg-surface dark:bg-[#12100e] rounded-xl border border-outline-variant/30 dark:border-[#2e2620]">
+                <div className="p-8 text-center space-y-2 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl border border-outline-variant/30 dark:border-[var(--dark-border)]">
                   <span className="material-symbols-outlined text-3xl text-secondary">location_off</span>
-                  <p className="text-sm font-semibold text-on-surface dark:text-[#f5efe6]">Chưa có địa chỉ trong sổ</p>
-                  <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
+                  <p className="text-sm font-semibold text-on-surface dark:text-[#FAF3EA]">Chưa có địa chỉ trong sổ</p>
+                  <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA]">
                     Quý khách có thể nhập trực tiếp địa chỉ nhận hàng tại form hoặc thêm địa chỉ mới tại trang Hồ Sơ.
                   </p>
                 </div>
@@ -1154,15 +1154,15 @@ export const CheckoutPage = () => {
                     className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 ${
                       selectedAddressId === addr.id
                         ? 'border-primary bg-primary/5 shadow-sm'
-                        : 'border-outline-variant/40 dark:border-[#2e2620] hover:border-primary/50 bg-surface dark:bg-[#12100e]'
+                        : 'border-outline-variant/40 dark:border-[var(--dark-border)] hover:border-primary/50 bg-surface dark:bg-[var(--dark-bg-page)]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-on-surface dark:text-[#f5efe6]">
+                        <span className="font-semibold text-sm text-on-surface dark:text-[#FAF3EA]">
                           {addr.receiverName}
                         </span>
-                        <span className="text-xs text-on-surface-variant dark:text-[#a89887] font-mono">
+                        <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-mono">
                           {formatPhoneNumber(addr.receiverPhone)}
                         </span>
                       </div>
@@ -1172,7 +1172,7 @@ export const CheckoutPage = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-on-surface-variant dark:text-[#a89887] leading-relaxed">
+                    <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed">
                       {addr.addressDetail}
                     </p>
                   </div>
@@ -1180,8 +1180,8 @@ export const CheckoutPage = () => {
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-outline-variant/30 dark:border-[#2e2620] text-xs">
-              <span className="text-on-surface-variant dark:text-[#a89887]">
+            <div className="flex items-center justify-between pt-3 border-t border-outline-variant/30 dark:border-[var(--dark-border)] text-xs">
+              <span className="text-on-surface-variant dark:text-[#FAF3EA]">
                 Muốn thêm hoặc chỉnh sửa địa chỉ?
               </span>
               <Link

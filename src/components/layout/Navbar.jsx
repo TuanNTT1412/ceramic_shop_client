@@ -22,21 +22,21 @@ export const Navbar = () => {
   // Gạch chân màu cam dưới chữ khi active, không dùng viên thuốc cam nền
   const navLinkClass = ({ isActive }) =>
     isActive
-      ? 'relative py-2 px-3 text-[#26201b] dark:text-[#f5efe6] font-semibold border-b-2 border-[#c2652a] dark:border-[#d47a3e] transition-all'
-      : 'relative py-2 px-3 text-[#524337] dark:text-[#b3a497] hover:text-[#26201b] dark:hover:text-[#f5efe6] border-b-2 border-transparent hover:border-[#c2652a]/40 dark:hover:border-[#d47a3e]/40 transition-all font-medium';
+      ? 'relative py-2 px-3 text-[#26201b] dark:text-[#FAF3EA] font-semibold border-b-2 border-[#c2652a] dark:border-[var(--dark-primary)] transition-all'
+      : 'relative py-2 px-3 text-[#524337] dark:text-[#FAF3EA] hover:text-[#26201b] dark:hover:text-[#FAF3EA] border-b-2 border-transparent hover:border-[#c2652a]/40 dark:hover:border-[#E9AD75]/40 transition-all font-medium';
 
   const collectionLinkClass = isCollectionActive
-    ? 'relative py-2 px-3 text-[#26201b] dark:text-[#f5efe6] font-semibold border-b-2 border-[#c2652a] dark:border-[#d47a3e] transition-all'
-    : 'relative py-2 px-3 text-[#524337] dark:text-[#b3a497] hover:text-[#26201b] dark:hover:text-[#f5efe6] border-b-2 border-transparent hover:border-[#c2652a]/40 dark:hover:border-[#d47a3e]/40 transition-all font-medium';
+    ? 'relative py-2 px-3 text-[#26201b] dark:text-[#FAF3EA] font-semibold border-b-2 border-[#c2652a] dark:border-[var(--dark-primary)] transition-all'
+    : 'relative py-2 px-3 text-[#524337] dark:text-[#FAF3EA] hover:text-[#26201b] dark:hover:text-[#FAF3EA] border-b-2 border-transparent hover:border-[#c2652a]/40 dark:hover:border-[#E9AD75]/40 transition-all font-medium';
 
   const mobileNavLinkClass = ({ isActive }) =>
     isActive
-      ? 'py-2 px-3 text-[#26201b] dark:text-[#f5efe6] font-semibold border-l-2 border-[#c2652a] dark:border-[#d47a3e] bg-[#f0e7dc]/40 dark:bg-[#28211b] transition-all'
-      : 'py-2 px-3 text-[#524337] dark:text-[#b3a497] hover:text-[#26201b] dark:hover:text-[#f5efe6] transition-all font-medium';
+      ? 'py-2 px-3 text-[#26201b] dark:text-[#FAF3EA] font-semibold border-l-2 border-[#c2652a] dark:border-[var(--dark-primary)] bg-[#f0e7dc]/40 dark:bg-[var(--dark-bg-card-elevated)] transition-all'
+      : 'py-2 px-3 text-[#524337] dark:text-[#FAF3EA] hover:text-[#26201b] dark:hover:text-[#FAF3EA] transition-all font-medium';
 
   const mobileCollectionLinkClass = isCollectionActive
-    ? 'py-2 px-3 text-[#26201b] dark:text-[#f5efe6] font-semibold border-l-2 border-[#c2652a] dark:border-[#d47a3e] bg-[#f0e7dc]/40 dark:bg-[#28211b] transition-all'
-    : 'py-2 px-3 text-[#524337] dark:text-[#b3a497] hover:text-[#26201b] dark:hover:text-[#f5efe6] transition-all font-medium';
+    ? 'py-2 px-3 text-[#26201b] dark:text-[#FAF3EA] font-semibold border-l-2 border-[#c2652a] dark:border-[var(--dark-primary)] bg-[#f0e7dc]/40 dark:bg-[var(--dark-bg-card-elevated)] transition-all'
+    : 'py-2 px-3 text-[#524337] dark:text-[#FAF3EA] hover:text-[#26201b] dark:hover:text-[#FAF3EA] transition-all font-medium';
 
   return (
     <header className="sticky top-0 z-50 bg-[#faf6f0]/95 dark:bg-[var(--dark-bg-nav)] backdrop-blur-md border-b border-[#e6dcce] dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
@@ -45,7 +45,7 @@ export const Navbar = () => {
         <div className="w-full flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center space-x-6 mx-auto md:mx-0 flex-wrap">
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#c2652a] dark:bg-[#d47a3e]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#c2652a] dark:bg-[var(--dark-primary)]"></span>
               Cam kết mộc bản thủ công
             </span>
             <span className="hidden md:inline">•</span>
@@ -58,7 +58,7 @@ export const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4 text-xs font-mono ml-auto">
             <span>Hotline: 0982.388.888</span>
             <span>|</span>
-            <a href="#section-philosophy" className="hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors">
+            <a href="#section-philosophy" className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors">
               Xưởng nung Bát Tràng
             </a>
           </div>
@@ -86,7 +86,7 @@ export const Navbar = () => {
             />
           </div>
           <div className="flex flex-col justify-center">
-            <span className="font-serif text-xl font-bold tracking-wider text-[#26201b] dark:text-[#f5efe6] uppercase block leading-tight transition-colors duration-300 ease-in-out">
+            <span className="font-serif text-xl font-bold tracking-wider text-[#26201b] dark:text-[#FAF3EA] uppercase block leading-tight transition-colors duration-300 ease-in-out">
               Hữu Nhật
             </span>
             <span className="text-[9px] tracking-[0.2em] font-sans font-semibold text-[#8a705b] dark:text-[#c5a059] uppercase block transition-colors duration-300 ease-in-out">
@@ -128,11 +128,11 @@ export const Navbar = () => {
                     : "Giao diện Sáng thủ công • Bấm để chuyển Tối (Nhấp đúp để về Tự động theo giờ)")
             }
             aria-label="Chuyển chế độ sáng tối"
-            className="flex items-center justify-center w-9 h-9 rounded-full border border-[#ded0c0] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#26201b] dark:text-[#f5efe6] hover:border-[#c2652a] dark:hover:border-[#d47a3e] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors duration-300 ease-in-out shadow-xs cursor-pointer group"
+            className="flex items-center justify-center w-9 h-9 rounded-full border border-[#ded0c0] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#26201b] dark:text-[#FAF3EA] hover:border-[#c2652a] dark:hover:border-[#E9AD75] hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors duration-300 ease-in-out shadow-xs cursor-pointer group"
           >
             {isDark ? (
               // Icon Mặt trời (khi đang ở dark mode -> bấm để về light)
-              <svg className="w-4 h-4 text-[#d47a3e] transition-transform group-hover:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-[#E9AD75] transition-transform group-hover:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
             ) : (
@@ -148,7 +148,7 @@ export const Navbar = () => {
             to={ROUTES.CART}
             title="Giỏ hàng"
             aria-label="Giỏ hàng"
-            className="relative flex items-center justify-center w-9 h-9 rounded-full border border-[#ded0c0] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#26201b] dark:text-[#f5efe6] hover:border-[#c2652a] dark:hover:border-[#d47a3e] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors duration-300 ease-in-out shadow-xs group"
+            className="relative flex items-center justify-center w-9 h-9 rounded-full border border-[#ded0c0] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#26201b] dark:text-[#FAF3EA] hover:border-[#c2652a] dark:hover:border-[#E9AD75] hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors duration-300 ease-in-out shadow-xs group"
           >
             <svg className="w-4 h-4 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -158,7 +158,7 @@ export const Navbar = () => {
                 d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
               />
             </svg>
-            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#c2652a] dark:bg-[#d47a3e] text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs">
+            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#c2652a] dark:bg-[var(--dark-primary)] text-white dark:text-[var(--dark-on-primary)] text-[10px] font-bold flex items-center justify-center leading-none shadow-xs">
               {totalItems || 0}
             </span>
           </Link>
@@ -170,7 +170,7 @@ export const Navbar = () => {
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-full border border-[#ded0c0] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#524337] dark:text-[#b3a497] hover:text-[#c2652a] dark:hover:text-[#d47a3e] transition-colors duration-300 ease-in-out"
+            className="md:hidden p-2 rounded-full border border-[#ded0c0] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#524337] dark:text-[#FAF3EA] hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors duration-300 ease-in-out"
             aria-label="Mở Menu"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -218,12 +218,12 @@ export const Navbar = () => {
                 onClick={() => {
                   toggleTheme();
                 }}
-                className="flex-1 flex items-center justify-between px-3 py-2.5 rounded-lg border border-[#e6dcce] dark:border-[#2e2620] bg-white dark:bg-[#1c1815] text-[#26201b] dark:text-[#f5efe6] text-xs font-medium cursor-pointer"
+                className="flex-1 flex items-center justify-between px-3 py-2.5 rounded-lg border border-[#e6dcce] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#26201b] dark:text-[#FAF3EA] text-xs font-medium cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   {isDark ? (
                     <>
-                      <svg className="w-4 h-4 text-[#d47a3e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 text-[#E9AD75]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                       </svg>
                       <span>{isAuto ? 'Giao diện Đêm (Tự động)' : 'Giao diện Đêm (Thủ công)'}</span>
@@ -237,7 +237,7 @@ export const Navbar = () => {
                     </>
                   )}
                 </span>
-                <span className="text-[11px] text-[#c2652a] dark:text-[#d47a3e] font-semibold">Đổi</span>
+                <span className="text-[11px] text-[#c2652a] dark:text-[#E9AD75] font-semibold">Đổi</span>
               </button>
               {!isAuto && (
                 <button
@@ -246,7 +246,7 @@ export const Navbar = () => {
                     resetToAuto();
                   }}
                   title="Đặt lại theo giờ thực tế (Tự động)"
-                  className="px-2.5 py-2.5 rounded-lg border border-[#e6dcce] dark:border-[#2e2620] bg-white dark:bg-[#1c1815] text-[#8a705b] dark:text-[#c5a059] text-[11px] font-medium hover:border-[#c2652a] cursor-pointer"
+                  className="px-2.5 py-2.5 rounded-lg border border-[#e6dcce] dark:border-[var(--dark-border)] bg-white dark:bg-[var(--dark-bg-card)] text-[#8a705b] dark:text-[#c5a059] text-[11px] font-medium hover:border-[#c2652a] cursor-pointer"
                 >
                   Auto
                 </button>
@@ -254,18 +254,18 @@ export const Navbar = () => {
             </div>
 
             {isAuthenticated ? (
-              <div className="pt-2 border-t border-[#e8d5c4] dark:border-[#2e2620] mt-2 space-y-1">
+              <div className="pt-2 border-t border-[#e8d5c4] dark:border-[var(--dark-border-subtle)] mt-2 space-y-1">
                 <Link
                   to={ROUTES.PROFILE}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3.5 py-2 rounded-md text-[#524337] dark:text-[#d1c5b8] hover:bg-[#faefe4] dark:hover:bg-[#28211b]"
+                  className="block px-3.5 py-2 rounded-md text-[#524337] dark:text-[#FAF3EA] hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)]"
                 >
                   Quản Lý Hồ Sơ Cá Nhân
                 </Link>
                 <Link
                   to={ROUTES.MY_ORDERS}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3.5 py-2 rounded-md text-[#524337] dark:text-[#d1c5b8] hover:bg-[#faefe4] dark:hover:bg-[#28211b]"
+                  className="block px-3.5 py-2 rounded-md text-[#524337] dark:text-[#FAF3EA] hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)]"
                 >
                   Đơn Mua Của Tôi
                 </Link>
@@ -273,7 +273,7 @@ export const Navbar = () => {
                   <Link
                     to={ROUTES.ADMIN.DASHBOARD}
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3.5 py-2 rounded-md font-semibold text-[#c2652a] dark:text-[#d47a3e] bg-[#faefe4] dark:bg-[#2a221b]"
+                    className="block px-3.5 py-2 rounded-md font-semibold text-[#c2652a] dark:text-[#E9AD75] bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)]"
                   >
                     Trang Quản Trị Admin
                   </Link>
@@ -294,7 +294,7 @@ export const Navbar = () => {
               <Link
                 to={ROUTES.LOGIN}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="mt-2 block text-center px-3.5 py-2 rounded-full font-semibold text-[#c2652a] dark:text-[#d47a3e] border border-[#c2652a]/30 dark:border-[#d47a3e]/30 hover:bg-[#faefe4] dark:hover:bg-[#28211b]"
+                className="mt-2 block text-center px-3.5 py-2 rounded-full font-semibold text-[#c2652a] dark:text-[#E9AD75] border border-[#c2652a]/30 dark:border-[var(--dark-primary)]/30 hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)]"
               >
                 Đăng Nhập / Đăng Ký
               </Link>

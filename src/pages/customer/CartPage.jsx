@@ -172,25 +172,25 @@ export const CartPage = () => {
   const total = subtotal;
 
   return (
-    <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background min-h-screen">
+    <div className="w-full bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background min-h-screen">
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 py-8 lg:py-14">
         {/* ========================================================= */}
         {/* 1. HEADER SECTION                                         */}
         {/* ========================================================= */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between pb-8 border-b border-outline-variant/30 dark:border-[#2e2620] gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between pb-8 border-b border-outline-variant/30 dark:border-[var(--dark-border)] gap-6">
           <div className="space-y-2">
-            <h1 className="font-headline text-3xl sm:text-4xl lg:text-5xl text-on-surface dark:text-[#f5efe6] font-normal tracking-tight">
+            <h1 className="font-headline text-3xl sm:text-4xl lg:text-5xl text-on-surface dark:text-[#FAF3EA] font-normal tracking-tight">
               Giỏ Hàng Của Bạn
             </h1>
-            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-on-surface-variant dark:text-[#a89887] font-body">
+            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body">
               {unavailableItems.length === 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-primary font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
                   Tổng số:{' '}
-                  <strong className="text-on-surface dark:text-[#f5efe6] font-semibold">
+                  <strong className="text-on-surface dark:text-[#FAF3EA] font-semibold">
                     {totalAvailableQuantity} sản phẩm
                     {availableItems.length > 0 && availableItems.length !== totalAvailableQuantity && (
-                      <span className="font-normal text-on-surface-variant dark:text-[#a89887] text-xs ml-1">
+                      <span className="font-normal text-on-surface-variant dark:text-[#FAF3EA] text-xs ml-1">
                         ({availableItems.length} loại)
                       </span>
                     )}
@@ -201,7 +201,7 @@ export const CartPage = () => {
                   <span className="inline-flex items-center gap-1.5 text-primary font-medium">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
                     Sản phẩm có sẵn:{' '}
-                    <strong className="text-on-surface dark:text-[#f5efe6] font-semibold">
+                    <strong className="text-on-surface dark:text-[#FAF3EA] font-semibold">
                       {totalAvailableQuantity} món
                     </strong>
                   </span>
@@ -209,7 +209,7 @@ export const CartPage = () => {
                   <span className="inline-flex items-center gap-1.5 text-error font-medium">
                     <span className="w-1.5 h-1.5 rounded-full bg-error"></span>
                     Tạm hết hàng:{' '}
-                    <strong className="text-on-surface dark:text-[#f5efe6] font-semibold">
+                    <strong className="text-on-surface dark:text-[#FAF3EA] font-semibold">
                       {totalUnavailableQuantity} món
                     </strong>
                   </span>
@@ -222,7 +222,7 @@ export const CartPage = () => {
             <button
               onClick={handleOpenClearModal}
               type="button"
-              className="self-start md:self-auto px-4 py-2 text-xs font-semibold text-on-surface-variant dark:text-[#a89887] hover:text-error bg-surface-container dark:bg-[#1c1815] hover:bg-error-container/40 rounded-lg transition-all"
+              className="self-start md:self-auto px-4 py-2 text-xs font-semibold text-on-surface-variant dark:text-[#FAF3EA] hover:text-error bg-surface-container dark:bg-[var(--dark-bg-card)] hover:bg-error-container/40 rounded-lg transition-all"
             >
               Xóa tất cả
             </button>
@@ -231,7 +231,7 @@ export const CartPage = () => {
 
         {/* Thông báo đăng nhập nếu là khách vãng lai */}
         {!isAuthenticated && (
-          <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-primary/10 border border-primary/20 text-on-surface dark:text-[#f5efe6]">
+          <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-primary/10 border border-primary/20 text-on-surface dark:text-[#FAF3EA]">
             <p className="text-xs sm:text-sm">
               Quý khách chưa đăng nhập. Vui lòng đăng nhập để lưu trữ và đồng bộ các tác phẩm trong giỏ hàng.
             </p>
@@ -254,7 +254,7 @@ export const CartPage = () => {
             <section className="flex flex-col gap-4">
               <div className="flex items-center justify-between pb-2">
                 <div className="flex items-center gap-2.5">
-                  <h2 className="font-headline text-xl text-on-surface dark:text-[#f5efe6] font-medium">
+                  <h2 className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-medium">
                     Sản phẩm trong giỏ
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-fixed text-on-primary-fixed">
@@ -264,8 +264,8 @@ export const CartPage = () => {
               </div>
 
               {availableItems.length === 0 ? (
-                <div className="p-8 rounded-xl bg-surface-container-low dark:bg-[#181411] text-center space-y-3">
-                  <p className="text-sm text-on-surface-variant dark:text-[#a89887] font-medium">
+                <div className="p-8 rounded-xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-center space-y-3">
+                  <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-medium">
                     Giỏ hàng của quý khách đang trống.
                   </p>
                   <Link
@@ -280,7 +280,7 @@ export const CartPage = () => {
                   {availableItems.map((item) => (
                     <article
                       key={item.id}
-                      className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-low dark:bg-[#181411] shadow-xs gap-4 transition-all hover:bg-surface-container dark:hover:bg-[#1c1815]"
+                      className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] shadow-xs gap-4 transition-all hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)]"
                     >
                       <div className="flex items-start sm:items-center gap-4 w-full sm:w-auto">
                         <input
@@ -290,7 +290,7 @@ export const CartPage = () => {
                           aria-label={`Chọn mua ${item.name}`}
                           className="mt-1 sm:mt-0 w-4 h-4 accent-primary rounded cursor-pointer"
                         />
-                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-container-highest dark:bg-[#2e2620]">
+                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)]">
                           <img
                             src={item.image}
                             alt={item.name}
@@ -301,10 +301,10 @@ export const CartPage = () => {
                           <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                             {item.badge}
                           </span>
-                          <h3 className="font-headline text-lg sm:text-xl text-on-surface dark:text-[#f5efe6] font-medium leading-snug line-clamp-1">
+                          <h3 className="font-headline text-lg sm:text-xl text-on-surface dark:text-[#FAF3EA] font-medium leading-snug line-clamp-1">
                             {item.name}
                           </h3>
-                          <p className="text-xs text-on-surface-variant dark:text-[#a89887] mt-0.5 line-clamp-1">
+                          <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] mt-0.5 line-clamp-1">
                             {item.spec}
                           </p>
                           <p className="font-body text-sm font-semibold text-primary mt-1.5 sm:hidden">
@@ -313,13 +313,13 @@ export const CartPage = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[#2e2620] sm:border-0">
-                        <span className="hidden sm:block font-body text-sm font-semibold text-on-surface dark:text-[#f5efe6] text-right min-w-[100px]">
+                      <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[var(--dark-border)] sm:border-0">
+                        <span className="hidden sm:block font-body text-sm font-semibold text-on-surface dark:text-[#FAF3EA] text-right min-w-[100px]">
                           {formatCurrency(item.price * item.quantity)}
                         </span>
 
                         {/* Bộ điều khiển số lượng */}
-                        <div className="inline-flex items-center rounded-lg bg-surface-container-highest dark:bg-[#2e2620] px-1 py-0.5">
+                        <div className="inline-flex items-center rounded-lg bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)] px-1 py-0.5">
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item.id, -1)}
@@ -327,19 +327,19 @@ export const CartPage = () => {
                             className={`w-7 h-7 flex items-center justify-center transition-colors ${
                               item.quantity <= 1
                                 ? 'opacity-30 cursor-not-allowed'
-                                : 'text-on-surface-variant dark:text-[#a89887] hover:text-on-surface dark:hover:text-[#f5efe6]'
+                                : 'text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA]'
                             }`}
                             aria-label="Giảm số lượng"
                           >
                             <span className="material-symbols-outlined text-[16px]">remove</span>
                           </button>
-                          <span className="w-8 text-center text-xs font-semibold text-on-surface dark:text-[#f5efe6]">
+                          <span className="w-8 text-center text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item.id, 1)}
-                            className="w-7 h-7 flex items-center justify-center text-on-surface-variant dark:text-[#a89887] hover:text-on-surface dark:hover:text-[#f5efe6] transition-colors"
+                            className="w-7 h-7 flex items-center justify-center text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA] transition-colors"
                             aria-label="Tăng số lượng"
                           >
                             <span className="material-symbols-outlined text-[16px]">add</span>
@@ -350,7 +350,7 @@ export const CartPage = () => {
                         <button
                           type="button"
                           onClick={() => handleRemoveAvailableItem(item.id, item.name)}
-                          className="p-2 text-on-surface-variant dark:text-[#a89887] hover:text-error transition-colors"
+                          className="p-2 text-on-surface-variant dark:text-[#FAF3EA] hover:text-error transition-colors"
                           title="Xóa món"
                         >
                           <span className="material-symbols-outlined text-[20px]">
@@ -369,7 +369,7 @@ export const CartPage = () => {
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between pb-2">
                   <div className="flex items-center gap-2.5">
-                    <h2 className="font-headline text-xl text-on-surface dark:text-[#f5efe6] font-medium">
+                    <h2 className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-medium">
                       Sản phẩm tạm hết hàng
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-tertiary-fixed text-on-tertiary-fixed">
@@ -392,7 +392,7 @@ export const CartPage = () => {
                     return (
                       <article
                         key={item.id}
-                        className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-high/60 dark:bg-[#26201b] gap-4"
+                        className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-high/60 dark:bg-[var(--dark-bg-card-elevated)] gap-4"
                       >
                         <div
                           className={`flex items-start sm:items-center gap-4 w-full sm:w-auto ${
@@ -406,7 +406,7 @@ export const CartPage = () => {
                             className="mt-1 sm:mt-0 w-4 h-4 accent-outline cursor-not-allowed"
                           />
                           <div
-                            className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-dim dark:bg-[#1a1613] ${
+                            className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-dim dark:bg-[var(--dark-bg-banner)] ${
                               isOutOfStock ? 'grayscale' : ''
                             }`}
                           >
@@ -434,16 +434,16 @@ export const CartPage = () => {
                               <span>{item.typeBadge}</span>
                             </div>
 
-                            <h3 className="font-headline text-lg text-on-surface dark:text-[#f5efe6] font-medium mt-1 leading-snug line-clamp-1">
+                            <h3 className="font-headline text-lg text-on-surface dark:text-[#FAF3EA] font-medium mt-1 leading-snug line-clamp-1">
                               {item.name}
                             </h3>
-                            <p className="text-xs text-on-surface-variant dark:text-[#a89887] mt-0.5">{item.desc}</p>
+                            <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] mt-0.5">{item.desc}</p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[#2e2620] sm:border-0">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[var(--dark-border)] sm:border-0">
                           {isOutOfStock ? (
-                            <span className="text-xs font-medium text-on-surface-variant dark:text-[#a89887] italic">
+                            <span className="text-xs font-medium text-on-surface-variant dark:text-[#FAF3EA] italic">
                               {item.note}
                             </span>
                           ) : (
@@ -462,7 +462,7 @@ export const CartPage = () => {
                           <button
                             type="button"
                             onClick={() => handleRemoveUnavailableItem(item.id, item.name)}
-                            className="p-2 text-on-surface-variant dark:text-[#a89887] hover:text-error transition-colors"
+                            className="p-2 text-on-surface-variant dark:text-[#FAF3EA] hover:text-error transition-colors"
                             title="Xóa món"
                           >
                             <span className="material-symbols-outlined text-[20px]">
@@ -493,49 +493,49 @@ export const CartPage = () => {
 
           {/* CỘT PHẢI (4 Cột): TÓM TẮT ĐƠN HÀNG (STICKY SIDEBAR) */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-24 flex flex-col gap-6 p-6 sm:p-7 rounded-2xl bg-surface-container-low dark:bg-[#181411] shadow-sm">
-              <div className="flex items-center justify-between pb-4 border-b border-outline-variant/40 dark:border-[#2e2620]">
-                <h2 className="font-headline text-2xl text-on-surface dark:text-[#f5efe6] font-medium">
+            <div className="sticky top-24 flex flex-col gap-6 p-6 sm:p-7 rounded-2xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] shadow-sm">
+              <div className="flex items-center justify-between pb-4 border-b border-outline-variant/40 dark:border-[var(--dark-border)]">
+                <h2 className="font-headline text-2xl text-on-surface dark:text-[#FAF3EA] font-medium">
                   Tóm Tắt Đơn Hàng
                 </h2>
-                <span className="text-xs uppercase font-mono tracking-wider text-on-surface-variant dark:text-[#a89887]">
+                <span className="text-xs uppercase font-mono tracking-wider text-on-surface-variant dark:text-[#FAF3EA]">
                   Prisma Checkout
                 </span>
               </div>
 
               {/* Bảng tính chi phí */}
               <div className="flex flex-col gap-3.5 text-sm">
-                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#a89887]">
+                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA]">
                   <span>Tạm tính ({selectedTotalQuantity} sản phẩm chọn mua)</span>
-                  <span className="font-semibold text-on-surface dark:text-[#f5efe6]">
+                  <span className="font-semibold text-on-surface dark:text-[#FAF3EA]">
                     {formatCurrency(subtotal)}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#a89887]">
+                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA]">
                   <span>Bảo hiểm rủi ro vận chuyển</span>
                   <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-primary-fixed text-on-primary-fixed uppercase tracking-wider">
                     Miễn Phí
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#a89887] pb-3 border-b border-outline-variant/40 dark:border-[#2e2620]">
+                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA] pb-3 border-b border-outline-variant/40 dark:border-[var(--dark-border)]">
                   <span>Phí vận chuyển</span>
-                  <span className="text-xs italic text-on-surface-variant dark:text-[#a89887]">
+                  <span className="text-xs italic text-on-surface-variant dark:text-[#FAF3EA]">
                     Tính tại bước kế tiếp
                   </span>
                 </div>
 
                 <div className="flex flex-col gap-1 pt-1">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-headline text-xl text-on-surface dark:text-[#f5efe6] font-semibold">
+                    <span className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-semibold">
                       Tổng Thanh Toán
                     </span>
                     <span className="font-headline text-2xl sm:text-3xl text-primary font-bold">
                       {formatCurrency(total)}
                     </span>
                   </div>
-                  <span className="text-[11px] text-on-surface-variant dark:text-[#a89887] text-right">
+                  <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA] text-right">
                     Đã bao gồm thuế giá trị gia tăng &amp; bảo hiểm rủi ro vận chuyển
                   </span>
                 </div>
@@ -554,20 +554,20 @@ export const CartPage = () => {
                   <button
                     type="button"
                     disabled
-                    className="w-full py-4 px-6 rounded-lg bg-surface-container-highest dark:bg-[#2e2620] text-on-surface-variant dark:text-[#a89887] opacity-60 font-semibold text-sm uppercase tracking-wider cursor-not-allowed text-center"
+                    className="w-full py-4 px-6 rounded-lg bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)] text-on-surface-variant dark:text-[#FAF3EA] opacity-60 font-semibold text-sm uppercase tracking-wider cursor-not-allowed text-center"
                   >
                     Chọn ít nhất 1 món để đặt
                   </button>
                 )}
 
-                <div className="flex items-center justify-center gap-2 text-xs text-on-surface-variant dark:text-[#a89887] pt-2">
+                <div className="flex items-center justify-center gap-2 text-xs text-on-surface-variant dark:text-[#FAF3EA] pt-2">
                   <span>Giao dịch an toàn được mã hóa SSL 256-bit</span>
                 </div>
               </div>
 
               {/* Thông tin vận chuyển hỏa tốc */}
-              <div className="p-4 rounded-xl bg-surface-container dark:bg-[#1c1815] flex flex-col gap-2.5 text-xs text-on-surface-variant dark:text-[#a89887]">
-                <div className="flex items-center gap-2 text-on-surface dark:text-[#f5efe6] font-semibold">
+              <div className="p-4 rounded-xl bg-surface-container dark:bg-[var(--dark-bg-card)] flex flex-col gap-2.5 text-xs text-on-surface-variant dark:text-[#FAF3EA]">
+                <div className="flex items-center gap-2 text-on-surface dark:text-[#FAF3EA] font-semibold">
                   <span>Chính sách giao nhận hỏa tốc</span>
                 </div>
                 <p className="leading-relaxed">
@@ -591,10 +591,10 @@ export const CartPage = () => {
         maxWidth="sm"
       >
         <div className="flex flex-col gap-5">
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[#faefe4] dark:bg-[#2a2018] border border-[#e8d5c4] dark:border-[#382d24] text-[#26201b] dark:text-[#f5efe6]">
+          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] border border-[#e8d5c4] dark:border-[var(--dark-border)] text-[#26201b] dark:text-[#FAF3EA]">
             <div className="text-xs sm:text-sm space-y-1">
-              <p className="font-semibold text-[#c2652a] dark:text-[#d47a3e]">Thao tác không thể hoàn tác</p>
-              <p className="text-[#735e4d] dark:text-[#a89887] leading-relaxed">
+              <p className="font-semibold text-[#c2652a] dark:text-[#E9AD75]">Thao tác không thể hoàn tác</p>
+              <p className="text-[#735e4d] dark:text-[#FAF3EA] leading-relaxed">
                 Quý khách có chắc chắn muốn xóa toàn bộ tác phẩm trong giỏ hàng không? Tất cả sản phẩm sẽ bị loại bỏ khỏi danh sách đặt mua.
               </p>
             </div>
@@ -604,7 +604,7 @@ export const CartPage = () => {
             <button
               type="button"
               onClick={() => setIsClearModalOpen(false)}
-              className="px-4 py-2 rounded-lg bg-[#f0e7dc] dark:bg-[#241d17] hover:bg-[#e4d6c5] dark:hover:bg-[#2e2620] text-[#524337] dark:text-[#d1c5b8] text-xs font-semibold transition-colors"
+              className="px-4 py-2 rounded-lg bg-[#f0e7dc] dark:bg-[var(--dark-bg-card)] hover:bg-[#e4d6c5] dark:hover:bg-[var(--dark-bg-card-elevated)] text-[#524337] dark:text-[#FAF3EA] text-xs font-semibold transition-colors"
             >
               Hủy bỏ
             </button>

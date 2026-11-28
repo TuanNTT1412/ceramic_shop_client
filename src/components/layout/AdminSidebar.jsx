@@ -60,12 +60,12 @@ export const AdminSidebar = ({
     if (isActive) {
       return (
         base +
-        'bg-primary-container text-on-primary-container font-semibold shadow-xs'
+        'bg-primary text-white font-semibold shadow-sm dark:bg-[#E9AD75] dark:text-[#241B17]'
       );
     }
     return (
       base +
-      'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+      'text-on-surface-variant hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-on-surface dark:text-[#C6B5A7] dark:hover:text-[#FAF3EA]'
     );
   };
 

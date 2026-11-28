@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { cartApi } from '../api';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
@@ -175,21 +175,33 @@ export const CartProvider = ({ children }) => {
     }
   }, [toast]);
 
-  const value = {
-    cartState,
-    cartId: cartState.cartId,
-    items: cartState.items,
-    totalItems: cartState.totalItems,
-    totalAvailableItems: cartState.totalAvailableItems,
-    totalPrice: cartState.totalPrice,
-    isLoading,
-    fetchCart,
-    addToCart,
-    updateQuantity,
-    removeItem,
-    clearUnavailable,
-    clearCart,
-  };
+  const value = useMemo(
+    () => ({
+      cartState,
+      cartId: cartState.cartId,
+      items: cartState.items,
+      totalItems: cartState.totalItems,
+      totalAvailableItems: cartState.totalAvailableItems,
+      totalPrice: cartState.totalPrice,
+      isLoading,
+      fetchCart,
+      addToCart,
+      updateQuantity,
+      removeItem,
+      clearUnavailable,
+      clearCart,
+    }),
+    [
+      cartState,
+      isLoading,
+      fetchCart,
+      addToCart,
+      updateQuantity,
+      removeItem,
+      clearUnavailable,
+      clearCart,
+    ]
+  );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };

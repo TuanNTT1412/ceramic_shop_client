@@ -5,7 +5,7 @@ import { Footer } from './Footer';
 
 export const CustomerLayout = ({ children }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-[#fdfbf7] dark:bg-[var(--dark-bg-page)] font-sans text-text-body dark:text-[#d1c5b8] antialiased selection:bg-sahara-primary-light selection:text-sahara-primary transition-colors duration-300 ease-in-out">
+    <div className="min-h-screen flex flex-col bg-[#fdfbf7] dark:bg-[var(--dark-bg-page)] font-sans text-text-body dark:text-[var(--dark-text-body)] antialiased selection:bg-sahara-primary-light selection:text-sahara-primary transition-colors duration-300 ease-in-out">
       <Navbar />
       <main className="flex-1">
         <Suspense

@@ -327,22 +327,22 @@ export const ProfilePage = () => {
   };
 
   return (
-    <div className="w-full bg-background dark:bg-[#12100e] font-body text-on-background min-h-screen pb-20">
+    <div className="w-full bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background min-h-screen pb-20">
       <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-8 lg:py-12">
         {/* ========================================================= */}
         {/* 1. BANNER PROFILE PHÍA TRÊN CÙNG (ATMOSPHERIC ATELIER GLOW) */}
         {/* ========================================================= */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#f8f1e7] via-[#faf5ee] to-[#f3eae0] p-6 sm:p-8 lg:p-10 shadow-[0_4px_24px_rgba(58,48,42,0.05)] mb-10 border border-outline-variant/30 dark:border-[#2e2620]">
-          {/* Decorative pottery wheel contours */}
-          <div className="absolute -right-16 -top-24 w-80 h-80 rounded-full bg-primary/5 pointer-events-none blur-2xl" />
-          <div className="absolute right-40 -bottom-20 w-60 h-60 rounded-full bg-secondary-fixed/40 pointer-events-none blur-xl" />
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf7f2] to-[#f4eee6] dark:from-[#1f1b17] dark:to-[#191512] p-6 sm:p-8 lg:p-10 shadow-[0_4px_24px_rgba(58,48,42,0.05)] mb-10 border border-outline-variant/30 dark:border-[var(--dark-border)]">
+          {/* Decorative pottery wheel contours & ambient kiln glow (dịu nhẹ, tinh tế) */}
+          <div className="absolute -right-16 -top-24 w-80 h-80 rounded-full bg-primary/[0.02] dark:bg-primary/[0.03] pointer-events-none blur-3xl" />
+          <div className="absolute right-40 -bottom-20 w-60 h-60 rounded-full bg-secondary-fixed/20 dark:bg-primary/[0.02] pointer-events-none blur-2xl" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             {/* User Avatar & Identity Details */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
               {/* Dual-ringed Terra Cotta Avatar */}
               <div className="relative group">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-surface-container-high dark:bg-[#26201b] ring-2 ring-primary/40 ring-offset-4 ring-offset-background transition-transform duration-300 group-hover:scale-[1.02] overflow-hidden">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] ring-2 ring-primary/40 ring-offset-4 ring-offset-[#faf7f2] dark:ring-offset-[#1f1b17] transition-transform duration-300 group-hover:scale-[1.02] overflow-hidden">
                   <img
                     alt={name}
                     src={avatar}
@@ -371,14 +371,14 @@ export const ProfilePage = () => {
               {/* Titles & Metadata */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-on-surface dark:text-[#f5efe6]">
+                  <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-on-surface dark:text-[#f6f0e8]">
                     {name}
                   </h1>
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#faefe4] dark:bg-[#2a2018] text-primary tracking-wide">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-primary dark:text-[#d97736] border border-transparent dark:border-[var(--dark-border)] tracking-wide">
                     Hội Viên Hữu Nhật • Thành viên từ {joinDate.split('/').pop() || '2025'}
                   </span>
                 </div>
-                <p className="text-sm text-on-surface-variant dark:text-[#a89887] flex items-center gap-2 font-label">
+                <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] flex items-center gap-2 font-label">
                   <span className="material-symbols-outlined text-[18px] text-primary">mail</span>
                   {email}
                 </p>
@@ -394,7 +394,7 @@ export const ProfilePage = () => {
           {/* CỘT TRÁI: SIDEBAR NAVIGATION */}
           <aside className="lg:col-span-4 xl:col-span-3 flex flex-col gap-6">
             {/* Danh mục Tab Điều Hướng */}
-            <div className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl p-4 sm:p-5 shadow-[0_2px_16px_rgba(58,48,42,0.04)] border border-outline-variant/30 dark:border-[#2e2620]">
+            <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-4 sm:p-5 shadow-[0_2px_16px_rgba(58,48,42,0.04)] border border-outline-variant/30 dark:border-[var(--dark-border)]">
               <p className="text-xs uppercase tracking-widest text-secondary font-label font-semibold mb-3 px-3">
                 Hồ Sơ &amp; Danh Mục
               </p>
@@ -405,8 +405,8 @@ export const ProfilePage = () => {
                   onClick={() => setActiveTab('profile')}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition-all duration-200 text-left cursor-pointer ${
                     activeTab === 'profile'
-                      ? 'font-semibold bg-surface-container-low dark:bg-[#181411] text-primary shadow-sm'
-                      : 'font-medium text-on-surface-variant dark:text-[#a89887] hover:bg-surface-container-low dark:hover:bg-[#181411] hover:text-on-surface dark:hover:text-[#f5efe6]'
+                      ? 'font-semibold bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-primary shadow-sm'
+                      : 'font-medium text-on-surface-variant dark:text-[#ded5c8] hover:bg-surface-container-low dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-on-surface dark:hover:text-[#f6f0e8]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -428,8 +428,8 @@ export const ProfilePage = () => {
                   onClick={() => setActiveTab('addresses')}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition-all duration-200 text-left cursor-pointer ${
                     activeTab === 'addresses'
-                      ? 'font-semibold bg-surface-container-low dark:bg-[#181411] text-primary shadow-sm'
-                      : 'font-medium text-on-surface-variant dark:text-[#a89887] hover:bg-surface-container-low dark:hover:bg-[#181411] hover:text-on-surface dark:hover:text-[#f5efe6]'
+                      ? 'font-semibold bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-primary shadow-sm'
+                      : 'font-medium text-on-surface-variant dark:text-[#ded5c8] hover:bg-surface-container-low dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-on-surface dark:hover:text-[#f6f0e8]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -453,8 +453,8 @@ export const ProfilePage = () => {
                   onClick={() => setActiveTab('security')}
                   className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition-all duration-200 text-left cursor-pointer ${
                     activeTab === 'security'
-                      ? 'font-semibold bg-surface-container-low dark:bg-[#181411] text-primary shadow-sm'
-                      : 'font-medium text-on-surface-variant dark:text-[#a89887] hover:bg-surface-container-low dark:hover:bg-[#181411] hover:text-on-surface dark:hover:text-[#f5efe6]'
+                      ? 'font-semibold bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-primary shadow-sm'
+                      : 'font-medium text-on-surface-variant dark:text-[#ded5c8] hover:bg-surface-container-low dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-on-surface dark:hover:text-[#f6f0e8]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -471,7 +471,7 @@ export const ProfilePage = () => {
                 </button>
               </nav>
 
-              <div className="my-4 h-px bg-surface-container dark:bg-[#1c1815]" />
+              <div className="my-4 h-px bg-surface-container dark:bg-[var(--dark-border)]" />
 
               {/* Lối tắt bổ trợ sang Lịch sử đơn hàng */}
               <Link
@@ -489,16 +489,16 @@ export const ProfilePage = () => {
             </div>
 
             {/* Khối Thông Điệp Xưởng Mộc */}
-            <div className="relative overflow-hidden bg-[#f7efe6] dark:bg-[#181411] rounded-2xl p-5 shadow-[0_2px_12px_rgba(58,48,42,0.03)] border border-[#ebd8c8] dark:border-[#382d24]">
+            <div className="relative overflow-hidden bg-[#f7efe6] dark:bg-[var(--dark-bg-section-alt)] rounded-2xl p-5 shadow-[0_2px_12px_rgba(58,48,42,0.03)] border border-[#ebd8c8] dark:border-[var(--dark-border)]">
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-primary text-[22px] mt-0.5">
                   verified_user
                 </span>
                 <div className="flex flex-col gap-1">
-                  <h4 className="font-headline text-base font-bold text-on-surface dark:text-[#f5efe6]">
+                  <h4 className="font-headline text-base font-bold text-on-surface dark:text-[#f6f0e8]">
                     Chính Sách Bảo Mật Hữu Nhật
                   </h4>
-                  <p className="text-xs text-on-surface-variant dark:text-[#a89887] leading-relaxed">
+                  <p className="text-xs text-on-surface-variant dark:text-[#ded5c8] leading-relaxed">
                     Mọi thông tin chứng thư và địa chỉ giao tác phẩm gốm sứ được mã hóa đa tầng, gìn giữ theo tiêu chuẩn bảo mật của Hữu Nhật.
                   </p>
                 </div>
@@ -512,16 +512,16 @@ export const ProfilePage = () => {
             {/* KHỐI TAB 1: THÔNG TIN CÁ NHÂN */}
             {/* ========================================================= */}
             {activeTab === 'profile' && (
-              <section className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_2px_20px_rgba(58,48,42,0.04)] flex flex-col gap-8 border border-outline-variant/30 dark:border-[#2e2620] animate-fadeIn">
+              <section className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_2px_20px_rgba(58,48,42,0.04)] flex flex-col gap-8 border border-outline-variant/30 dark:border-[var(--dark-border)] animate-fadeIn">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-semibold font-label">
                     <span className="material-symbols-outlined text-[16px]">badge</span>
                     Định Danh Khách Quý
                   </div>
-                  <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f5efe6]">
+                  <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f6f0e8]">
                     Hồ Sơ Thành Viên
                   </h2>
-                  <p className="text-sm text-on-surface-variant dark:text-[#a89887] font-body">
+                  <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] font-body">
                     Cập nhật danh xưng và thông tin định danh trên hệ thống Hữu Nhật.
                   </p>
                 </div>
@@ -531,7 +531,7 @@ export const ProfilePage = () => {
                     {/* Họ và Tên */}
                     <div className="flex flex-col gap-2">
                       <label
-                        className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                        className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                         htmlFor="fullName"
                       >
                         Họ và tên đầy đủ <span className="text-primary">*</span>
@@ -548,7 +548,7 @@ export const ProfilePage = () => {
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Nhập họ và tên đầy đủ"
                           required
-                          className="w-full pl-10 pr-4 py-3 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                          className="w-full pl-10 pr-4 py-3 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                         />
                       </div>
                     </div>
@@ -557,7 +557,7 @@ export const ProfilePage = () => {
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <label
-                          className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                          className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                           htmlFor="userEmail"
                         >
                           Địa chỉ Email
@@ -577,7 +577,7 @@ export const ProfilePage = () => {
                           type="email"
                           value={email}
                           disabled
-                          className="w-full pl-10 pr-10 py-3 bg-surface-container-low dark:bg-[#181411] text-secondary rounded-xl text-sm font-body cursor-not-allowed select-none border border-outline-variant/30 dark:border-[#2e2620]"
+                          className="w-full pl-10 pr-10 py-3 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-secondary rounded-xl text-sm font-body cursor-not-allowed select-none border border-outline-variant/30 dark:border-[var(--dark-border)]"
                         />
                         <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-emerald-700">
                           <span className="material-symbols-outlined text-[16px]">verified</span>
@@ -587,7 +587,7 @@ export const ProfilePage = () => {
 
                     {/* Ngày Tạo Tài Khoản */}
                     <div className="flex flex-col gap-2">
-                      <label className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]">
+                      <label className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]">
                         Ngày tạo tài khoản
                       </label>
                       <div className="relative">
@@ -598,7 +598,7 @@ export const ProfilePage = () => {
                           type="text"
                           value={joinDate}
                           disabled
-                          className="w-full pl-10 pr-4 py-3 bg-surface-container-low dark:bg-[#181411] text-secondary rounded-xl text-sm font-body cursor-not-allowed select-none border border-outline-variant/30 dark:border-[#2e2620]"
+                          className="w-full pl-10 pr-4 py-3 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-secondary rounded-xl text-sm font-body cursor-not-allowed select-none border border-outline-variant/30 dark:border-[var(--dark-border)]"
                         />
                       </div>
                     </div>
@@ -609,7 +609,7 @@ export const ProfilePage = () => {
                     <button
                       type="submit"
                       disabled={isSavingProfile}
-                      className="px-8 py-3.5 rounded-xl bg-primary text-on-primary font-medium text-sm shadow-[0_4px_16px_rgba(194,101,42,0.25)] hover:bg-[#a8531e] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="px-8 py-3.5 rounded-xl bg-primary text-on-primary font-medium text-sm shadow-[0_4px_16px_rgba(217,119,54,0.3)] hover:bg-[#ea8a4b] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <span className="material-symbols-outlined text-[18px]">save</span>
                       {isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi hồ sơ'}
@@ -623,24 +623,24 @@ export const ProfilePage = () => {
             {/* KHỐI TAB 2: SỔ ĐỊA CHỈ NHẬN HÀNG */}
             {/* ========================================================= */}
             {activeTab === 'addresses' && (
-              <section className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_2px_20px_rgba(58,48,42,0.04)] flex flex-col gap-8 border border-outline-variant/30 dark:border-[#2e2620] animate-fadeIn">
+              <section className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_2px_20px_rgba(58,48,42,0.04)] flex flex-col gap-8 border border-outline-variant/30 dark:border-[var(--dark-border)] animate-fadeIn">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-semibold font-label">
                       <span className="material-symbols-outlined text-[16px]">home_pin</span>
                       Giao Nhận Tác Phẩm
                     </div>
-                    <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f5efe6]">
+                    <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f6f0e8]">
                       Danh Sách Địa Chỉ Nhận Tác Phẩm
                     </h2>
-                    <p className="text-sm text-on-surface-variant dark:text-[#a89887] font-body">
+                    <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] font-body">
                       Nơi những kiện tác phẩm gốm sứ nghệ thuật được đóng gói cẩn trọng trao tới tay quý khách.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleOpenAddressModal()}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-[#1c1815] text-primary text-sm font-semibold shadow-sm hover:bg-[#faefe4] dark:hover:bg-[#2a2018] active:scale-95 transition-all self-start sm:self-auto ring-1 ring-primary cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-[var(--dark-bg-card)] text-primary dark:text-[#d97736] text-sm font-semibold shadow-sm hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)] active:scale-95 transition-all self-start sm:self-auto ring-1 ring-primary dark:ring-[#d97736] cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[20px]">add_circle</span>
                     Thêm địa chỉ mới
@@ -654,10 +654,10 @@ export const ProfilePage = () => {
                       Đang tải sổ địa chỉ...
                     </div>
                   ) : addresses.length === 0 ? (
-                    <div className="col-span-full p-10 rounded-2xl bg-surface-container-low dark:bg-[#181411] text-center space-y-3 border border-outline-variant/30 dark:border-[#2e2620]">
+                    <div className="col-span-full p-10 rounded-2xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-center space-y-3 border border-outline-variant/30 dark:border-[var(--dark-border)]">
                       <span className="material-symbols-outlined text-3xl text-secondary">location_off</span>
-                      <p className="text-sm font-semibold text-on-surface dark:text-[#f5efe6]">Sổ địa chỉ của quý khách đang trống</p>
-                      <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
+                      <p className="text-sm font-semibold text-on-surface dark:text-[#f6f0e8]">Sổ địa chỉ của quý khách đang trống</p>
+                      <p className="text-xs text-on-surface-variant dark:text-[#ded5c8]">
                         Vui lòng bấm nút "Thêm địa chỉ mới" để lưu trữ nơi nhận các tác phẩm gốm sứ nghệ thuật.
                       </p>
                     </div>
@@ -667,14 +667,14 @@ export const ProfilePage = () => {
                       key={addr.id}
                       className={`relative rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all shadow-[0_2px_12px_rgba(58,48,42,0.03)] hover:shadow-md border ${
                         addr.isDefault
-                          ? 'bg-surface-container-low/70 dark:bg-[#181411] border-primary/30'
-                          : 'bg-surface dark:bg-[#12100e] border-outline-variant/30 dark:border-[#2e2620]'
+                          ? 'bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] border-primary/30'
+                          : 'bg-surface dark:bg-[var(--dark-bg-page)] border-outline-variant/30 dark:border-[var(--dark-border)]'
                       }`}
                     >
                       <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-headline text-lg font-bold text-on-surface dark:text-[#f5efe6]">
+                            <span className="font-headline text-lg font-bold text-on-surface dark:text-[#f6f0e8]">
                               {addr.receiverName}
                             </span>
                             {addr.tag && (
@@ -696,14 +696,14 @@ export const ProfilePage = () => {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 text-xs text-on-surface-variant dark:text-[#a89887] font-medium">
+                        <div className="flex items-center gap-2 text-xs text-on-surface-variant dark:text-[#ded5c8] font-medium">
                           <span className="material-symbols-outlined text-[16px] text-primary">
                             phone_iphone
                           </span>
                           <span className="font-mono">{formatPhoneNumber(addr.receiverPhone)}</span>
                         </div>
 
-                        <div className="flex items-start gap-2 text-sm text-on-surface dark:text-[#f5efe6] leading-relaxed pt-1">
+                        <div className="flex items-start gap-2 text-sm text-on-surface dark:text-[#f6f0e8] leading-relaxed pt-1">
                           <span className="material-symbols-outlined text-[18px] text-secondary mt-0.5 shrink-0">
                             place
                           </span>
@@ -712,7 +712,7 @@ export const ProfilePage = () => {
                       </div>
 
                       {/* Thao tác thẻ địa chỉ */}
-                      <div className="flex items-center justify-between pt-4 bg-surface-container-lowest/60 dark:bg-[#1c1815] -mx-6 -mb-6 px-6 py-3.5 rounded-b-2xl border-t border-outline-variant/20 dark:border-[#2e2620]">
+                      <div className="flex items-center justify-between pt-4 bg-surface-container-lowest/60 dark:bg-[var(--dark-bg-card)] -mx-6 -mb-6 px-6 py-3.5 rounded-b-2xl border-t border-outline-variant/20 dark:border-[var(--dark-border)]">
                         <span className="text-xs text-secondary italic">
                           {addr.isDefault ? 'Địa chỉ giao chính' : 'Địa chỉ phụ'}
                         </span>
@@ -721,7 +721,7 @@ export const ProfilePage = () => {
                             type="button"
                             onClick={() => handleOpenAddressModal(addr)}
                             title="Chỉnh sửa địa chỉ"
-                            className="p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-container dark:hover:bg-[#1c1815] transition-colors cursor-pointer"
+                            className="p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[18px]">edit</span>
                           </button>
@@ -751,16 +751,16 @@ export const ProfilePage = () => {
             {/* KHỐI TAB 3: ĐỔI MẬT KHẨU & BẢO MẬT */}
             {/* ========================================================= */}
             {activeTab === 'security' && (
-              <section className="bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_2px_20px_rgba(58,48,42,0.04)] flex flex-col gap-8 border border-outline-variant/30 dark:border-[#2e2620] animate-fadeIn">
+              <section className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 sm:p-8 lg:p-10 shadow-[0_2px_20px_rgba(58,48,42,0.04)] flex flex-col gap-8 border border-outline-variant/30 dark:border-[var(--dark-border)] animate-fadeIn">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-semibold font-label">
                     <span className="material-symbols-outlined text-[16px]">security</span>
                     An Toàn Tài Khoản
                   </div>
-                  <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f5efe6]">
+                  <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f6f0e8]">
                     Thiết Lập Mật Khẩu Bảo Mật
                   </h2>
-                  <p className="text-sm text-on-surface-variant dark:text-[#a89887] font-body">
+                  <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] font-body">
                     Quản lý mật khẩu định danh tài khoản để bảo đảm an toàn cho các tác phẩm và chứng thư quyền sở hữu gốm.
                   </p>
                 </div>
@@ -769,7 +769,7 @@ export const ProfilePage = () => {
                   {/* Mật khẩu hiện tại */}
                   <div className="flex flex-col gap-2">
                     <label
-                      className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                      className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                       htmlFor="currentPassword"
                     >
                       Mật khẩu hiện tại <span className="text-primary">*</span>
@@ -782,12 +782,12 @@ export const ProfilePage = () => {
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="Nhập mật khẩu hiện tại của bạn"
                         required
-                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowCurrentPass(!showCurrentPass)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f5efe6] cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f6f0e8] cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[20px]">
                           {showCurrentPass ? 'visibility_off' : 'visibility'}
@@ -800,7 +800,7 @@ export const ProfilePage = () => {
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <label
-                        className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                        className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                         htmlFor="newPassword"
                       >
                         Mật khẩu mới <span className="text-primary">*</span>
@@ -817,12 +817,12 @@ export const ProfilePage = () => {
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Nhập mật khẩu mới"
                         required
-                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPass(!showNewPass)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f5efe6] cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f6f0e8] cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[20px]">
                           {showNewPass ? 'visibility_off' : 'visibility'}
@@ -834,7 +834,7 @@ export const ProfilePage = () => {
                   {/* Xác nhận mật khẩu mới */}
                   <div className="flex flex-col gap-2">
                     <label
-                      className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                      className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                       htmlFor="confirmPassword"
                     >
                       Xác nhận mật khẩu mới <span className="text-primary">*</span>
@@ -847,12 +847,12 @@ export const ProfilePage = () => {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Nhập lại mật khẩu mới"
                         required
-                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPass(!showConfirmPass)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f5efe6] cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f6f0e8] cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[20px]">
                           {showConfirmPass ? 'visibility_off' : 'visibility'}
@@ -866,7 +866,7 @@ export const ProfilePage = () => {
                     <button
                       type="submit"
                       disabled={isChangingPass}
-                      className="px-8 py-3.5 rounded-xl bg-primary text-on-primary font-medium text-sm shadow-[0_4px_16px_rgba(194,101,42,0.25)] hover:bg-[#a8531e] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="px-8 py-3.5 rounded-xl bg-primary text-on-primary font-medium text-sm shadow-[0_4px_16px_rgba(217,119,54,0.3)] hover:bg-[#ea8a4b] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <span className="material-symbols-outlined text-[18px]">key</span>
                       {isChangingPass ? 'Đang cập nhật...' : 'Cập nhật mật khẩu mới'}
@@ -888,14 +888,14 @@ export const ProfilePage = () => {
           onClick={handleCloseAddressModal}
         >
           <div
-            className="relative w-full max-w-lg bg-surface-container-lowest dark:bg-[#1c1815] rounded-2xl shadow-[0_16px_40px_rgba(58,48,42,0.18)] p-6 sm:p-8 flex flex-col gap-6 border border-outline-variant/40 dark:border-[#2e2620] animate-scaleUp"
+            className="relative w-full max-w-lg bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl shadow-[0_16px_40px_rgba(58,48,42,0.18)] p-6 sm:p-8 flex flex-col gap-6 border border-outline-variant/40 dark:border-[var(--dark-border)] animate-scaleUp"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button Corner */}
             <button
               type="button"
               onClick={handleCloseAddressModal}
-              className="absolute top-5 right-5 p-2 rounded-full text-secondary hover:text-on-surface dark:hover:text-[#f5efe6] hover:bg-surface-container dark:hover:bg-[#1c1815] transition-colors cursor-pointer"
+              className="absolute top-5 right-5 p-2 rounded-full text-secondary hover:text-on-surface dark:hover:text-[#FAF3EA] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
@@ -905,10 +905,10 @@ export const ProfilePage = () => {
               <span className="text-xs uppercase tracking-widest font-semibold text-primary font-label">
                 Atelier Logistique
               </span>
-              <h3 className="font-headline text-2xl font-bold text-on-surface dark:text-[#f5efe6]">
+              <h3 className="font-headline text-2xl font-bold text-on-surface dark:text-[#f6f0e8]">
                 {editingAddress ? 'Chỉnh Sửa Địa Chỉ Nhận Gốm' : 'Thêm Địa Chỉ Nhận Gốm Mới'}
               </h3>
-              <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
+              <p className="text-xs text-on-surface-variant dark:text-[#ded5c8]">
                 Địa chỉ giao nhận gốm an toàn, bọc lót chống vỡ bằng sáp &amp; mùn cưa thiên nhiên.
               </p>
             </div>
@@ -918,7 +918,7 @@ export const ProfilePage = () => {
               {/* Tên người nhận */}
               <div className="flex flex-col gap-1.5">
                 <label
-                  className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                  className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                   htmlFor="modalReceiverName"
                 >
                   Tên người nhận <span className="text-primary">*</span>
@@ -930,14 +930,14 @@ export const ProfilePage = () => {
                   onChange={(e) => setModalReceiverName(e.target.value)}
                   placeholder="Ví dụ: Nguyễn Văn Tuấn"
                   required
-                  className="w-full px-4 py-2.5 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                  className="w-full px-4 py-2.5 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                 />
               </div>
 
               {/* Số điện thoại người nhận */}
               <div className="flex flex-col gap-1.5">
                 <label
-                  className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                  className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                   htmlFor="modalReceiverPhone"
                 >
                   Số điện thoại nhận gốm <span className="text-primary">*</span>
@@ -949,14 +949,14 @@ export const ProfilePage = () => {
                   onChange={(e) => setModalReceiverPhone(formatPhoneNumber(e.target.value))}
                   placeholder="Ví dụ: 0911.111.111"
                   required
-                  className="w-full px-4 py-2.5 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                  className="w-full px-4 py-2.5 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                 />
               </div>
 
               {/* Địa chỉ chi tiết */}
               <div className="flex flex-col gap-1.5">
                 <label
-                  className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f5efe6]"
+                  className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
                   htmlFor="modalAddressDetail"
                 >
                   Địa chỉ chi tiết nhận hàng <span className="text-primary">*</span>
@@ -968,7 +968,7 @@ export const ProfilePage = () => {
                   onChange={(e) => setModalAddressDetail(e.target.value)}
                   placeholder="Số nhà, tên đường/ngõ, phường/xã, quận/huyện, tỉnh/thành phố..."
                   required
-                  className="w-full p-3.5 bg-surface dark:bg-[#12100e] rounded-xl text-sm text-on-surface dark:text-[#f5efe6] focus:outline-none focus:ring-2 focus:ring-primary/40 font-body placeholder:text-outline border border-outline-variant/40 dark:border-[#2e2620]"
+                  className="w-full p-3.5 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
                 />
               </div>
 
@@ -981,24 +981,24 @@ export const ProfilePage = () => {
                   onChange={(e) => setModalIsDefault(e.target.checked)}
                   className="w-4 h-4 rounded text-primary focus:ring-primary accent-primary cursor-pointer"
                 />
-                <span className="text-xs text-on-surface dark:text-[#f5efe6] font-medium">
+                <span className="text-xs text-on-surface dark:text-[#ded5c8] font-medium">
                   Đặt làm địa chỉ giao hàng mặc định cho các đơn gốm
                 </span>
               </label>
 
               {/* Footer Actions */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-surface-container">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-surface-container dark:border-[var(--dark-border)]">
                 <button
                   type="button"
                   onClick={handleCloseAddressModal}
-                  className="px-5 py-2.5 rounded-xl bg-surface-container dark:bg-[#1c1815] text-on-surface dark:text-[#f5efe6] text-sm font-medium hover:bg-surface-container-high dark:hover:bg-[#26201b] transition-colors cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-surface-container dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#ded5c8] text-sm font-medium hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingAddress}
-                  className="px-6 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold shadow-md hover:bg-[#a8531e] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold shadow-md hover:bg-[#ea8a4b] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[18px]">check</span>
                   {isSubmittingAddress ? 'Đang lưu...' : 'Lưu địa chỉ'}
@@ -1016,16 +1016,16 @@ export const ProfilePage = () => {
             className="fixed inset-0 bg-stone-950/40 backdrop-blur-sm"
             onClick={() => setAddressToDelete(null)}
           />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#1c1815] rounded-2xl border border-[#ebdcd0] dark:border-[#2e2620] p-6 shadow-2xl z-10 space-y-4 font-sans animate-scaleUp">
+          <div className="relative w-full max-w-md bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] p-6 shadow-2xl z-10 space-y-4 font-sans animate-scaleUp">
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">delete</span>
               </div>
               <div className="space-y-1">
-                <h3 className="font-serif text-lg font-bold text-[#26201b] dark:text-[#f5efe6]">Xóa địa chỉ nhận hàng</h3>
-                <p className="text-xs text-[#735e4d] dark:text-[#a89887] leading-relaxed">
+                <h3 className="font-serif text-lg font-bold text-[#26201b] dark:text-[#f6f0e8]">Xóa địa chỉ nhận hàng</h3>
+                <p className="text-xs text-[#735e4d] dark:text-[#ded5c8] leading-relaxed">
                   Quý khách có chắc chắn muốn gỡ bỏ địa chỉ{' '}
-                  <strong className="text-[#26201b] dark:text-[#f5efe6]">"{addressToDelete.addressDetail}"</strong> khỏi sổ địa chỉ?
+                  <strong className="text-[#26201b] dark:text-[#f6f0e8]">"{addressToDelete.addressDetail}"</strong> khỏi sổ địa chỉ?
                 </p>
               </div>
             </div>
@@ -1033,7 +1033,7 @@ export const ProfilePage = () => {
               <button
                 type="button"
                 onClick={() => setAddressToDelete(null)}
-                className="px-4 py-2 rounded-lg bg-[#f0e7dc] dark:bg-[#241d17] hover:bg-[#e4d6c5] dark:hover:bg-[#2e2620] text-[#524337] dark:text-[#d1c5b8] text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-lg bg-[#f0e7dc] dark:bg-[var(--dark-bg-card-elevated)] hover:bg-[#e4d6c5] dark:hover:bg-[var(--dark-bg-card-hover)] text-[#524337] dark:text-[#ded5c8] text-xs font-semibold transition-colors"
               >
                 Hủy bỏ
               </button>

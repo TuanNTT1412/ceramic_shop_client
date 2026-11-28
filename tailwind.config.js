@@ -81,14 +81,102 @@ export default {
           body: '#4a3f35',
           muted: '#857567',
         },
+
+        // Dark Theme Tokens (Warm Luxury Dark Mode for Handcrafted Ceramics)
+        "dark-theme": {
+          // Nền và các lớp bề mặt
+          page: '#171310',
+          nav: '#231f1c',
+          banner: '#1f1b18',
+          'section-alt': '#1f1b18',
+          card: '#28221c',
+          'card-elevated': '#322b24',
+          'card-hover': '#3a3229',
+          subbox: '#1e1915',
+          footer: '#110d0b',
+          border: '#4a3f35',
+          'border-subtle': '#554339',
+
+          // Màu đồng/lửa lò nung (Primary Kiln Ember)
+          primary: '#d97736',
+          'primary-hover': '#ea8a4b',
+          'on-primary': '#f6f0e8',
+          'primary-container': '#d97736',
+          'on-primary-container': '#491d00',
+          'primary-fixed': '#ffdbc9',
+          'primary-fixed-dim': '#ffb68c',
+          'on-primary-fixed': '#321200',
+          'on-primary-fixed-variant': '#753400',
+          'inverse-primary': '#994703',
+
+          // Các lớp bề mặt Material 3
+          surface: '#171310',
+          'on-surface': '#eae1db',
+          'surface-variant': '#393430',
+          'on-surface-variant': '#dbc1b4',
+          'surface-dim': '#171310',
+          'surface-bright': '#3d3835',
+          'surface-container-lowest': '#110d0b',
+          'surface-container-low': '#1f1b18',
+          'surface-container': '#231f1c',
+          'surface-container-high': '#2e2926',
+          'surface-container-highest': '#393430',
+          'inverse-surface': '#eae1db',
+          'inverse-on-surface': '#342f2c',
+          'surface-tint': '#ffb68c',
+
+          background: '#171310',
+          'on-background': '#eae1db',
+
+          // Màu phụ (Secondary Earthen Clay)
+          secondary: '#cec5b9',
+          'on-secondary': '#343027',
+          'secondary-container': '#4b463c',
+          'on-secondary-container': '#bcb4a8',
+          'secondary-fixed': '#ebe1d4',
+          'secondary-fixed-dim': '#cec5b9',
+          'on-secondary-fixed': '#1f1b13',
+          'on-secondary-fixed-variant': '#4b463c',
+
+          // Điểm nhấn phụ (Tertiary Embers)
+          tertiary: '#ffb68e',
+          'on-tertiary': '#542200',
+          'tertiary-container': '#d9773b',
+          'on-tertiary-container': '#4a1d00',
+          'tertiary-fixed': '#ffdbca',
+          'tertiary-fixed-dim': '#ffb68e',
+          'on-tertiary-fixed': '#331200',
+          'on-tertiary-fixed-variant': '#773300',
+
+          // Trạng thái
+          error: '#ffb4ab',
+          'on-error': '#690005',
+          'error-container': '#93000a',
+          'on-error-container': '#ffdad6',
+          success: '#86C6A0',
+          'on-success': '#173b29',
+          warning: '#F1C27D',
+          'on-warning': '#402a12',
+
+          // Viền & Phân cấp chữ
+          outline: '#a38c80',
+          'outline-variant': '#554339',
+          text: {
+            heading: '#f6f0e8',
+            body: '#ded5c8',
+            secondary: '#dbc1b4',
+            muted: '#a89e92',
+          },
+        },
+
       },
       fontFamily: {
-        headline: ['"Newsreader"', 'serif'],
-        display: ['"Newsreader"', 'serif'],
-        serif: ['"Newsreader"', 'serif'],
-        body: ['"Be Vietnam Pro"', 'sans-serif'],
-        label: ['"Be Vietnam Pro"', 'sans-serif'],
-        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+        headline: ['"EB Garamond"', '"Newsreader"', 'serif'],
+        display: ['"EB Garamond"', '"Newsreader"', 'serif'],
+        serif: ['"EB Garamond"', '"Newsreader"', 'serif'],
+        body: ['"Manrope"', '"Be Vietnam Pro"', 'sans-serif'],
+        label: ['"Manrope"', '"Be Vietnam Pro"', 'sans-serif'],
+        sans: ['"Manrope"', '"Be Vietnam Pro"', 'sans-serif'],
       },
       borderRadius: {
         'sm': '8px',

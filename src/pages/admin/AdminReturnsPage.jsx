@@ -159,36 +159,36 @@ export const AdminReturnsPage = () => {
 
       {/* 2. Thẻ tóm tắt chỉ số nhanh */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white border border-outline-variant/40 shadow-xs">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[var(--dark-bg-card)] border border-outline-variant/40 dark:border-[var(--dark-border)] shadow-xs">
           <div className="text-xs text-on-surface-variant font-medium">Tổng Ticket</div>
           <div className="text-2xl font-bold font-headline text-on-surface mt-1">{counts.all}</div>
           <div className="text-[11px] text-on-surface-variant mt-0.5">Toàn bộ lịch sử</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 shadow-xs">
-          <div className="text-xs text-blue-800 font-medium flex items-center gap-1.5">
+        <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 shadow-xs">
+          <div className="text-xs text-blue-800 dark:text-blue-300 font-medium flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
             Chờ Duyệt (Pending)
           </div>
-          <div className="text-2xl font-bold font-headline text-blue-900 mt-1">{counts.submitted}</div>
-          <div className="text-[11px] text-blue-700 mt-0.5">Khách đã nộp ảnh AI</div>
+          <div className="text-2xl font-bold font-headline text-blue-900 dark:text-blue-200 mt-1">{counts.submitted}</div>
+          <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5">Khách đã nộp ảnh AI</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 shadow-xs">
-          <div className="text-xs text-emerald-800 font-medium">Đã Duyệt Hoàn Tiền</div>
-          <div className="text-2xl font-bold font-headline text-emerald-900 mt-1">{counts.approved}</div>
-          <div className="text-[11px] text-emerald-700 mt-0.5">Đã ghi sổ Refund</div>
+        <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 shadow-xs">
+          <div className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">Đã Duyệt Hoàn Tiền</div>
+          <div className="text-2xl font-bold font-headline text-emerald-900 dark:text-emerald-200 mt-1">{counts.approved}</div>
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">Đã ghi sổ Refund</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-200 shadow-xs">
-          <div className="text-xs text-rose-800 font-medium">Đã Từ Chối</div>
-          <div className="text-2xl font-bold font-headline text-rose-900 mt-1">{counts.rejected}</div>
-          <div className="text-[11px] text-rose-700 mt-0.5">Không đạt điều kiện</div>
+        <div className="p-4 rounded-2xl bg-rose-50/60 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 shadow-xs">
+          <div className="text-xs text-rose-800 dark:text-rose-300 font-medium">Đã Từ Chối</div>
+          <div className="text-2xl font-bold font-headline text-rose-900 dark:text-rose-200 mt-1">{counts.rejected}</div>
+          <div className="text-[11px] text-rose-700 dark:text-rose-400 mt-0.5">Không đạt điều kiện</div>
         </div>
       </div>
 
       {/* 3. Thanh Lọc Trạng Thái & Ô Tìm Kiếm */}
-      <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-xs p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-outline-variant/40 dark:border-[var(--dark-border)] shadow-xs p-4 flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
           {[
@@ -204,7 +204,7 @@ export const AdminReturnsPage = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-on-primary shadow-xs'
                   : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant'
               }`}
             >
@@ -223,13 +223,13 @@ export const AdminReturnsPage = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm mã ticket, mã đơn, khách..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-outline-variant/40 bg-surface focus:bg-white focus:outline-none focus:border-primary transition-all"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface dark:bg-[var(--dark-bg-card)] focus:bg-white dark:focus:bg-[var(--dark-bg-card-elevated)] dark:text-[#FAF3EA] focus:outline-none focus:border-primary transition-all"
           />
         </div>
       </div>
 
       {/* 4. Bảng Dữ Liệu Ticket */}
-      <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-outline-variant/40 dark:border-[var(--dark-border)] shadow-xs overflow-hidden">
         {isLoading ? (
           <div className="p-16 flex flex-col items-center justify-center gap-3 text-primary">
             <span className="material-symbols-outlined text-4xl animate-spin">
@@ -368,9 +368,9 @@ export const AdminReturnsPage = () => {
       {/* 5. MODAL CHI TIẾT TICKET & PHÊ DUYỆT */}
       {isDetailModalOpen && selectedTicket && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl shadow-2xl border border-outline-variant/40 w-full max-w-3xl overflow-hidden animate-scaleUp my-8">
+          <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-3xl shadow-2xl border border-outline-variant/40 dark:border-[var(--dark-border)] w-full max-w-3xl overflow-hidden animate-scaleUp my-8">
             {/* Modal Header */}
-            <div className="p-6 border-b border-outline-variant/40 bg-[#fdfbf7] flex items-start justify-between">
+            <div className="p-6 border-b border-outline-variant/40 dark:border-[var(--dark-border)] bg-[#fdfbf7] dark:bg-[var(--dark-bg-card-elevated)] flex items-start justify-between">
               <div>
                 <span className="font-label text-xs uppercase tracking-widest text-primary font-bold">
                   Hồ Sơ Yêu Cầu Trả Hàng
@@ -416,7 +416,7 @@ export const AdminReturnsPage = () => {
 
                 <div>
                   <span className="text-on-surface-variant">Lý do khách chọn:</span>
-                  <div className="font-semibold text-rose-800 mt-0.5">
+                  <div className="font-semibold text-rose-800 dark:text-rose-300 mt-0.5">
                     {selectedTicket.reason}
                   </div>
                 </div>
@@ -431,7 +431,7 @@ export const AdminReturnsPage = () => {
                 {selectedTicket.customerNote && (
                   <div className="sm:col-span-2 pt-2 border-t border-outline-variant/30">
                     <span className="text-on-surface-variant">Mô tả của khách:</span>
-                    <p className="italic text-on-surface mt-0.5 bg-white p-2.5 rounded-lg border border-outline-variant/30">
+                    <p className="italic text-on-surface mt-0.5 bg-white dark:bg-[var(--dark-bg-card-elevated)] p-2.5 rounded-lg border border-outline-variant/30 dark:border-[var(--dark-border)]">
                       "{selectedTicket.customerNote}"
                     </p>
                   </div>
@@ -440,15 +440,15 @@ export const AdminReturnsPage = () => {
 
               {/* KẾT QUẢ AI GIÁM ĐỊNH */}
               {selectedTicket.aiInspection ? (
-                <div className="space-y-4 p-5 rounded-2xl bg-amber-50/40 border border-amber-200">
+                <div className="space-y-4 p-5 rounded-2xl bg-amber-50/40 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-amber-700">smart_toy</span>
+                      <span className="material-symbols-outlined text-amber-700 dark:text-amber-400">smart_toy</span>
                       <h4 className="font-headline text-base font-bold text-on-surface">
                         Kết Quả Phân Tích AI Module 4
                       </h4>
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white border border-amber-300 text-amber-900">
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white dark:bg-[var(--dark-bg-card-elevated)] border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200">
                       Thiệt hại: {(selectedTicket.aiInspection.aiDamageScore * 100).toFixed(1)}%
                     </span>
                   </div>
@@ -461,7 +461,7 @@ export const AdminReturnsPage = () => {
                         {['truoc', 'sau', 'trai', 'phai'].map((side) => {
                           const imgUrl = selectedTicket.aiInspection.capturedImages[side];
                           return (
-                            <div key={side} className="aspect-square rounded-xl overflow-hidden bg-white border border-outline-variant/40 relative group">
+                            <div key={side} className="aspect-square rounded-xl overflow-hidden bg-white dark:bg-[var(--dark-bg-card-elevated)] border border-outline-variant/40 dark:border-[var(--dark-border)] relative group">
                               {imgUrl ? (
                                 <img
                                   src={imgUrl.startsWith('http') ? imgUrl : `http://localhost:5000${imgUrl}`}
@@ -489,7 +489,7 @@ export const AdminReturnsPage = () => {
                       <span className="font-semibold text-on-surface">Vết nứt được đánh dấu:</span>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedTicket.aiInspection.defectDetails.map((df, idx) => (
-                          <span key={idx} className="px-2 py-0.5 rounded bg-white text-[11px] font-mono border border-outline-variant/40 text-rose-700">
+                          <span key={idx} className="px-2 py-0.5 rounded bg-white dark:bg-[var(--dark-bg-card-elevated)] text-[11px] font-mono border border-outline-variant/40 dark:border-[var(--dark-border)] text-rose-700 dark:text-rose-300">
                             {df.label || df.category} ({df.view}) - {df.area_pixels?.toFixed(0)} px
                           </span>
                         ))}
@@ -497,7 +497,7 @@ export const AdminReturnsPage = () => {
                     </div>
                   )}
 
-                  <div className="text-xs flex items-center justify-between pt-2 border-t border-amber-200/60">
+                  <div className="text-xs flex items-center justify-between pt-2 border-t border-amber-200/60 dark:border-amber-900/50">
                     <span className="text-on-surface-variant">Mức tiền AI ước lượng hoàn trả:</span>
                     <span className="font-mono font-bold text-sm text-primary">
                       {formatCurrency(selectedTicket.aiInspection.estimatedRefundAmount)}
@@ -505,29 +505,29 @@ export const AdminReturnsPage = () => {
                   </div>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-xs text-on-surface-variant italic">
+                <div className="p-4 rounded-xl bg-stone-50 dark:bg-[var(--dark-bg-card-elevated)] border border-stone-200 dark:border-[var(--dark-border)] text-xs text-on-surface-variant italic">
                   Chưa có dữ liệu giám định AI cho phiếu này (Khách chưa quét mã nộp ảnh).
                 </div>
               )}
 
               {/* SỔ CÁI HOÀN TIỀN (NẾU ĐÃ APPROVED) */}
               {selectedTicket.refund && (
-                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
-                  <div className="font-bold text-emerald-900 flex items-center gap-1.5">
+                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 space-y-2 text-xs">
+                  <div className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-[16px]">receipt_long</span>
                     <span>Đã Ghi Sổ Cái Hoàn Tiền (Refund Ledger)</span>
                   </div>
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-emerald-800">Số tiền đã hoàn:</span>
-                    <strong className="font-mono text-emerald-900 text-base">
+                    <span className="text-emerald-800 dark:text-emerald-300">Số tiền đã hoàn:</span>
+                    <strong className="font-mono text-emerald-900 dark:text-emerald-200 text-base">
                       {formatCurrency(selectedTicket.refund.refundAmount)}
                     </strong>
                   </div>
-                  <div className="text-[11px] text-emerald-700">
+                  <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
                     Người duyệt: {selectedTicket.refund.performedBy || 'STAFF'} • Thời gian: {formatDate(selectedTicket.refund.createdAt, true)}
                   </div>
                   {selectedTicket.refund.adminNote && (
-                    <div className="text-[11px] text-emerald-800 pt-1 border-t border-emerald-200">
+                    <div className="text-[11px] text-emerald-800 dark:text-emerald-300 pt-1 border-t border-emerald-200 dark:border-emerald-900/50">
                       Ghi chú duyệt: {selectedTicket.refund.adminNote}
                     </div>
                   )}
@@ -536,7 +536,7 @@ export const AdminReturnsPage = () => {
 
               {/* KHỐI HÀNH ĐỘNG DUYỆT (CHỈ HIỂN THỊ KHI CHƯA TERMINAL) */}
               {selectedTicket.status !== 'APPROVED' && selectedTicket.status !== 'REJECTED' && (
-                <div className="space-y-4 pt-4 border-t border-outline-variant/40">
+                <div className="space-y-4 pt-4 border-t border-outline-variant/40 dark:border-[var(--dark-border)]">
                   <div className="space-y-3">
                     <div>
                       <label className="block text-xs font-bold text-on-surface mb-1">
@@ -547,7 +547,7 @@ export const AdminReturnsPage = () => {
                         value={refundAmountInput}
                         onChange={(e) => setRefundAmountInput(e.target.value)}
                         placeholder="Nhập số tiền hoàn trả..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/50 text-xs font-mono font-bold bg-[#fdfbf7] focus:bg-white focus:outline-none focus:border-primary"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/50 dark:border-[var(--dark-border)] text-xs font-mono font-bold bg-[#fdfbf7] dark:bg-[var(--dark-bg-card-elevated)] dark:text-[#FAF3EA] focus:bg-white dark:focus:bg-[var(--dark-bg-card-hover)] focus:outline-none focus:border-primary"
                       />
                       <span className="text-[11px] text-on-surface-variant mt-1 block">
                         Mặc định lấy theo mức AI ước lượng hoặc toàn bộ giá trị món đồ gốm.
@@ -563,7 +563,7 @@ export const AdminReturnsPage = () => {
                         value={adminNoteInput}
                         onChange={(e) => setAdminNoteInput(e.target.value)}
                         placeholder="Ghi chú lý do duyệt hoặc từ chối..."
-                        className="w-full p-3 rounded-xl border border-outline-variant/50 text-xs bg-[#fdfbf7] focus:bg-white focus:outline-none focus:border-primary resize-none"
+                        className="w-full p-3 rounded-xl border border-outline-variant/50 dark:border-[var(--dark-border)] text-xs bg-[#fdfbf7] dark:bg-[var(--dark-bg-card-elevated)] dark:text-[#FAF3EA] focus:bg-white dark:focus:bg-[var(--dark-bg-card-hover)] focus:outline-none focus:border-primary resize-none"
                       />
                     </div>
                   </div>
@@ -573,7 +573,7 @@ export const AdminReturnsPage = () => {
                       type="button"
                       disabled={isProcessingAction}
                       onClick={handleReject}
-                      className="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl border border-rose-300 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-200 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                     >
                       <span className="material-symbols-outlined text-[16px]">cancel</span>
                       <span>Từ Chối Ticket</span>

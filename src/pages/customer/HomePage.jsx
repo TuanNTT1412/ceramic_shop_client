@@ -206,9 +206,13 @@ export const HomePage = () => {
       {/* ========================================================= */}
       <section
         id="section-hero"
-        className="relative w-full overflow-hidden bg-surface dark:bg-[var(--dark-bg-page)] py-12 md:py-20 lg:py-24 px-6 lg:px-12 transition-colors duration-300 ease-in-out"
+        className="relative w-full overflow-hidden bg-surface dark:bg-[var(--dark-bg-page)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(217,119,54,0.035),rgba(23,19,16,0))] py-12 md:py-20 lg:py-24 px-6 lg:px-12 transition-colors duration-300 ease-in-out"
       >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
+        {/* Ambient atmospheric kiln glow (nhẹ nhàng, khuếch tán êm dịu) */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 max-w-4xl h-80 bg-primary/[0.02] dark:bg-primary/[0.03] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-96 h-96 bg-primary/[0.015] dark:bg-primary/[0.02] rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full relative z-10">
           {/* Cột Trái: Thông điệp nghệ thuật */}
           <div className="lg:col-span-7 flex flex-col items-start z-10">
             <div className="mb-6">
@@ -217,12 +221,12 @@ export const HomePage = () => {
               </Badge>
             </div>
 
-            <h1 className="font-headline text-5xl sm:text-6xl lg:text-7xl font-normal text-on-surface dark:text-[#f5efe6] tracking-normal leading-[1.15] mb-6">
+            <h1 className="font-headline text-5xl sm:text-6xl lg:text-7xl font-normal text-on-surface dark:text-[#f6f0e8] tracking-normal leading-[1.15] mb-6">
               Hồn Đất Nung<br />
               Khơi Sắc Lửa Củi
             </h1>
 
-            <p className="font-body text-base sm:text-lg text-on-surface-variant dark:text-[#d1c5b8] font-normal leading-relaxed max-w-xl mb-8">
+            <p className="font-body text-base sm:text-lg text-on-surface-variant dark:text-[#ded5c8] font-normal leading-relaxed max-w-xl mb-8">
               Chưng cất tinh hoa gốm thủ công nung củi sa thạch nhiệt độ cao 1.300°C. Nơi vệt tro phong hóa tự nhiên và bàn tay nghệ nhân kiến tạo nên vẻ đẹp tĩnh tại, thô mộc vĩnh cửu.
             </p>
 
@@ -236,18 +240,18 @@ export const HomePage = () => {
 
               <a href="#section-philosophy">
                 <Button variant="outline" size="lg">
-                  <span className="material-symbols-outlined text-[18px] text-primary dark:text-[#d47a3e]">local_fire_department</span>
+                  <span className="material-symbols-outlined text-[18px] text-primary dark:text-[#d97736]">local_fire_department</span>
                   <span>Câu Chuyện Xưởng Gốm</span>
                 </Button>
               </a>
             </div>
 
             {/* Chỉ số bảo chứng di sản */}
-            <div className="mt-10 flex items-center gap-6 text-xs text-on-surface-variant dark:text-[#a89887]">
+            <div className="mt-10 flex items-center gap-6 text-xs text-on-surface-variant dark:text-[#a89e92]">
               <div className="flex -space-x-2">
-                <span className="w-7 h-7 rounded-full bg-primary/20 dark:bg-primary/30 flex items-center justify-center text-primary dark:text-[#d47a3e] text-[10px] font-bold border border-white dark:border-[#2e2620]">VN</span>
-                <span className="w-7 h-7 rounded-full bg-secondary-container dark:bg-[#28211b] flex items-center justify-center text-on-secondary-container dark:text-[#d1c5b8] text-[10px] font-bold border border-white dark:border-[#2e2620]">13C</span>
-                <span className="w-7 h-7 rounded-full bg-surface-container-highest dark:bg-[#342b23] flex items-center justify-center text-on-surface dark:text-[#f5efe6] text-[10px] font-bold border border-white dark:border-[#2e2620]">★</span>
+                <span className="w-7 h-7 rounded-full bg-primary/20 dark:bg-primary/30 flex items-center justify-center text-primary dark:text-[#d97736] text-[10px] font-bold border border-white dark:border-[var(--dark-border)]">VN</span>
+                <span className="w-7 h-7 rounded-full bg-secondary-container dark:bg-[var(--dark-bg-card-elevated)] flex items-center justify-center text-on-secondary-container dark:text-[#f6f0e8] text-[10px] font-bold border border-white dark:border-[var(--dark-border)]">13C</span>
+                <span className="w-7 h-7 rounded-full bg-surface-container-highest dark:bg-[var(--dark-bg-card-hover)] flex items-center justify-center text-on-surface dark:text-[#f6f0e8] text-[10px] font-bold border border-white dark:border-[var(--dark-border)]">★</span>
               </div>
               <span>Được giám tuyển bởi hơn 420+ không gian trà đạo & trà thất thiền định.</span>
             </div>
@@ -265,14 +269,14 @@ export const HomePage = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 p-4 rounded-xl bg-surface/95 dark:bg-[var(--dark-bg-card)]/95 backdrop-blur-md shadow-lg flex items-center justify-between border border-white/40 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
                 <div>
-                  <p className="font-headline text-lg font-medium text-on-surface dark:text-[#f5efe6]">
+                  <p className="font-headline text-lg font-medium text-on-surface dark:text-[#f6f0e8]">
                     Bình Gốm Họa Vũ Điệp Hoa - Men Sa Thạch
                   </p>
-                  <p className="font-label text-xs text-on-surface-variant dark:text-[#a89887]">
+                  <p className="font-label text-xs text-on-surface-variant dark:text-[#ded5c8]">
                     Mộc bản số #08 • Nung củi 72 giờ
                   </p>
                 </div>
-                <span className="font-headline text-base font-semibold text-primary dark:text-[#d47a3e]">
+                <span className="font-headline text-base font-semibold text-primary dark:text-[#d97736]">
                   3.850.000 đ
                 </span>
               </div>
@@ -287,10 +291,10 @@ export const HomePage = () => {
                   src="/images/hero-cup.jpg"
                 />
               </div>
-              <p className="font-headline text-sm font-semibold text-on-surface dark:text-[#f5efe6] truncate">
+              <p className="font-headline text-sm font-semibold text-on-surface dark:text-[#f6f0e8] truncate">
                 Chén Sa Mộc Men Tro
               </p>
-              <p className="text-[11px] text-on-surface-variant dark:text-[#a89887] font-medium">Đất nung Bát Tràng</p>
+              <p className="text-[11px] text-on-surface-variant dark:text-[#ded5c8] font-medium">Đất nung Bát Tràng</p>
             </div>
           </div>
         </div>
@@ -306,14 +310,14 @@ export const HomePage = () => {
         <div className="max-w-7xl mx-auto w-full">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
             <div>
-              <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#c5a059] font-semibold block mb-2">
+              <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#d97736] font-semibold block mb-2">
                 02 • Danh Mục Tuyển Chọn
               </span>
-              <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-normal text-on-surface dark:text-[#f5efe6] tracking-normal">
+              <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-normal text-on-surface dark:text-[#f6f0e8] tracking-normal">
                 Nghệ Thuật Cho Từng Không Gian
               </h2>
             </div>
-            <p className="font-body text-sm text-on-surface-variant dark:text-[#d1c5b8] max-w-md">
+            <p className="font-body text-sm text-on-surface-variant dark:text-[#ded5c8] max-w-md">
               Mỗi dòng tác phẩm phản ánh một trạng thái của tĩnh lặng: từ hơi ấm của chén trà mai sương đến đường nét tôn nghiêm của bình gốm phong thủy.
             </p>
           </div>
@@ -331,21 +335,21 @@ export const HomePage = () => {
       {/* ========================================================= */}
       <section
         id="section-featured"
-        className="w-full py-20 px-6 lg:px-12 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] transition-colors duration-300 ease-in-out"
+        className="w-full py-20 px-6 lg:px-12 bg-surface-container-low dark:bg-gradient-to-b dark:from-[#171310] dark:via-[#191512] dark:to-[#171310] transition-colors duration-300 ease-in-out"
       >
         <div className="max-w-7xl mx-auto w-full">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
             <div>
-              <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#c5a059] font-semibold block mb-2">
+              <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#d97736] font-semibold block mb-2">
                 03 • Sản Phẩm Độc Bản
               </span>
-              <h2 className="font-headline text-3xl sm:text-4xl font-normal text-on-surface dark:text-[#f5efe6]">
+              <h2 className="font-headline text-3xl sm:text-4xl font-normal text-on-surface dark:text-[#f6f0e8]">
                 Tác Phẩm Tiêu Biểu Xuất Lò
               </h2>
             </div>
             <Link
               to={ROUTES.PRODUCTS}
-              className="text-xs font-semibold text-primary dark:text-[#d47a3e] hover:text-on-primary-fixed-variant dark:hover:text-[#f0a878] transition-colors flex items-center gap-1 group"
+              className="text-xs font-semibold text-primary dark:text-[#d97736] hover:text-on-primary-fixed-variant dark:hover:text-[#ea8a4b] transition-colors flex items-center gap-1 group"
             >
               <span>Xem Toàn Bộ Tác Phẩm</span>
               <span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">
@@ -374,37 +378,40 @@ export const HomePage = () => {
         className="w-full py-20 px-6 lg:px-12 bg-surface dark:bg-[var(--dark-bg-page)] transition-colors duration-300 ease-in-out"
       >
         <div className="max-w-7xl mx-auto w-full">
-          <div className="rounded-3xl bg-surface-container dark:bg-[var(--dark-bg-card)] p-8 lg:p-16 relative overflow-hidden shadow-xs border border-outline-variant/30 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="rounded-3xl bg-surface-container dark:bg-gradient-to-br dark:from-[#211c18] dark:to-[#1c1814] p-8 lg:p-16 relative overflow-hidden shadow-xs border border-outline-variant/30 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
+            {/* Subtle kiln ember ambient flare (dịu nhẹ) */}
+            <div className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-primary/[0.025] blur-3xl pointer-events-none" />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
               <div className="lg:col-span-6 space-y-6">
-                <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#c5a059] font-bold">
+                <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#d97736] font-bold">
                   04 • Triết Lý Lò Nung Mộc
                 </span>
-                <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-normal text-on-surface dark:text-[#f5efe6] leading-tight tracking-normal">
+                <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-normal text-on-surface dark:text-[#f6f0e8] leading-tight tracking-normal">
                   Khi Đất, Nước & Lửa<br />
-                  <span className="italic font-medium text-on-surface dark:text-[#f5efe6] tracking-wide">Giao Hòa Thành Kiệt Tác</span>
+                  <span className="italic font-medium text-on-surface dark:text-[#f6f0e8] tracking-wide">Giao Hòa Thành Kiệt Tác</span>
                 </h2>
-                <p className="text-sm sm:text-base text-on-surface-variant dark:text-[#d1c5b8] leading-relaxed font-light">
+                <p className="text-sm sm:text-base text-on-surface-variant dark:text-[#ded5c8] leading-relaxed font-light">
                   Chúng tôi không tìm kiếm sự bóng bẩy nhân tạo của các hợp chất hóa học. Tại xưởng Gốm Sứ Nghệ Thuật Hữu Nhật, cốt đất cao lanh được tuyển chọn tinh khiết và nhào luyện công phu, tạo nên độ thấu quang và phẩm cấp tuyệt mỹ.
                 </p>
-                <p className="text-sm sm:text-base text-on-surface-variant dark:text-[#d1c5b8] leading-relaxed font-light">
+                <p className="text-sm sm:text-base text-on-surface-variant dark:text-[#ded5c8] leading-relaxed font-light">
                   Ngọn lửa củi đượm từ gỗ nhãn rừng nung liên tục 72 giờ không ngắt quãng ở 1.300°C. Lớp men không phải do con người vẽ lên, mà là tàn tro tự nhiên bay phủ lên bề mặt đất đỏ, hóa thành lớp áo thủy tinh tự nhiên mang sắc thái độc nhất vô nhị.
                 </p>
 
                 <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl bg-surface/70 dark:bg-[var(--dark-bg-subbox)] border border-outline-variant/30 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
-                    <h4 className="font-headline text-base font-semibold text-on-surface dark:text-[#f5efe6]">
+                    <h4 className="font-headline text-base font-semibold text-on-surface dark:text-[#f6f0e8]">
                       Vuốt Tay 100%
                     </h4>
-                    <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
+                    <p className="text-xs text-on-surface-variant dark:text-[#ded5c8]">
                       Không dập khuôn công nghiệp, mỗi góc cạnh là dấu ấn vân tay nghệ nhân.
                     </p>
                   </div>
                   <div className="p-4 rounded-xl bg-surface/70 dark:bg-[var(--dark-bg-subbox)] border border-outline-variant/30 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
-                    <h4 className="font-headline text-base font-semibold text-on-surface dark:text-[#f5efe6]">
+                    <h4 className="font-headline text-base font-semibold text-on-surface dark:text-[#f6f0e8]">
                       Triện Son Chứng Chỉ
                     </h4>
-                    <p className="text-xs text-on-surface-variant dark:text-[#a89887]">
+                    <p className="text-xs text-on-surface-variant dark:text-[#ded5c8]">
                       Tất cả tác phẩm đều có triện khắc đáy và chứng chỉ giấy dó xuất xưởng.
                     </p>
                   </div>
@@ -413,7 +420,7 @@ export const HomePage = () => {
                 <div className="pt-2">
                   <a
                     href="#section-philosophy"
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-primary dark:text-[#d47a3e] hover:text-on-primary-fixed-variant dark:hover:text-[#f0a878] transition-colors group"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-primary dark:text-[#d97736] hover:text-on-primary-fixed-variant dark:hover:text-[#ea8a4b] transition-colors group"
                   >
                     <span>Tìm hiểu quy trình nung củi 7 ngày</span>
                     <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
@@ -435,20 +442,20 @@ export const HomePage = () => {
                 {/* Khối chỉ số tiến độ mẻ lò */}
                 <div className="absolute -bottom-6 right-6 p-5 rounded-2xl bg-surface-container-lowest dark:bg-[var(--dark-bg-card-elevated)] shadow-2xl max-w-xs hidden sm:block border border-outline-variant/30 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary dark:text-[#d47a3e]">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary dark:text-[#d97736]">
                       <span className="material-symbols-outlined text-[18px]">local_fire_department</span>
                     </div>
                     <div>
-                      <p className="font-headline text-sm font-semibold text-on-surface dark:text-[#f5efe6]">
+                      <p className="font-headline text-sm font-semibold text-on-surface dark:text-[#f6f0e8]">
                         Mẻ Lò Khai Hỏa 05
                       </p>
-                      <p className="text-[10px] text-outline dark:text-[#8a7c6f]">Thời gian nung: 72 giờ liên tục</p>
+                      <p className="text-[10px] text-outline dark:text-[#a89e92]">Thời gian nung: 72 giờ liên tục</p>
                     </div>
                   </div>
                   <div className="w-full bg-surface-container-high dark:bg-[var(--dark-bg-page)] rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-primary dark:bg-[#d47a3e] h-full w-[85%] rounded-full" />
+                    <div className="bg-primary dark:bg-[#d97736] h-full w-[85%] rounded-full" />
                   </div>
-                  <p className="text-[10px] text-on-surface-variant dark:text-[#a89887] mt-1.5 text-right font-medium">
+                  <p className="text-[10px] text-on-surface-variant dark:text-[#ded5c8] mt-1.5 text-right font-medium">
                     85% Tác phẩm đã được đặt trước
                   </p>
                 </div>
@@ -463,17 +470,17 @@ export const HomePage = () => {
       {/* ========================================================= */}
       <section
         id="section-testimonials"
-        className="w-full py-20 px-6 lg:px-12 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] transition-colors duration-300 ease-in-out"
+        className="w-full py-20 px-6 lg:px-12 bg-surface-container-low dark:bg-gradient-to-b dark:from-[#171310] dark:via-[#191512] dark:to-[#171310] transition-colors duration-300 ease-in-out"
       >
         <div className="max-w-7xl mx-auto w-full">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#c5a059] font-semibold block mb-2">
+            <span className="font-label text-xs uppercase tracking-widest text-[#8a705b] dark:text-[#d97736] font-semibold block mb-2">
               05 • Lời Bình & Chiêm Nghiệm
             </span>
-            <h2 className="font-headline text-3xl sm:text-4xl font-normal text-on-surface dark:text-[#f5efe6]">
+            <h2 className="font-headline text-3xl sm:text-4xl font-normal text-on-surface dark:text-[#f6f0e8]">
               Đồng Điệu Cùng Người Yêu Gốm
             </h2>
-            <p className="text-sm text-on-surface-variant dark:text-[#d1c5b8] mt-3 font-light">
+            <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] mt-3 font-light">
               Những chia sẻ chân thành từ các nghệ nhân trà đạo, nhà thiết kế nội thất và những tâm hồn trân quý vẻ đẹp mộc mạc.
             </p>
           </div>
