@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { orderApi, returnApi } from '../../api';
 import { formatCurrency, formatDate } from '../../utils/format';
@@ -19,6 +19,58 @@ export const ReturnRequestPage = () => {
 
   // Kết quả sau khi tạo ticket
   const [createdResult, setCreatedResult] = useState(null);
+  const [aiStatus, setAiStatus] = useState(null);
+
+  const aiOrigin = useMemo(() => {
+    if (!createdResult?.captureUrl) return null;
+    try {
+      return new URL(createdResult.captureUrl).origin;
+    } catch {
+      return null;
+    }
+  }, [createdResult?.captureUrl]);
+
+  useEffect(() => {
+    const sessionId = createdResult?.captureSessionId;
+    if (!sessionId || !aiOrigin) return;
+
+    let isMounted = true;
+    let timer = null;
+
+    const pollSessionStatus = async () => {
+      try {
+        const res = await fetch(`${aiOrigin}/api/session/${sessionId}/status`);
+        if (!isMounted) return;
+
+        if (res.status === 404) {
+          setAiStatus(null);
+          return;
+        }
+        if (!res.ok) return;
+
+        const data = await res.json();
+        if (!isMounted) return;
+        setAiStatus(data);
+
+        if (data?.pipeline_status === 'done' || data?.pipeline_status === 'error') {
+          if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+        }
+      } catch {
+        // Bỏ qua lỗi mạng tạm thời khi polling
+      }
+    };
+
+    pollSessionStatus();
+    timer = setInterval(pollSessionStatus, 2500);
+
+    return () => {
+      isMounted = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [createdResult?.captureSessionId, aiOrigin]);
 
   useEffect(() => {
     if (!orderId) {
@@ -200,6 +252,110 @@ export const ReturnRequestPage = () => {
                   <span className="material-symbols-outlined text-[14px]">north_east</span>
                 </a>
               )}
+            </div>
+
+            {/* Trạng thái & 4 góc ảnh realtime từ AI Server */}
+            <div className="space-y-4 pt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-surface-container/60 dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)]">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                      aiStatus?.pipeline_status === 'done'
+                        ? 'bg-emerald-500'
+                        : aiStatus?.pipeline_status === 'error'
+                        ? 'bg-rose-500'
+                        : 'bg-amber-500 animate-pulse'
+                    }`}
+                  />
+                  <div className="text-xs">
+                    <div className="font-semibold text-on-surface dark:text-[#FAF3EA]">
+                      {!aiStatus
+                        ? 'Đang chờ điện thoại quét mã QR...'
+                        : aiStatus.pipeline_status === 'done'
+                        ? 'Đã phân tích AI hoàn tất!'
+                        : aiStatus.pipeline_status === 'error'
+                        ? 'Có lỗi trong quá trình phân tích AI'
+                        : aiStatus.pipeline_step || 'Đang nhận ảnh 4 góc từ điện thoại...'}
+                    </div>
+                    {aiStatus && aiStatus.pipeline_status !== 'done' && aiStatus.pipeline_status !== 'error' && aiStatus.pipeline_step && (
+                      <div className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 mt-0.5">
+                        Trạng thái: {aiStatus.status} {aiStatus.queue_size > 0 ? `• Hàng chờ: ${aiStatus.queue_size}` : ''}
+                      </div>
+                    )}
+                    {aiStatus?.pipeline_status === 'done' && (
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                        Kết quả sơ bộ: {aiStatus.is_damaged ? `Phát hiện hư hại (${aiStatus.severity})` : `Nguyên vẹn (${aiStatus.severity || 'INTACT'})`}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {aiStatus?.pipeline_status === 'done' && aiOrigin && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={`${aiOrigin}/result/${createdResult.captureSessionId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+                    >
+                      <span>Xem kết quả AI</span>
+                      <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigate(ROUTES.MY_ORDERS)}
+                      className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Xem đơn hàng
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { key: 'front', label: 'Trước' },
+                  { key: 'back', label: 'Sau' },
+                  { key: 'left', label: 'Trái' },
+                  { key: 'right', label: 'Phải' },
+                ].map((slot) => {
+                  const view = aiStatus?.views?.[slot.key];
+                  const isUploaded = view?.status === 'uploaded' && Boolean(view?.url);
+                  return (
+                    <div
+                      key={slot.key}
+                      className="rounded-xl border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container/30 dark:bg-[var(--dark-bg-page)] overflow-hidden flex flex-col"
+                    >
+                      <div className="aspect-square w-full relative flex items-center justify-center bg-[#f3ece2] dark:bg-[#1a1613]">
+                        {isUploaded && aiOrigin ? (
+                          <img
+                            src={`${aiOrigin}${view.url}`}
+                            alt={`Góc ${slot.label}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-1 text-on-surface-variant/60 dark:text-[#FAF3EA]/50 p-3 text-center">
+                            <span className="material-symbols-outlined text-2xl">photo_camera</span>
+                            <span className="text-[11px]">Chờ chụp</span>
+                          </div>
+                        )}
+                        <span
+                          className={`absolute top-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            isUploaded
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-black/50 text-white'
+                          }`}
+                        >
+                          {isUploaded ? 'Đã tải' : 'Chờ'}
+                        </span>
+                      </div>
+                      <div className="px-2.5 py-1.5 text-center text-xs font-semibold text-on-surface dark:text-[#FAF3EA] border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
+                        {slot.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Quy trình các bước */}

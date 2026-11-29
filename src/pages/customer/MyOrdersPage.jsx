@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useCart, useToast } from '../../context';
 import { ROUTES } from '../../constants';
-import { orderApi, reviewApi } from '../../api';
+import { orderApi, reviewApi, returnApi } from '../../api';
 import { formatCurrency, formatDate } from '../../utils/format';
 
 
@@ -22,6 +22,7 @@ export const MyOrdersPage = () => {
 
   const [cancelModalOrder, setCancelModalOrder] = useState(null); // { code, id }
   const [cancelReason, setCancelReason] = useState('Tôi muốn thay đổi mẫu sản phẩm khác');
+  const [returnDetailModalData, setReturnDetailModalData] = useState(null);
 
   const { addToCart } = useCart();
   const toast = useToast();
@@ -32,7 +33,21 @@ export const MyOrdersPage = () => {
     if (!isAuthenticated) return;
     setIsLoading(true);
     try {
-      const res = await orderApi.getMyOrders();
+      const [res, returnsRes] = await Promise.all([
+        orderApi.getMyOrders(),
+        returnApi.getMyReturns().catch(() => null),
+      ]);
+      const returnsList = returnsRes?.data || [];
+      const returnsByOrderId = {};
+      if (Array.isArray(returnsList)) {
+        returnsList.forEach((ret) => {
+          if (ret.status === 'CANCELLED_BY_CUSTOMER') return;
+          if (!returnsByOrderId[ret.orderId]) {
+            returnsByOrderId[ret.orderId] = ret;
+          }
+        });
+      }
+
       if (res?.data?.orders && Array.isArray(res.data.orders) && res.data.orders.length > 0) {
         const statusMap = {
           PENDING: { label: 'Chờ xác nhận', color: 'bg-amber-50 text-amber-800', icon: 'hourglass_empty' },
@@ -49,6 +64,7 @@ export const MyOrdersPage = () => {
           return {
             id: o.id,
             code: o.orderCode,
+            returnRequest: returnsByOrderId[o.id] || null,
             date: new Date(o.createdAt).toLocaleDateString('vi-VN'),
             time: formatDate(o.createdAt, true) || new Date(o.createdAt).toLocaleString('vi-VN'),
             status: o.orderStatus,
@@ -644,16 +660,48 @@ export const MyOrdersPage = () => {
                       >
                         Mua lại tác phẩm
                       </button>
-                      {order.hasReturnableItems && (
+                      {order.returnRequest ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setReturnDetailModalData({ order, ret: order.returnRequest })}
+                            className={`px-3.5 py-2 border text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                              order.returnRequest.status === 'APPROVED'
+                                ? 'border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                                : order.returnRequest.status === 'REJECTED'
+                                ? 'border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50'
+                                : order.returnRequest.status === 'TICKET_SUBMITTED'
+                                ? 'border-blue-300 dark:border-blue-700/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50'
+                                : 'border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                            }`}
+                          >
+                            {order.returnRequest.status === 'APPROVED'
+                              ? 'Đã duyệt hoàn tiền'
+                              : order.returnRequest.status === 'REJECTED'
+                              ? 'Từ chối trả hàng'
+                              : order.returnRequest.status === 'TICKET_SUBMITTED'
+                              ? 'Đã gửi AI • Chờ duyệt'
+                              : 'Đang quét QR AI'}
+                          </button>
+                          {order.returnRequest.status === 'REJECTED' && order.hasReturnableItems && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/return-request/${order.id}`)}
+                              className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                            >
+                              Giám định lại
+                            </button>
+                          )}
+                        </>
+                      ) : order.hasReturnableItems ? (
                         <button
                           type="button"
                           onClick={() => navigate(`/return-request/${order.id}`)}
-                          className="px-3.5 py-2 border border-amber-300 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                          className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[15px] text-amber-700">assignment_return</span>
-                          <span>Yêu cầu trả hàng</span>
+                          Yêu cầu trả hàng
                         </button>
-                      )}
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => {
@@ -951,6 +999,160 @@ export const MyOrdersPage = () => {
                 className="px-4 py-2 bg-error text-on-error text-xs font-semibold rounded-lg shadow-sm hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Xác nhận Hủy Đơn
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Xem Kết Quả Đổi Trả & Giám Định AI */}
+      {returnDetailModalData && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn"
+          onClick={() => setReturnDetailModalData(null)}
+        >
+          <div
+            className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] w-full max-w-2xl rounded-xl shadow-2xl border border-outline-variant/40 dark:border-[var(--dark-border)] overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-surface-container dark:bg-[var(--dark-bg-section-alt)] border-b border-outline-variant/30 dark:border-[var(--dark-border)] flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-mono font-semibold text-primary uppercase tracking-wider">
+                  Phiếu trả hàng #{returnDetailModalData.ret.returnCode}
+                </span>
+                <h3 className="font-headline text-lg font-bold text-on-surface dark:text-[#FAF3EA] mt-0.5">
+                  Kết Quả Giám Định &amp; Xử Lý Đổi Trả
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReturnDetailModalData(null)}
+                className="w-8 h-8 rounded-md hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface-variant dark:text-[#FAF3EA] flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5 overflow-y-auto flex-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-lg bg-surface-container-low dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)]">
+                <div>
+                  <span className="text-on-surface-variant dark:text-[#FAF3EA]/70">Trạng thái phiếu: </span>
+                  <strong className="text-on-surface dark:text-[#FAF3EA]">
+                    {returnDetailModalData.ret.status === 'APPROVED'
+                      ? 'Đã duyệt hoàn tiền'
+                      : returnDetailModalData.ret.status === 'REJECTED'
+                      ? 'Từ chối hoàn tiền'
+                      : returnDetailModalData.ret.status === 'TICKET_SUBMITTED'
+                      ? 'Đã gửi kết quả AI • Chờ xưởng duyệt'
+                      : 'Đang chờ quét ảnh QR AI'}
+                  </strong>
+                </div>
+                <span className="font-mono text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70">
+                  {formatDate(returnDetailModalData.ret.createdAt, true)}
+                </span>
+              </div>
+
+              {returnDetailModalData.ret.adminNote && (
+                <div className="p-3.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 space-y-1">
+                  <div className="font-semibold text-amber-900 dark:text-amber-300">Phản hồi từ Xưởng Hữu Nhật:</div>
+                  <p className="text-amber-800 dark:text-[#FAF3EA] leading-relaxed">{returnDetailModalData.ret.adminNote}</p>
+                </div>
+              )}
+
+              {returnDetailModalData.ret.aiInspection ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-lg bg-surface-container-low dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)] grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">Kết luận AI</span>
+                      <strong className={returnDetailModalData.ret.aiInspection.aiDetectedDamage ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                        {returnDetailModalData.ret.aiInspection.aiDetectedDamage ? 'Phát hiện hư hại' : 'Nguyên vẹn'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">Mức hư hại</span>
+                      <strong className="font-mono text-on-surface dark:text-[#FAF3EA]">
+                        {Math.round((returnDetailModalData.ret.aiInspection.aiDamageScore || 0) * 100)}%
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">Loại khuyết tật</span>
+                      <strong className="text-on-surface dark:text-[#FAF3EA]">
+                        {returnDetailModalData.ret.aiInspection.aiDefectType || 'Không có'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">AI đề xuất hoàn</span>
+                      <strong className="font-mono text-primary">
+                        {formatCurrency(returnDetailModalData.ret.aiInspection.estimatedRefundAmount || 0)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const captured = returnDetailModalData.ret.aiInspection.capturedImages || {};
+                    const result = returnDetailModalData.ret.aiInspection.resultImages || {};
+                    const slots = [
+                      { key: 'truoc', altKey: 'front', label: 'Trước' },
+                      { key: 'sau', altKey: 'back', label: 'Sau' },
+                      { key: 'trai', altKey: 'left', label: 'Trái' },
+                      { key: 'phai', altKey: 'right', label: 'Phải' },
+                    ]
+                      .map((s) => {
+                        const resUrl = result[s.altKey];
+                        const capUrl = captured[s.key] || captured[s.altKey];
+                        const url =
+                          typeof resUrl === 'string' && resUrl.startsWith('http')
+                            ? resUrl
+                            : typeof capUrl === 'string' && capUrl.startsWith('http')
+                            ? capUrl
+                            : null;
+                        return { ...s, url };
+                      })
+                      .filter((s) => Boolean(s.url));
+                    if (slots.length === 0) return null;
+                    return (
+                      <div>
+                        <div className="font-semibold text-on-surface dark:text-[#FAF3EA] mb-2">Ảnh giám định AI 4 góc:</div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          {slots.map((s) => (
+                            <div key={s.key} className="rounded-lg overflow-hidden border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-page)]">
+                              <img src={s.url} alt={s.label} className="w-full aspect-square object-cover" />
+                              <div className="px-2 py-1 text-center text-[11px] font-medium text-on-surface-variant dark:text-[#FAF3EA]">
+                                {s.label}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : (
+                <div className="p-6 text-center rounded-lg bg-surface-container-low dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)] text-on-surface-variant dark:text-[#FAF3EA]/80">
+                  Phiếu đổi trả chưa có kết quả quét AI. Vui lòng hoàn tất chụp ảnh 4 góc qua mã QR để hệ thống phân tích.
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-surface-container dark:bg-[var(--dark-bg-section-alt)] border-t border-outline-variant/30 dark:border-[var(--dark-border)] flex justify-end gap-2">
+              {returnDetailModalData.ret.status === 'REJECTED' && returnDetailModalData.order.hasReturnableItems && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ordId = returnDetailModalData.order.id;
+                    setReturnDetailModalData(null);
+                    navigate(`/return-request/${ordId}`);
+                  }}
+                  className="px-4 py-2 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold cursor-pointer"
+                >
+                  Giám định lại
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setReturnDetailModalData(null)}
+                className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
+              >
+                Đóng
               </button>
             </div>
           </div>
