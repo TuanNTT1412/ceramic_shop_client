@@ -30,22 +30,22 @@ export const Badge = ({
   // Bảng màu Pastel nhạt & Viền mảnh chuẩn sa thạch Sahara
   const variantStyles = {
     // Cam đất nung nhạt (Độc bản, nổi bật)
-    primary: 'bg-sahara-primary-light text-sahara-primary border border-sahara-primary/20',
+    primary: 'bg-sahara-primary-light dark:bg-[#342218] text-sahara-primary dark:text-[#E9AD75] border border-sahara-primary/20 dark:border-[var(--dark-border)]',
 
     // Cát ấm pastel (Men tro, gốm thô, metadata)
-    sand: 'bg-[#f4eee7] text-text-body border border-[#e8ded2]',
+    sand: 'bg-[#f4eee7] dark:bg-[var(--dark-bg-card-elevated)] text-text-body dark:text-[#FAF3EA] border border-[#e8ded2] dark:border-[var(--dark-border)]',
 
     // Xanh men ngọc (Đã thanh toán, hoàn tất đơn)
-    success: 'bg-[#edf7f0] text-[#3f784c] border border-[#d2edd7]',
+    success: 'bg-[#edf7f0] dark:bg-[#1a2e22] text-[#3f784c] dark:text-[#86C6A0] border border-[#d2edd7] dark:border-[#2a4d38]',
 
     // Vàng hoàng thổ (Chờ xử lý, mẻ lò đang nung)
-    warning: 'bg-[#fff8eb] text-[#c27d14] border border-[#fde8c2]',
+    warning: 'bg-[#fff8eb] dark:bg-[#2e2416] text-[#c27d14] dark:text-[#F1C27D] border border-[#fde8c2] dark:border-[#4d3c22]',
 
     // Đỏ gạch nhạt (Hết hàng, hủy đơn)
-    danger: 'bg-[#fdf2f2] text-[#b33939] border border-[#fadad9]',
+    danger: 'bg-[#fdf2f2] dark:bg-[#2e1816] text-[#b33939] dark:text-[#F0958C] border border-[#fadad9] dark:border-[#4d2622]',
 
     // Nền trắng viền mảnh tối giản
-    outline: 'bg-white/90 text-text-muted border border-sahara-border backdrop-blur-xs',
+    outline: 'bg-white/90 dark:bg-[var(--dark-bg-banner)]/90 text-text-muted dark:text-[#C6B5A7] border border-sahara-border dark:border-[var(--dark-border)] backdrop-blur-xs',
   };
 
   // Màu chấm tròn báo trạng thái (status dot)

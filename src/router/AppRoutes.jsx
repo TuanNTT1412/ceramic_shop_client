@@ -4,19 +4,51 @@ import { CustomerLayout, AdminLayout } from '../components/layout';
 import { HomePage } from '../pages/customer/HomePage';
 import { CollectionPage } from '../pages/customer/CollectionPage';
 import { CartPage } from '../pages/customer/CartPage';
-import { CheckoutPage } from '../pages/customer/CheckoutPage';
-import { ProductDetailPage } from '../pages/customer/ProductDetailPage';
-import { MyOrdersPage } from '../pages/customer/MyOrdersPage';
-import { ProfilePage } from '../pages/customer/ProfilePage';
-import { AuthPage } from '../pages/auth/AuthPage';
-import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
-import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage';
-import { AdminProductsPage } from '../pages/admin/AdminProductsPage';
-import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
-import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
-import { AdminReviewsPage } from '../pages/admin/AdminReviewsPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTES } from '../constants';
+
+// Code-splitting tối ưu hiệu năng: Tải lười (Lazy load)
+const ProductDetailPage = React.lazy(() =>
+  import('../pages/customer/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const CheckoutPage = React.lazy(() =>
+  import('../pages/customer/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const MyOrdersPage = React.lazy(() =>
+  import('../pages/customer/MyOrdersPage').then((m) => ({ default: m.MyOrdersPage }))
+);
+const ProfilePage = React.lazy(() =>
+  import('../pages/customer/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const AuthPage = React.lazy(() =>
+  import('../pages/auth/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const ReturnRequestPage = React.lazy(() =>
+  import('../pages/customer/ReturnRequestPage').then((m) => ({ default: m.ReturnRequestPage }))
+);
+
+// Code-splitting tối ưu Bundle size: Tải lười (Lazy load) các trang Quản trị Admin
+const AdminDashboardPage = React.lazy(() =>
+  import('../pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminCategoriesPage = React.lazy(() =>
+  import('../pages/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage }))
+);
+const AdminProductsPage = React.lazy(() =>
+  import('../pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage }))
+);
+const AdminOrdersPage = React.lazy(() =>
+  import('../pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage }))
+);
+const AdminReturnsPage = React.lazy(() =>
+  import('../pages/admin/AdminReturnsPage').then((m) => ({ default: m.AdminReturnsPage }))
+);
+const AdminUsersPage = React.lazy(() =>
+  import('../pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminReviewsPage = React.lazy(() =>
+  import('../pages/admin/AdminReviewsPage').then((m) => ({ default: m.AdminReviewsPage }))
+);
 
 /**
  * Quản lý tập trung toàn bộ hệ thống định tuyến (Routing) của ứng dụng
@@ -37,7 +69,7 @@ export const AppRoutes = () => {
         }
       />
 
-      {/* Bộ sưu tập tác phẩm gốm mộc */}
+      {/* Bộ sưu tập tác phẩm gốm sứ nghệ thuật */}
       <Route
         path={ROUTES.PRODUCTS}
         element={
@@ -133,15 +165,16 @@ export const AppRoutes = () => {
         }
       />
       <Route
-        path="/story"
+        path={ROUTES.RETURN_REQUEST}
         element={
           <ProtectedRoute>
             <CustomerLayout>
-              <MyOrdersPage />
+              <ReturnRequestPage />
             </CustomerLayout>
           </ProtectedRoute>
         }
       />
+
 
       {/* Hồ sơ cá nhân & Sổ địa chỉ giao nhận */}
       <Route
@@ -214,6 +247,16 @@ export const AppRoutes = () => {
           <ProtectedRoute requireAdmin>
             <AdminLayout>
               <AdminOrdersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.ADMIN.RETURNS}
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout>
+              <AdminReturnsPage />
             </AdminLayout>
           </ProtectedRoute>
         }

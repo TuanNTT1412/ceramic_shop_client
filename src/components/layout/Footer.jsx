@@ -1,184 +1,193 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useToast } from '../../context';
+import { useToast, useTheme } from '../../context';
 import { ROUTES } from '../../constants';
 
 export const Footer = () => {
   const [email, setEmail] = useState('');
   const toast = useToast();
+  const { isDark } = useTheme();
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (email.trim()) {
-      toast.success(`Đã đăng ký nhận thông báo mẻ lò mới cho email: ${email}`);
+      toast.success(`Đã lưu email "${email}" vào sổ thông báo mẻ lò mới.`);
       setEmail('');
     }
   };
 
   return (
-    <footer className="w-full bg-[#f6efe7] border-t border-[#e8ded2] text-[#6b584a] font-sans pt-14 pb-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        {/* Lưới 4 cột nội dung chính */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[#e5d6c8]">
-          {/* Cột 1: Tuyên ngôn thương hiệu */}
+    <footer id="footer" className="w-full bg-[#f5eee6] dark:bg-[var(--dark-bg-card)] border-t border-[#e5d8cb] dark:border-[var(--dark-border)] text-[#6b584a] dark:text-[#FAF3EA] font-sans transition-colors duration-300 ease-in-out">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-12 pb-8">
+        {/* 2. Lưới 4 cột nội dung chính */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[#e5d8cb] dark:border-[var(--dark-border)]">
+          
+          {/* Cột 1: Dấu ấn thương hiệu & Xưởng chế tác */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#c2652a] text-white flex items-center justify-center font-serif font-bold text-sm shadow-sm">
-                M
+            <div className="flex items-center gap-3">
+              <div className="relative h-11 w-11 shrink-0">
+                <img
+                  src="/images/logo_v1.png"
+                  alt="Hữu Nhật Logo"
+                  className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${
+                    isDark ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                  }`}
+                />
+                <img
+                  src="/images/logo_dark.png"
+                  alt="Hữu Nhật Logo"
+                  className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${
+                    isDark ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                />
               </div>
-              <span className="font-serif text-lg font-bold tracking-wider text-[#2b241e] uppercase">
-                Gốm Mộc
-              </span>
+              <div>
+                <span className="font-serif text-lg font-bold tracking-wider text-[#2b221b] dark:text-[#FAF3EA] uppercase block">
+                  Hữu Nhật
+                </span>
+                <span className="text-[10px] tracking-widest text-[#9c8270] dark:text-[#C6B5A7] uppercase">
+                  Ceramic Atelier
+                </span>
+              </div>
             </div>
 
-            <p className="font-serif italic text-xs leading-relaxed text-[#4a3f35]">
-              “Hồn cốt của đất sa thạch nung qua lửa mộc, nơi sự không hoàn hảo tạo nên kiệt tác vĩnh cửu.”
+            <p className="text-xs leading-relaxed text-[#5e4f43] dark:text-[#C6B5A7]">
+              Mỗi sản phẩm gốm là sự phối ngẫu giữa cốt men phù sa tự nhiên và nghệ thuật hỏa biến lò củi. Không bao giờ có hai tác phẩm trùng lặp trên thế gian.
             </p>
 
-            <p className="text-xs leading-relaxed text-[#756253]">
-              Mỗi tác phẩm tại Gốm Mộc là sự thăng hoa giữa đất sét thô vùng duyên hải, men tro nung củi truyền thống và đôi bàn tay nhẫn nại của những nghệ nhân gìn giữ di sản nung mộc Việt Nam.
-            </p>
-
-            <div className="flex items-start gap-2 text-xs text-[#524337] pt-2">
-              <svg
-                className="w-4 h-4 text-[#c2652a] shrink-0 mt-0.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
-              <span>
-                Xưởng chế tác: Làng lò nung Sa Thạch, Quảng Nam & Làng gốm Bát Tràng, Gia Lâm, Hà Nội
-              </span>
+            <div className="pt-2 space-y-1.5 text-xs text-[#524337] dark:text-[#C6B5A7]">
+              <div className="flex items-start gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] font-serif text-sm">📍</span>
+                <span>Làng lò Sa Thạch, Quảng Nam & Làng cổ Bát Tràng, Hà Nội</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] font-serif text-sm">🕰️</span>
+                <span>Mở cửa thưởng lãm: 08:30 – 18:00 (Hàng ngày)</span>
+              </div>
             </div>
           </div>
 
-          {/* Cột 2: Tác phẩm tuyển chọn */}
+          {/* Cột 2: Danh mục tác phẩm tuyển chọn */}
           <div className="space-y-3.5">
-            <h4 className="font-serif font-bold text-sm text-[#2b241e] tracking-wide uppercase border-l-2 border-[#c2652a] pl-2.5">
-              Tác Phẩm Gốm
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-[#2b221b] dark:text-[#FAF3EA] uppercase border-b border-[#dac8b8] dark:border-[var(--dark-border)] pb-2">
+              Bộ Sưu Tập Gốm
             </h4>
-            <ul className="space-y-2.5 text-xs text-[#756253]">
+            <ul className="space-y-2.5 text-xs text-[#6e5d50] dark:text-[#C6B5A7]">
               <li>
-                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] transition-colors">
-                  Bình Hoa Men Tro Nham Thạch
+                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors flex items-center justify-between group">
+                  <span>Bình Hoa Men Tro Nham Thạch</span>
+                  <span className="text-[10px] text-[#b09d8d] dark:text-[#A99586] group-hover:text-[#c2652a] dark:group-hover:text-[#E9AD75] transition-colors">↗</span>
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] transition-colors">
-                  Bộ Trà Đạo Sa Thạch Nung Củi 1.300°C
+                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors flex items-center justify-between group">
+                  <span>Bộ Trà Đạo Nung Củi 1.300°C</span>
+                  <span className="text-[10px] text-[#b09d8d] dark:text-[#A99586] group-hover:text-[#c2652a] dark:group-hover:text-[#E9AD75] transition-colors">↗</span>
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] transition-colors">
-                  Đĩa Mộc Bàn Ăn Khắc Chỉ Thủ Công
+                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors flex items-center justify-between group">
+                  <span>Đĩa Mộc Khắc Chỉ Bát Tràng</span>
+                  <span className="text-[10px] text-[#b09d8d] dark:text-[#A99586] group-hover:text-[#c2652a] dark:group-hover:text-[#E9AD75] transition-colors">↗</span>
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] transition-colors">
-                  Điêu Khắc Gốm Tĩnh Lặng Thiền Định
+                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors flex items-center justify-between group">
+                  <span>Điêu Khắc Gốm Tĩnh Lặng</span>
+                  <span className="text-[10px] text-[#b09d8d] dark:text-[#A99586] group-hover:text-[#c2652a] dark:group-hover:text-[#E9AD75] transition-colors">↗</span>
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] transition-colors">
-                  Phiên Bản Giới Hạn Mẻ Lò 04
+                <Link to={ROUTES.PRODUCTS} className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors flex items-center justify-between group">
+                  <span>Tác Phẩm Độc Bản Mẻ Lò 04</span>
+                  <span className="text-[10px] text-[#b09d8d] dark:text-[#A99586] group-hover:text-[#c2652a] dark:group-hover:text-[#E9AD75] transition-colors">↗</span>
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Cột 3: Bảo hiểm & Cam kết */}
+          {/* Cột 3: Cam kết xưởng & Bảo lưu tác phẩm */}
           <div className="space-y-3.5">
-            <h4 className="font-serif font-bold text-sm text-[#2b241e] tracking-wide uppercase border-l-2 border-[#c2652a] pl-2.5">
-              Bảo Hiểm & Dịch Vụ
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-[#2b221b] dark:text-[#FAF3EA] uppercase border-b border-[#dac8b8] dark:border-[var(--dark-border)] pb-2">
+              Cam Kết Nghệ Thuật
             </h4>
-            <ul className="space-y-2.5 text-xs text-[#756253]">
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[#c2652a]" />
-                Đóng gói an toàn 5 lớp đệm rơm khử ẩm
+            <ul className="space-y-2.5 text-xs text-[#6e5d50] dark:text-[#C6B5A7]">
+              <li className="flex items-start gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">•</span>
+                <span>Đóng gói 5 lớp đệm rơm khử ẩm & thùng gỗ cố định</span>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[#c2652a]" />
-                Bảo hiểm bể vỡ hoàn tiền 100% khi nhận
+              <li className="flex items-start gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">•</span>
+                <span>Bảo hiểm rủi ro bể vỡ hoàn tiền 100% khi nhận hàng</span>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[#c2652a]" />
-                Chứng nhận nghệ nhân chế tác & mã lưu ký
+              <li className="flex items-start gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">•</span>
+                <span>Thẻ lưu ký tác phẩm kèm chữ ký nghệ nhân thực hiện</span>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[#c2652a]" />
-                Hướng dẫn dưỡng men & lau chùi gốm mộc
+              <li className="flex items-start gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">•</span>
+                <span>Hướng dẫn dưỡng gốm & lau men tro tự nhiên</span>
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[#c2652a]" />
-                Đặt tác phẩm theo đơn riêng (Bespoke)
+              <li className="flex items-start gap-2">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">•</span>
+                <span>Nhận đặt tác phẩm theo yêu cầu riêng (Bespoke)</span>
               </li>
             </ul>
           </div>
 
-          {/* Cột 4: Form nhận tin mẻ lò mới */}
+          {/* Cột 4: Form sổ tay mở mẻ lò mới (Minimal Line Form) */}
           <div className="space-y-3.5">
-            <h4 className="font-serif font-bold text-sm text-[#2b241e] tracking-wide uppercase border-l-2 border-[#c2652a] pl-2.5">
-              Mẻ Lò Sắp Tới
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-[#2b221b] dark:text-[#FAF3EA] uppercase border-b border-[#dac8b8] dark:border-[var(--dark-border)] pb-2">
+              Sổ Mở Mẻ Lò
             </h4>
-            <p className="text-xs leading-relaxed text-[#756253]">
-              Đăng ký để nhận thông báo sớm nhất khi mỗi mẻ lò mới khai hỏa và mở bán các tác phẩm độc bản số lượng giới hạn.
+            <p className="text-xs leading-relaxed text-[#5e4f43] dark:text-[#C6B5A7]">
+              Ghi danh để nhận thông báo vào thời khắc mở cửa lò và ưu tiên chiêm ngưỡng các tác phẩm độc bản.
             </p>
-            <form onSubmit={handleSubmit} className="space-y-2 pt-1">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Nhập email của bạn..."
-                className="w-full bg-white text-xs text-[#2b241e] placeholder-[#a5836a] px-3.5 py-2.5 rounded-sm border border-[#d8c7b8] focus:border-[#c2652a] focus:ring-2 focus:ring-[#c2652a]/20 outline-none transition-all"
-              />
+            <form onSubmit={handleSubmit} className="pt-2 space-y-3">
+              <div className="relative">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Địa chỉ thư điện tử của bạn..."
+                  className="w-full bg-transparent text-xs text-[#2b221b] dark:text-[#FAF3EA] placeholder-[#9c8270] dark:placeholder-[#A99586] pb-2 border-b border-[#c2652a]/60 dark:border-[var(--dark-border)] focus:border-[#c2652a] dark:focus:border-[#E9AD75] outline-none transition-colors"
+                />
+              </div>
               <button
                 type="submit"
-                className="w-full bg-[#c2652a] hover:bg-[#a8521d] text-white text-xs font-semibold py-2.5 px-4 rounded-sm transition-all duration-200 shadow-sm flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-4 rounded-lg bg-[#c2652a] hover:bg-[#a85420] text-white dark:bg-[var(--dark-primary)] dark:text-[var(--dark-on-primary)] dark:hover:bg-[var(--dark-primary-hover)] text-xs font-semibold tracking-wide flex items-center justify-center gap-2 transition-all shadow-sm hover:translate-y-[-1px] cursor-pointer"
               >
-                <span>Đăng Ký Nhận Tin</span>
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
+                <span>Nhận Thiệp Mở Lò</span>
+                <span className="font-serif">→</span>
               </button>
             </form>
-            <span className="block text-[10px] text-[#9c8574]">
-              Không gửi spam. Tối đa 2 thư/tháng khi mở lò.
+            <span className="block text-[10px] text-[#8f7969] dark:text-[#A99586] italic font-serif">
+              * Tối đa 1–2 thông báo mỗi tháng, tôn trọng sự yên tĩnh của bạn.
+            </span>
+          </div>
+
+        </div>
+
+        {/* 3. Dải thông tin bản quyền & Huy hiệu chân trang */}
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#7e6c5e] dark:text-[#A99586]">
+          <p>© 2024–2026 Gốm Sứ Nghệ Thuật Hữu Nhật. Di sản thủ công Bát Tràng.</p>
+          <div className="flex items-center gap-5 flex-wrap justify-center">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3f784c] dark:bg-[var(--dark-success)]"></span>
+              Đóng gói gỗ an toàn
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#c2652a] dark:bg-[var(--dark-primary)]"></span>
+              Bảo hiểm bể vỡ 100%
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#b87333] dark:bg-[var(--dark-warning)]"></span>
+              Men tro nung củi 1.300°C
             </span>
           </div>
         </div>
 
-        {/* Thanh bản quyền & chứng chỉ đáy trang */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8c7462]">
-          <p>© 2024–2026 Gốm Mộc Atelier. Bản quyền thuộc về nghệ thuật gốm thủ công tự nhiên.</p>
-          <div className="flex items-center gap-6 text-xs flex-wrap">
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#3f784c]"></span>
-              Bảo hiểm vận chuyển 5 lớp
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#c2652a]"></span>
-              Giao hàng bọc gỗ chuyên dụng
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#c27d14]"></span>
-              Thanh toán bảo mật SSL
-            </span>
-          </div>
-        </div>
       </div>
     </footer>
   );

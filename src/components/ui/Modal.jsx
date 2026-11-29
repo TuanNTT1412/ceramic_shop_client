@@ -48,25 +48,25 @@ export const Modal = ({
 
       {/* 2. Khung Dialog màu trắng ấm bo góc rounded-xl, đổ bóng ấm sa thạch */}
       <div
-        className={`relative w-full ${maxWidthStyles[maxWidth]} bg-white rounded-xl border border-sahara-border shadow-[0_20px_60px_-15px_rgba(90,60,40,0.22)] overflow-hidden z-10 transition-all transform animate-scaleUp font-sans ${className}`}
+        className={`relative w-full ${maxWidthStyles[maxWidth]} bg-white dark:bg-[var(--dark-bg-card)] rounded-xl border border-sahara-border dark:border-[var(--dark-border)] shadow-[0_20px_60px_-15px_rgba(90,60,40,0.22)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.65)] overflow-hidden z-10 transition-all transform animate-scaleUp font-sans text-text-body dark:text-[#FAF3EA] ${className}`}
       >
         {/* Header với tiêu đề serif & nút X */}
-        <div className="px-6 py-5 border-b border-sahara-border/60 flex items-start justify-between bg-sahara-surface-warm/40">
+        <div className="px-6 py-5 border-b border-sahara-border/60 dark:border-[var(--dark-border)] flex items-start justify-between bg-sahara-surface-warm/40 dark:bg-[var(--dark-bg-section-alt)]">
           <div>
             {title && (
-              <h3 className="font-serif text-xl font-bold text-text-main">
+              <h3 className="font-serif text-xl font-bold text-text-main dark:text-[#FAF3EA]">
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-xs text-text-muted mt-1">{subtitle}</p>
+              <p className="text-xs text-text-muted dark:text-[#C6B5A7] mt-1">{subtitle}</p>
             )}
           </div>
 
           {/* Nút đóng (Icon X) */}
           <button
             onClick={onClose}
-            className="group p-2 -mr-2 -mt-2 rounded-full text-text-muted hover:text-sahara-primary hover:bg-sahara-primary-light transition-all duration-200 focus:outline-none"
+            className="group p-2 -mr-2 -mt-2 rounded-full text-text-muted dark:text-[#C6B5A7] hover:text-sahara-primary dark:hover:text-[#E9AD75] hover:bg-sahara-primary-light dark:hover:bg-[var(--dark-bg-card-hover)] transition-all duration-200 focus:outline-none cursor-pointer"
             aria-label="Đóng"
           >
             <svg

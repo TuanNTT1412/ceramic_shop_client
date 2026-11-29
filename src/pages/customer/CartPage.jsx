@@ -36,7 +36,7 @@ export const CartPage = () => {
     }
   }, [items]);
 
-  // Nhóm 1: Sản phẩm sẵn sàng xuất xưởng (Khả dụng)
+  // Nhóm 1: Sản phẩm có sẵn (Khả dụng)
   const availableItems = useMemo(() => {
     return (items || [])
       .filter((item) => item.isAvailable)
@@ -44,9 +44,9 @@ export const CartPage = () => {
         id: item.id,
         variantId: item.variantId,
         productId: item.productId,
-        name: item.productName || 'Tác phẩm Gốm Mộc',
-        badge: 'Gốm Nung Củi',
-        spec: item.variantName || 'Quy cách chuẩn nghệ nhân',
+        name: item.productName || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
+        badge: 'Sứ Thấu Quang',
+        spec: item.variantName || 'Quy cách chuẩn Hữu Nhật',
         price: item.price || 0,
         quantity: item.quantity,
         stockQuantity: item.stockQuantity,
@@ -55,40 +55,38 @@ export const CartPage = () => {
       }));
   }, [items, selectedIds]);
 
-  // Nhóm 2: Sản phẩm tạm thời không khả dụng (tồn kho / mẻ lò)
+  // Nhóm 2: Sản phẩm tạm thời không khả dụng (hết hàng / vượt tồn kho)
   const unavailableItems = useMemo(() => {
     return (items || [])
       .filter((item) => !item.isAvailable)
       .map((item) => {
         let typeBadge = 'Không khả dụng';
-        let desc = 'Sản phẩm tạm thời không thể xuất xưởng';
+        let desc = 'Sản phẩm tạm thời không thể đặt hàng';
         if (item.unavailableReason === 'OUT_OF_STOCK') {
-          typeBadge = 'OUT_OF_STOCK • Hết hàng trong kho';
-          desc = 'Nghệ nhân đang trong chu kỳ nung mẻ mới';
+          typeBadge = 'Hết hàng trong kho';
+          desc = 'Xưởng đang trong chu kỳ chế tác mẻ mới';
         } else if (item.unavailableReason === 'EXCEEDS_STOCK') {
-          typeBadge = `EXCEEDS_STOCK • Vượt quá tồn kho (Còn ${item.stockQuantity})`;
+          typeBadge = `Vượt quá tồn kho (Còn ${item.stockQuantity})`;
           desc = `Bạn yêu cầu: ${item.quantity} chiếc — Xưởng hiện chỉ còn giữ: ${item.stockQuantity} chiếc`;
         } else if (item.unavailableReason === 'INACTIVE') {
-          typeBadge = 'INACTIVE • Tạm ngừng kinh doanh';
+          typeBadge = 'Tạm ngừng kinh doanh';
           desc = 'Tác phẩm đã dừng lưu hành';
         }
         return {
           id: item.id,
           variantId: item.variantId,
           productId: item.productId,
-          name: item.productName || 'Tác phẩm Gốm Mộc',
+          name: item.productName || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
           type: item.unavailableReason,
           typeBadge,
           desc,
-          note: 'Dự kiến nung xong sau 12 ngày',
+          note: 'Dự kiến hoàn thiện sau 12 ngày',
           maxStock: item.stockQuantity || 0,
           price: item.price || 0,
           image: item.primaryImage || '/images/cat-tra-dao.jpg',
         };
       });
   }, [items]);
-
-  const MEMBER_DISCOUNT = availableItems.length > 0 ? 200000 : 0;
 
   // Xử lý tăng / giảm số lượng
   const handleUpdateQuantity = async (id, delta) => {
@@ -150,51 +148,73 @@ export const CartPage = () => {
     toast.success('Đã làm trống toàn bộ giỏ hàng.');
   };
 
-  // Tính toán tổng tiền
+  // Tính toán tổng tiền & tổng số lượng
   const selectedItems = useMemo(() => {
     return availableItems.filter((item) => item.selected);
   }, [availableItems]);
+
+  const totalAvailableQuantity = useMemo(() => {
+    return availableItems.reduce((acc, item) => acc + (item.quantity || 1), 0);
+  }, [availableItems]);
+
+  const totalUnavailableQuantity = useMemo(() => {
+    return unavailableItems.reduce((acc, item) => acc + (item.quantity || 1), 0);
+  }, [unavailableItems]);
+
+  const selectedTotalQuantity = useMemo(() => {
+    return selectedItems.reduce((acc, item) => acc + (item.quantity || 1), 0);
+  }, [selectedItems]);
 
   const subtotal = useMemo(() => {
     return selectedItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   }, [selectedItems]);
 
-  const total = useMemo(() => {
-    if (subtotal === 0) return 0;
-    return Math.max(0, subtotal - (subtotal >= MEMBER_DISCOUNT ? MEMBER_DISCOUNT : 0));
-  }, [subtotal, MEMBER_DISCOUNT]);
+  const total = subtotal;
 
   return (
-    <div className="w-full bg-background font-body text-on-background min-h-screen">
+    <div className="w-full bg-background dark:bg-[var(--dark-bg-page)] font-body text-on-background min-h-screen">
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 py-8 lg:py-14">
         {/* ========================================================= */}
         {/* 1. HEADER SECTION                                         */}
         {/* ========================================================= */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between pb-8 border-b border-outline-variant/30 gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between pb-8 border-b border-outline-variant/30 dark:border-[var(--dark-border)] gap-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-primary font-semibold">
-              <span className="material-symbols-outlined text-sm">shopping_basket</span>
-              <span>Phiên Giỏ Hàng Gốm Mộc</span>
-            </div>
-            <h1 className="font-headline text-3xl sm:text-4xl lg:text-5xl text-on-surface font-normal tracking-tight">
+            <h1 className="font-headline text-3xl sm:text-4xl lg:text-5xl text-on-surface dark:text-[#FAF3EA] font-normal tracking-tight">
               Giỏ Hàng Của Bạn
             </h1>
-            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-on-surface-variant font-body">
-              <span className="inline-flex items-center gap-1.5 text-primary font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Khả dụng xuất xưởng:{' '}
-                <strong className="text-on-surface font-semibold">
-                  {availableItems.length} món
-                </strong>
-              </span>
-              <span className="text-outline-variant">•</span>
-              <span className="inline-flex items-center gap-1.5 text-tertiary font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
-                Cần xử lý tồn kho:{' '}
-                <strong className="text-on-surface font-semibold">
-                  {unavailableItems.length} món
-                </strong>
-              </span>
+            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body">
+              {unavailableItems.length === 0 ? (
+                <span className="inline-flex items-center gap-1.5 text-primary font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  Tổng số:{' '}
+                  <strong className="text-on-surface dark:text-[#FAF3EA] font-semibold">
+                    {totalAvailableQuantity} sản phẩm
+                    {availableItems.length > 0 && availableItems.length !== totalAvailableQuantity && (
+                      <span className="font-normal text-on-surface-variant dark:text-[#FAF3EA] text-xs ml-1">
+                        ({availableItems.length} loại)
+                      </span>
+                    )}
+                  </strong>
+                </span>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1.5 text-primary font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    Sản phẩm có sẵn:{' '}
+                    <strong className="text-on-surface dark:text-[#FAF3EA] font-semibold">
+                      {totalAvailableQuantity} món
+                    </strong>
+                  </span>
+                  <span className="text-outline-variant">•</span>
+                  <span className="inline-flex items-center gap-1.5 text-error font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-error"></span>
+                    Tạm hết hàng:{' '}
+                    <strong className="text-on-surface dark:text-[#FAF3EA] font-semibold">
+                      {totalUnavailableQuantity} món
+                    </strong>
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -202,31 +222,24 @@ export const CartPage = () => {
             <button
               onClick={handleOpenClearModal}
               type="button"
-              className="group self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-on-surface-variant hover:text-error bg-surface-container hover:bg-error-container/40 rounded-lg transition-all"
+              className="self-start md:self-auto px-4 py-2 text-xs font-semibold text-on-surface-variant dark:text-[#FAF3EA] hover:text-error bg-surface-container dark:bg-[var(--dark-bg-card)] hover:bg-error-container/40 rounded-lg transition-all"
             >
-              <span className="material-symbols-outlined text-[18px] group-hover:rotate-12 transition-transform">
-                delete_sweep
-              </span>
-              <span>Xóa sạch giỏ hàng</span>
+              Xóa tất cả
             </button>
           )}
         </div>
 
         {/* Thông báo đăng nhập nếu là khách vãng lai */}
         {!isAuthenticated && (
-          <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-primary/10 border border-primary/20 text-on-surface">
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-2xl">account_circle</span>
-              <p className="text-xs sm:text-sm">
-                Quý khách chưa đăng nhập. Vui lòng đăng nhập để lưu trữ và đồng bộ các tác phẩm trong giỏ hàng.
-              </p>
-            </div>
+          <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-primary/10 border border-primary/20 text-on-surface dark:text-[#FAF3EA]">
+            <p className="text-xs sm:text-sm">
+              Quý khách chưa đăng nhập. Vui lòng đăng nhập để lưu trữ và đồng bộ các tác phẩm trong giỏ hàng.
+            </p>
             <Link
               to={`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CART)}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary/90 transition-all shadow-sm shrink-0"
             >
               <span>Đăng nhập ngay</span>
-              <span className="material-symbols-outlined text-xs">login</span>
             </Link>
           </div>
         )}
@@ -237,36 +250,29 @@ export const CartPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pt-10">
           {/* CỘT TRÁI (8 Cột): DANH SÁCH MÓN HÀNG */}
           <div className="lg:col-span-8 flex flex-col gap-10">
-            {/* Nhóm 1: Sản phẩm sẵn sàng xuất xưởng */}
+            {/* Nhóm 1: Sản phẩm có sẵn */}
             <section className="flex flex-col gap-4">
               <div className="flex items-center justify-between pb-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-primary text-[20px]">
-                    check_circle
-                  </span>
-                  <h2 className="font-headline text-xl text-on-surface font-medium">
-                    Sản phẩm sẵn sàng xuất xưởng
+                  <h2 className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-medium">
+                    Sản phẩm trong giỏ
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-fixed text-on-primary-fixed">
-                    {availableItems.length}
+                    {totalAvailableQuantity}
                   </span>
                 </div>
-                <span className="text-xs text-on-surface-variant hidden sm:inline-block">
-                  Được kiểm định chất men nguyên bản
-                </span>
               </div>
 
               {availableItems.length === 0 ? (
-                <div className="p-8 rounded-xl bg-surface-container-low text-center space-y-3">
-                  <p className="text-sm text-on-surface-variant font-medium">
-                    Không có sản phẩm nào trong nhóm sẵn sàng xuất xưởng.
+                <div className="p-8 rounded-xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-center space-y-3">
+                  <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-medium">
+                    Giỏ hàng của quý khách đang trống.
                   </p>
                   <Link
                     to={ROUTES.COLLECTION}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                   >
                     <span>Khám phá bộ sưu tập tác phẩm</span>
-                    <span className="material-symbols-outlined text-sm">arrow_forward</span>
                   </Link>
                 </div>
               ) : (
@@ -274,7 +280,7 @@ export const CartPage = () => {
                   {availableItems.map((item) => (
                     <article
                       key={item.id}
-                      className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-low shadow-xs gap-4 transition-all hover:bg-surface-container"
+                      className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] shadow-xs gap-4 transition-all hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)]"
                     >
                       <div className="flex items-start sm:items-center gap-4 w-full sm:w-auto">
                         <input
@@ -284,7 +290,7 @@ export const CartPage = () => {
                           aria-label={`Chọn mua ${item.name}`}
                           className="mt-1 sm:mt-0 w-4 h-4 accent-primary rounded cursor-pointer"
                         />
-                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-container-highest">
+                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)]">
                           <img
                             src={item.image}
                             alt={item.name}
@@ -295,10 +301,10 @@ export const CartPage = () => {
                           <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                             {item.badge}
                           </span>
-                          <h3 className="font-headline text-lg sm:text-xl text-on-surface font-medium leading-snug line-clamp-1">
+                          <h3 className="font-headline text-lg sm:text-xl text-on-surface dark:text-[#FAF3EA] font-medium leading-snug line-clamp-1">
                             {item.name}
                           </h3>
-                          <p className="text-xs text-on-surface-variant mt-0.5 line-clamp-1">
+                          <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] mt-0.5 line-clamp-1">
                             {item.spec}
                           </p>
                           <p className="font-body text-sm font-semibold text-primary mt-1.5 sm:hidden">
@@ -307,13 +313,13 @@ export const CartPage = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 sm:border-0">
-                        <span className="hidden sm:block font-body text-sm font-semibold text-on-surface text-right min-w-[100px]">
+                      <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[var(--dark-border)] sm:border-0">
+                        <span className="hidden sm:block font-body text-sm font-semibold text-on-surface dark:text-[#FAF3EA] text-right min-w-[100px]">
                           {formatCurrency(item.price * item.quantity)}
                         </span>
 
                         {/* Bộ điều khiển số lượng */}
-                        <div className="inline-flex items-center rounded-lg bg-surface-container-highest px-1 py-0.5">
+                        <div className="inline-flex items-center rounded-lg bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)] px-1 py-0.5">
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item.id, -1)}
@@ -321,19 +327,19 @@ export const CartPage = () => {
                             className={`w-7 h-7 flex items-center justify-center transition-colors ${
                               item.quantity <= 1
                                 ? 'opacity-30 cursor-not-allowed'
-                                : 'text-on-surface-variant hover:text-on-surface'
+                                : 'text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA]'
                             }`}
                             aria-label="Giảm số lượng"
                           >
                             <span className="material-symbols-outlined text-[16px]">remove</span>
                           </button>
-                          <span className="w-8 text-center text-xs font-semibold text-on-surface">
+                          <span className="w-8 text-center text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleUpdateQuantity(item.id, 1)}
-                            className="w-7 h-7 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
+                            className="w-7 h-7 flex items-center justify-center text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA] transition-colors"
                             aria-label="Tăng số lượng"
                           >
                             <span className="material-symbols-outlined text-[16px]">add</span>
@@ -344,7 +350,7 @@ export const CartPage = () => {
                         <button
                           type="button"
                           onClick={() => handleRemoveAvailableItem(item.id, item.name)}
-                          className="p-2 text-on-surface-variant hover:text-error transition-colors"
+                          className="p-2 text-on-surface-variant dark:text-[#FAF3EA] hover:text-error transition-colors"
                           title="Xóa món"
                         >
                           <span className="material-symbols-outlined text-[20px]">
@@ -363,11 +369,8 @@ export const CartPage = () => {
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between pb-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="material-symbols-outlined text-tertiary text-[20px]">
-                      inventory_2
-                    </span>
-                    <h2 className="font-headline text-xl text-on-surface font-medium">
-                      Sản phẩm tạm thời không khả dụng
+                    <h2 className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-medium">
+                      Sản phẩm tạm hết hàng
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-tertiary-fixed text-on-tertiary-fixed">
                       {unavailableItems.length}
@@ -389,7 +392,7 @@ export const CartPage = () => {
                     return (
                       <article
                         key={item.id}
-                        className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-high/60 gap-4"
+                        className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-xl bg-surface-container-high/60 dark:bg-[var(--dark-bg-card-elevated)] gap-4"
                       >
                         <div
                           className={`flex items-start sm:items-center gap-4 w-full sm:w-auto ${
@@ -403,7 +406,7 @@ export const CartPage = () => {
                             className="mt-1 sm:mt-0 w-4 h-4 accent-outline cursor-not-allowed"
                           />
                           <div
-                            className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-dim ${
+                            className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-dim dark:bg-[var(--dark-bg-banner)] ${
                               isOutOfStock ? 'grayscale' : ''
                             }`}
                           >
@@ -431,16 +434,16 @@ export const CartPage = () => {
                               <span>{item.typeBadge}</span>
                             </div>
 
-                            <h3 className="font-headline text-lg text-on-surface font-medium mt-1 leading-snug line-clamp-1">
+                            <h3 className="font-headline text-lg text-on-surface dark:text-[#FAF3EA] font-medium mt-1 leading-snug line-clamp-1">
                               {item.name}
                             </h3>
-                            <p className="text-xs text-on-surface-variant mt-0.5">{item.desc}</p>
+                            <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] mt-0.5">{item.desc}</p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 sm:border-0">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[var(--dark-border)] sm:border-0">
                           {isOutOfStock ? (
-                            <span className="text-xs font-medium text-on-surface-variant italic">
+                            <span className="text-xs font-medium text-on-surface-variant dark:text-[#FAF3EA] italic">
                               {item.note}
                             </span>
                           ) : (
@@ -459,7 +462,7 @@ export const CartPage = () => {
                           <button
                             type="button"
                             onClick={() => handleRemoveUnavailableItem(item.id, item.name)}
-                            className="p-2 text-on-surface-variant hover:text-error transition-colors"
+                            className="p-2 text-on-surface-variant dark:text-[#FAF3EA] hover:text-error transition-colors"
                             title="Xóa món"
                           >
                             <span className="material-symbols-outlined text-[20px]">
@@ -476,19 +479,13 @@ export const CartPage = () => {
 
             {/* Banner Quy chuẩn đóng gói 5 lớp */}
             <div className="flex flex-col sm:flex-row items-center gap-4 p-5 rounded-xl bg-secondary-fixed/50 text-on-secondary-fixed">
-              <div className="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-primary text-[26px]">
-                  verified
-                </span>
-              </div>
               <div className="flex flex-col text-center sm:text-left">
                 <span className="text-sm font-semibold tracking-wide">
-                  Quy chuẩn đóng gói gốm 5 lớp độc quyền
+                  Quy chuẩn đóng gói gốm sứ nghệ thuật 5 lớp độc quyền
                 </span>
                 <p className="text-xs text-on-secondary-fixed-variant leading-relaxed mt-0.5">
-                  Tất cả sản phẩm gốm mộc được chèn mút xốp đúc, bóng khí hữu cơ và thùng carton
-                  nẹp góc gỗ. Bảo hiểm đền bù 100% không phiền hà nếu phát sinh nứt vỡ trong quá
-                  trình vận chuyển.
+                  Tất cả tác phẩm gốm sứ nghệ thuật Hữu Nhật được chèn mút xốp đúc, bóng khí hữu cơ và thùng carton
+                  nẹp góc gỗ. Bảo hiểm đền bù 100% nếu phát sinh nứt vỡ trong quá trình vận chuyển.
                 </p>
               </div>
             </div>
@@ -496,63 +493,49 @@ export const CartPage = () => {
 
           {/* CỘT PHẢI (4 Cột): TÓM TẮT ĐƠN HÀNG (STICKY SIDEBAR) */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-24 flex flex-col gap-6 p-6 sm:p-7 rounded-2xl bg-surface-container-low shadow-sm">
-              <div className="flex items-center justify-between pb-4 border-b border-outline-variant/40">
-                <h2 className="font-headline text-2xl text-on-surface font-medium">
+            <div className="sticky top-24 flex flex-col gap-6 p-6 sm:p-7 rounded-2xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] shadow-sm">
+              <div className="flex items-center justify-between pb-4 border-b border-outline-variant/40 dark:border-[var(--dark-border)]">
+                <h2 className="font-headline text-2xl text-on-surface dark:text-[#FAF3EA] font-medium">
                   Tóm Tắt Đơn Hàng
                 </h2>
-                <span className="text-xs uppercase font-mono tracking-wider text-on-surface-variant">
+                <span className="text-xs uppercase font-mono tracking-wider text-on-surface-variant dark:text-[#FAF3EA]">
                   Prisma Checkout
                 </span>
               </div>
 
               {/* Bảng tính chi phí */}
               <div className="flex flex-col gap-3.5 text-sm">
-                <div className="flex items-center justify-between text-on-surface-variant">
-                  <span>Tạm tính ({selectedItems.length} món chọn mua)</span>
-                  <span className="font-semibold text-on-surface">
+                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA]">
+                  <span>Tạm tính ({selectedTotalQuantity} sản phẩm chọn mua)</span>
+                  <span className="font-semibold text-on-surface dark:text-[#FAF3EA]">
                     {formatCurrency(subtotal)}
                   </span>
                 </div>
 
-                {subtotal > 0 && (
-                  <div className="flex items-center justify-between text-on-surface-variant">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-primary text-[17px]">
-                        loyalty
-                      </span>
-                      <span>Ưu đãi hội viên Đất Mộc</span>
-                    </span>
-                    <span className="font-semibold text-primary">
-                      -{formatCurrency(MEMBER_DISCOUNT)}
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between text-on-surface-variant">
-                  <span>Bảo hiểm vỡ mẻ gốm</span>
+                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA]">
+                  <span>Bảo hiểm rủi ro vận chuyển</span>
                   <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-primary-fixed text-on-primary-fixed uppercase tracking-wider">
                     Miễn Phí
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-on-surface-variant pb-3 border-b border-outline-variant/40">
+                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA] pb-3 border-b border-outline-variant/40 dark:border-[var(--dark-border)]">
                   <span>Phí vận chuyển</span>
-                  <span className="text-xs italic text-on-surface-variant">
+                  <span className="text-xs italic text-on-surface-variant dark:text-[#FAF3EA]">
                     Tính tại bước kế tiếp
                   </span>
                 </div>
 
                 <div className="flex flex-col gap-1 pt-1">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-headline text-xl text-on-surface font-semibold">
+                    <span className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-semibold">
                       Tổng Thanh Toán
                     </span>
                     <span className="font-headline text-2xl sm:text-3xl text-primary font-bold">
                       {formatCurrency(total)}
                     </span>
                   </div>
-                  <span className="text-[11px] text-on-surface-variant text-right">
+                  <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA] text-right">
                     Đã bao gồm thuế giá trị gia tăng &amp; bảo hiểm rủi ro vận chuyển
                   </span>
                 </div>
@@ -566,37 +549,30 @@ export const CartPage = () => {
                     className="group relative w-full flex items-center justify-center gap-3 py-4 px-6 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm uppercase tracking-wider transition-all shadow-md active:scale-[0.99] text-center"
                   >
                     <span>TIẾN HÀNH ĐẶT HÀNG</span>
-                    <span className="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">
-                      arrow_forward
-                    </span>
                   </Link>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    className="w-full py-4 px-6 rounded-lg bg-surface-container-highest text-on-surface-variant opacity-60 font-semibold text-sm uppercase tracking-wider cursor-not-allowed text-center"
+                    className="w-full py-4 px-6 rounded-lg bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)] text-on-surface-variant dark:text-[#FAF3EA] opacity-60 font-semibold text-sm uppercase tracking-wider cursor-not-allowed text-center"
                   >
                     Chọn ít nhất 1 món để đặt
                   </button>
                 )}
 
-                <div className="flex items-center justify-center gap-2 text-xs text-on-surface-variant pt-2">
-                  <span className="material-symbols-outlined text-[16px] text-primary">lock</span>
+                <div className="flex items-center justify-center gap-2 text-xs text-on-surface-variant dark:text-[#FAF3EA] pt-2">
                   <span>Giao dịch an toàn được mã hóa SSL 256-bit</span>
                 </div>
               </div>
 
               {/* Thông tin vận chuyển hỏa tốc */}
-              <div className="p-4 rounded-xl bg-surface-container flex flex-col gap-2.5 text-xs text-on-surface-variant">
-                <div className="flex items-center gap-2 text-on-surface font-semibold">
-                  <span className="material-symbols-outlined text-primary text-[18px]">
-                    local_shipping
-                  </span>
+              <div className="p-4 rounded-xl bg-surface-container dark:bg-[var(--dark-bg-card)] flex flex-col gap-2.5 text-xs text-on-surface-variant dark:text-[#FAF3EA]">
+                <div className="flex items-center gap-2 text-on-surface dark:text-[#FAF3EA] font-semibold">
                   <span>Chính sách giao nhận hỏa tốc</span>
                 </div>
                 <p className="leading-relaxed">
                   Thời gian bàn giao hàng thủ công: 24h - 48h đối với các thành phố lớn. Đội ngũ
-                  bọc lót riêng biệt cho tác phẩm gốm mộc nung củi.
+                  bọc lót riêng biệt cho từng tác phẩm gốm sứ nghệ thuật Hữu Nhật.
                 </p>
               </div>
             </div>
@@ -615,13 +591,10 @@ export const CartPage = () => {
         maxWidth="sm"
       >
         <div className="flex flex-col gap-5">
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[#faefe4] border border-[#e8d5c4] text-[#26201b]">
-            <div className="w-10 h-10 rounded-full bg-[#fce8db] text-[#c2652a] flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-2xl">delete_sweep</span>
-            </div>
+          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] border border-[#e8d5c4] dark:border-[var(--dark-border)] text-[#26201b] dark:text-[#FAF3EA]">
             <div className="text-xs sm:text-sm space-y-1">
-              <p className="font-semibold text-[#c2652a]">Thao tác không thể hoàn tác</p>
-              <p className="text-[#735e4d] leading-relaxed">
+              <p className="font-semibold text-[#c2652a] dark:text-[#E9AD75]">Thao tác không thể hoàn tác</p>
+              <p className="text-[#735e4d] dark:text-[#FAF3EA] leading-relaxed">
                 Quý khách có chắc chắn muốn xóa toàn bộ tác phẩm trong giỏ hàng không? Tất cả sản phẩm sẽ bị loại bỏ khỏi danh sách đặt mua.
               </p>
             </div>
@@ -631,17 +604,16 @@ export const CartPage = () => {
             <button
               type="button"
               onClick={() => setIsClearModalOpen(false)}
-              className="px-4 py-2 rounded-lg bg-[#f0e7dc] hover:bg-[#e4d6c5] text-[#524337] text-xs font-semibold transition-colors"
+              className="px-4 py-2 rounded-lg bg-[#f0e7dc] dark:bg-[var(--dark-bg-card)] hover:bg-[#e4d6c5] dark:hover:bg-[var(--dark-bg-card-elevated)] text-[#524337] dark:text-[#FAF3EA] text-xs font-semibold transition-colors"
             >
               Hủy bỏ
             </button>
             <button
               type="button"
               onClick={handleConfirmClearCart}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#c2652a] hover:bg-[#aa541e] text-white text-xs font-semibold shadow-sm transition-all"
+              className="px-4 py-2 rounded-lg bg-[#c2652a] hover:bg-[#aa541e] text-white text-xs font-semibold shadow-sm transition-all"
             >
-              <span className="material-symbols-outlined text-[16px]">check</span>
-              <span>Xác nhận xóa</span>
+              Xác nhận xóa
             </button>
           </div>
         </div>

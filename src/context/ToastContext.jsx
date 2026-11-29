@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -24,13 +24,16 @@ export const ToastProvider = ({ children }) => {
     [removeToast]
   );
 
-  // Helper shortcuts: toast.success('...'), toast.error('...')
-  const toast = {
-    success: (msg, duration) => addToast({ message: msg, type: 'success', duration }),
-    error: (msg, duration) => addToast({ message: msg, type: 'error', duration }),
-    warning: (msg, duration) => addToast({ message: msg, type: 'warning', duration }),
-    info: (msg, duration) => addToast({ message: msg, type: 'info', duration }),
-  };
+  // Helper shortcuts: memoized to prevent breaking child component memoization
+  const toast = useMemo(
+    () => ({
+      success: (msg, duration) => addToast({ message: msg, type: 'success', duration }),
+      error: (msg, duration) => addToast({ message: msg, type: 'error', duration }),
+      warning: (msg, duration) => addToast({ message: msg, type: 'warning', duration }),
+      info: (msg, duration) => addToast({ message: msg, type: 'info', duration }),
+    }),
+    [addToast]
+  );
 
   const getToastStyles = (type) => {
     switch (type) {

@@ -34,6 +34,12 @@ export const AdminSidebar = ({
       badge: 'Mới',
     },
     {
+      to: ROUTES.ADMIN.RETURNS,
+      label: 'Đổi Trả & Hoàn Tiền',
+      icon: 'assignment_return',
+      badge: null,
+    },
+    {
       to: ROUTES.ADMIN.USERS,
       label: 'Khách Hàng & Tài Khoản',
       icon: 'group',
@@ -48,17 +54,18 @@ export const AdminSidebar = ({
   ];
 
   const getNavLinkClass = ({ isActive }) => {
-    const base =
-      'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-label font-medium transition-all group relative ';
+    const base = isCollapsed
+      ? 'flex items-center justify-center w-11 h-11 mx-auto rounded-xl text-xs font-label font-medium transition-all group relative '
+      : 'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-label font-medium transition-all group relative ';
     if (isActive) {
       return (
         base +
-        'bg-primary-container text-on-primary-container font-semibold shadow-xs'
+        'bg-primary text-white font-semibold shadow-sm dark:bg-[#E9AD75] dark:text-[#241B17]'
       );
     }
     return (
       base +
-      'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+      'text-on-surface-variant hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-on-surface dark:text-[#C6B5A7] dark:hover:text-[#FAF3EA]'
     );
   };
 
@@ -84,21 +91,23 @@ export const AdminSidebar = ({
       >
         <div className="flex flex-col gap-6">
           {/* Logo / Brand Header */}
-          <div className="px-5 flex items-center gap-3">
+          <div className={`flex items-center ${isCollapsed ? 'justify-center px-0' : 'px-5 gap-3'}`}>
             <Link
               to={ROUTES.ADMIN.DASHBOARD}
-              className="flex items-center gap-3 group"
+              className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-1'} group`}
             >
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary font-headline text-2xl font-bold shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-                M
-              </div>
+              <img
+                src="/images/logo_v1.png"
+                alt="Hữu Nhật Logo"
+                className="h-10 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform drop-shadow-[0_2px_8px_rgba(230,170,80,0.3)]"
+              />
               {!isCollapsed && (
                 <div className="flex flex-col overflow-hidden">
                   <span className="font-headline text-lg font-bold tracking-tight text-on-surface leading-tight">
-                    GỐM MỘC
+                    HỮU NHẬT
                   </span>
                   <span className="text-[10px] font-label tracking-wider uppercase text-on-surface-variant">
-                    Hệ Thống Quản Trị
+                    Gốm Sứ Nghệ Thuật
                   </span>
                 </div>
               )}
@@ -106,7 +115,7 @@ export const AdminSidebar = ({
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex flex-col px-3 space-y-1.5">
+          <nav className={`flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-3'} space-y-1.5`}>
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -128,6 +137,10 @@ export const AdminSidebar = ({
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-on-primary shrink-0">
                     {item.badge}
                   </span>
+                )}
+
+                {isCollapsed && item.badge && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface-container-low" />
                 )}
               </NavLink>
             ))}

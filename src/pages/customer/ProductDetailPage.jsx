@@ -2,9 +2,10 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useCart, useToast, useAuth } from '../../context';
 import { ProductCard } from '../../components/shared';
+import { Modal } from '../../components/ui';
 import { formatCurrency } from '../../utils/format';
 import { ROUTES } from '../../constants';
-import { productApi } from '../../api';
+import { productApi, reviewApi } from '../../api';
 
 
 export const ProductDetailPage = () => {
@@ -37,10 +38,22 @@ export const ProductDetailPage = () => {
   const [reviewContent, setReviewContent] = useState('');
   const [reviewImages, setReviewImages] = useState([]);
 
-  // Tính năng tùy chọn khắc chữ lên đế gốm
-  const [isEngravingEnabled, setIsEngravingEnabled] = useState(false);
-  const [engravingText, setEngravingText] = useState('');
-  const engravingPrice = 150000;
+  // Tính năng xem 3D 360° & WebAR ướm thử vào phòng
+  const [is3DModalOpen, setIs3DModalOpen] = useState(false);
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    setIsMobileDevice(checkMobile);
+  }, []);
+
+  useEffect(() => {
+    if (is3DModalOpen && product?.glbUrl) {
+      import('@google/model-viewer').catch((err) => {
+        console.warn('Không thể tải trình xem 3D:', err?.message);
+      });
+    }
+  }, [is3DModalOpen, product?.glbUrl]);
 
   // Tải chi tiết sản phẩm thật từ Backend khi có ID
   useEffect(() => {
@@ -77,59 +90,92 @@ export const ProductDetailPage = () => {
               ? variants
               : [{ id: 'default', name: 'Tiêu Chuẩn', spec: 'Mặc định', price: 0 }];
 
-          // Tải các tác phẩm tương tự
+          // Tải song song danh sách đánh giá và các tác phẩm tương tự (async-parallel)
+          let reviews = [];
           let related = [];
+
           try {
-            const relRes = await productApi.getProducts({ limit: 4 });
-            if (relRes?.data?.products) {
-              related = relRes.data.products
+            const [revRes, relRes] = await Promise.allSettled([
+              reviewApi.getReviewsByProduct(p.id),
+              productApi.getProducts({ limit: 4 }),
+            ]);
+
+            if (revRes.status === 'fulfilled') {
+              const fetchedList =
+                revRes.value?.data?.data?.reviews || revRes.value?.data?.reviews || [];
+              reviews = fetchedList.map((r) => ({
+                id: r.id,
+                author: r.user?.name || 'Khách thỉnh gốm',
+                location: r.orderDetail?.classification || 'Tác phẩm độc bản',
+                rating: r.rating || 5,
+                date: r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'Gần đây',
+                badge: 'Đã xác thực thỉnh gốm',
+                content: r.comment || '',
+                images: r.images || [],
+                adminReply: r.adminReply,
+                replyAt: r.replyAt,
+              }));
+            } else {
+              console.warn('Lỗi tải đánh giá sản phẩm:', revRes.reason?.message);
+            }
+
+            if (relRes.status === 'fulfilled' && relRes.value?.data?.products) {
+              related = relRes.value.data.products
                 .filter((rp) => rp.id !== p.id)
                 .slice(0, 4)
                 .map((rp) => ({
                   id: rp.id,
                   name: rp.name,
-                  spec: rp.category?.name || 'Tác phẩm gốm mộc thủ công',
+                  spec: rp.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
                   price: rp.variants?.[0]?.price || 0,
                   image:
                     rp.variants?.[0]?.images?.[0]?.imageUrl &&
                     !rp.variants?.[0]?.images?.[0]?.imageUrl.includes('example.com')
                       ? rp.variants[0].images[0].imageUrl
                       : '/images/hero-vase.jpg',
+                  has3D: Boolean(rp.has3D ?? rp.glbUrl),
                   link: `${ROUTES.PRODUCTS}/${rp.id}`,
                 }));
+            } else if (relRes.status === 'rejected') {
+              console.warn('Lỗi tải sản phẩm liên quan:', relRes.reason?.message);
             }
           } catch (e) {
-            console.warn('Lỗi tải sản phẩm liên quan:', e?.message);
+            console.warn('Lỗi xử lý dữ liệu bổ trợ sản phẩm:', e?.message);
           }
 
           const formatted = {
             id: p.id,
-            code: `GM-${p.id.slice(0, 6).toUpperCase()}`,
-            collection: p.category?.name || 'Gốm Mộc Độc Bản',
+            code: `HN-${p.id.slice(0, 6).toUpperCase()}`,
+            collection: p.category?.name || 'Gốm Sứ Nghệ Thuật Hữu Nhật',
             title: p.name,
             desc:
               p.description ||
-              'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Sahara Atelier.',
+              'Cốt sứ cao lanh tinh luyện, nghệ thuật thấu quang độc bản chế tác thủ công tại Bát Tràng.',
             badgePrimary: p.category?.name || 'Tác Phẩm Tuyển Chọn',
-            badgeSecondary: 'Khử Oxy 1300°C',
-            rating: 5.0,
-            reviewsCount: 18,
-            soldCount: 9,
+            badgeSecondary: 'Sứ Thấu Quang',
+            rating: p.rating || 0,
+            reviewsCount: p.reviewsCount || 0,
+            soldCount: p.soldCount || 0,
             basePrice: defaultVariants[0]?.price || 0,
             originalPrice: Math.round((defaultVariants[0]?.price || 0) * 1.15),
-            discountText: 'Ưu đãi mẻ lò',
-            woodBaseGift: 'Kèm bao bọc rơm 5 lớp xuất xưởng tiêu chuẩn',
-            yearOrigin: 'Gốm Mộc • Sa Thạch 2024',
+            discountText: 'Ưu đãi đặc biệt',
+            woodBaseGift: 'Kèm bao bọc 5 lớp bảo hiểm vận chuyển tiêu chuẩn',
+            yearOrigin: 'Hữu Nhật • Sứ Thấu Quang 2024',
             images: defaultImg,
             variants: defaultVariants,
             details: [
-              { label: 'Dáng Tác Phẩm', value: p.category?.name || 'Gốm Mộc' },
-              { label: 'Chất Liệu Cốt', value: 'Đất sét thô nung củi nhiệt cao 1300°C' },
-              { label: 'Chế Tác', value: 'Vuốt tay thủ công truyền thống' },
-              { label: 'Nguồn Gốc', value: 'Xưởng Gốm Mộc Sahara Atelier' },
+              { label: 'Dáng Tác Phẩm', value: p.category?.name || 'Gốm Sứ Nghệ Thuật' },
+              { label: 'Chất Liệu Cốt', value: 'Cốt sứ cao lanh tinh khiết thấu quang' },
+              { label: 'Chế Tác', value: 'Vuốt tay thủ công truyền thống Bát Tràng' },
+              { label: 'Nguồn Gốc', value: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật' },
             ],
-            reviews: [],
+            reviews,
             relatedProducts: related,
+            glbUrl: p.glbUrl || null,
+            webarUrl: p.webarUrl || null,
+            arPlacement: p.arPlacement || 'floor',
+            dimensions: p.dimensions || null,
+            has3D: Boolean(p.has3D ?? p.glbUrl),
           };
 
           setProduct(formatted);
@@ -256,7 +302,7 @@ export const ProductDetailPage = () => {
   };
 
   // Tính tổng giá trị đơn hàng tức thời (bảo vệ chống null khi trang vừa mount)
-  const currentUnitPrice = (selectedVariant?.price || 0) + (isEngravingEnabled ? engravingPrice : 0);
+  const currentUnitPrice = selectedVariant?.price || 0;
   const totalPrice = currentUnitPrice * quantity;
 
   // Thêm vào giỏ hàng
@@ -306,10 +352,10 @@ export const ProductDetailPage = () => {
 
   if (isLoading) {
     return (
-      <div className="w-full bg-[#faf5ee] min-h-[60vh] flex flex-col items-center justify-center p-8 text-center font-sans">
+      <div className="w-full bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] min-h-[60vh] flex flex-col items-center justify-center p-8 text-center font-sans">
         <div className="w-10 h-10 border-3 border-[#c2652a]/20 border-t-[#c2652a] rounded-full animate-spin mb-4"></div>
-        <p className="text-xs uppercase tracking-widest text-[#735e4d] font-semibold">
-          Đang tải chi tiết tác phẩm gốm mộc...
+        <p className="text-xs uppercase tracking-widest text-[#735e4d] dark:text-[#FAF3EA] font-semibold">
+          Đang tải chi tiết tác phẩm gốm sứ nghệ thuật...
         </p>
       </div>
     );
@@ -317,12 +363,12 @@ export const ProductDetailPage = () => {
 
   if (!product) {
     return (
-      <div className="w-full bg-[#faf5ee] min-h-[60vh] flex flex-col items-center justify-center p-8 text-center font-sans">
-        <div className="max-w-md p-8 rounded-2xl bg-white border border-[#ebdcd0] shadow-sm space-y-4">
-          <span className="material-symbols-outlined text-4xl text-[#c2652a]">search_off</span>
-          <h2 className="font-serif text-2xl font-bold text-[#26201b]">Không tìm thấy tác phẩm</h2>
-          <p className="text-xs text-[#735e4d] leading-relaxed">
-            Tác phẩm gốm mộc này có thể đã xuất xưởng hoặc không còn lưu hành tại xưởng.
+      <div className="w-full bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] min-h-[60vh] flex flex-col items-center justify-center p-8 text-center font-sans">
+        <div className="max-w-md p-8 rounded-2xl bg-white dark:bg-[var(--dark-bg-card)] border border-[#ebdcd0] dark:border-[var(--dark-border)] shadow-sm space-y-4">
+          <span className="material-symbols-outlined text-4xl text-[#c2652a] dark:text-[#E9AD75]">search_off</span>
+          <h2 className="font-serif text-2xl font-bold text-[#26201b] dark:text-[#FAF3EA]">Không tìm thấy tác phẩm</h2>
+          <p className="text-xs text-[#735e4d] dark:text-[#FAF3EA] leading-relaxed">
+            Tác phẩm gốm sứ nghệ thuật này có thể đã xuất xưởng hoặc không còn lưu hành tại xưởng.
           </p>
           <Link
             to={ROUTES.COLLECTION}
@@ -337,14 +383,14 @@ export const ProductDetailPage = () => {
   }
 
   return (
-    <div className="w-full bg-[#faf5ee] min-h-screen text-[#3a302a] pb-24">
+    <div className="w-full bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] min-h-screen text-[#3a302a] dark:text-[#FAF3EA] pb-24">
       <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-8">
         
         {/* ========================================================= */}
         {/* 1. THANH ĐIỀU HƯỚNG VỤN BÁNH MÌ & CHỈ SỐ TRẠNG THÁI XƯỞNG */}
         {/* ========================================================= */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8 text-xs font-sans">
-          <nav className="flex items-center gap-2 text-[#78706a]" aria-label="Breadcrumb">
+          <nav className="flex items-center gap-2 text-[#78706a] dark:text-[#FAF3EA]" aria-label="Breadcrumb">
             <Link to={ROUTES.HOME} className="hover:text-[#c2652a] transition-colors">
               Trang Chủ
             </Link>
@@ -353,7 +399,7 @@ export const ProductDetailPage = () => {
               Bộ Sưu Tập Tác Phẩm
             </Link>
             <span className="text-[#cec6be]">/</span>
-            <span className="text-[#3a302a] font-medium truncate max-w-xs sm:max-w-md">
+            <span className="text-[#3a302a] dark:text-[#FAF3EA] font-medium truncate max-w-xs sm:max-w-md">
               {product.title}
             </span>
           </nav>
@@ -379,7 +425,7 @@ export const ProductDetailPage = () => {
                     key={index}
                     onClick={() => handleSwitchImage(index)}
                     type="button"
-                    className={`group relative w-16 h-20 md:w-20 md:h-24 rounded-xl overflow-hidden bg-[#e6e0d6] shrink-0 focus:outline-none transition-all duration-200 shadow-xs ${
+                    className={`group relative w-16 h-20 md:w-20 md:h-24 rounded-xl overflow-hidden bg-[#e6e0d6] dark:bg-[var(--dark-bg-card-elevated)] shrink-0 focus:outline-none transition-all duration-200 shadow-xs ${
                       isActive
                         ? 'ring-2 ring-[#c2652a] opacity-100 shadow-md scale-102'
                         : 'opacity-70 hover:opacity-100 hover:border-[#c2652a]/40'
@@ -405,7 +451,7 @@ export const ProductDetailPage = () => {
 
             {/* Khung hiển thị ảnh nghệ thuật chính (Main Hero Image) */}
             <div className="relative flex-1 group">
-              <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#f2ece4] shadow-md border border-[#e6e0d6]">
+              <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] shadow-md border border-[#e6e0d6] dark:border-[var(--dark-border)]">
                 <img
                   src={product.images[selectedImageIndex].src}
                   alt={product.images[selectedImageIndex].alt}
@@ -421,13 +467,29 @@ export const ProductDetailPage = () => {
 
                 {/* Các huy hiệu hỏa biến góc trên trái */}
                 <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none">
-                  <span className="px-3 py-1 rounded-full text-[11px] font-sans font-semibold tracking-wider uppercase bg-white/90 backdrop-blur-md text-[#c2652a] shadow-xs border border-[#ebdcd0]">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-sans font-semibold tracking-wider uppercase bg-white/90 dark:bg-[var(--dark-bg-card)] backdrop-blur-md text-[#c2652a] dark:text-[#E9AD75] shadow-xs border border-[#ebdcd0] dark:border-[var(--dark-border)]">
                     {product.badgePrimary}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-sans font-medium bg-[#8c3c3c] text-white shadow-xs self-start">
                     {product.badgeSecondary}
                   </span>
                 </div>
+
+                {/* NÚT XEM 3D / AR NẰM TRÊN KHUNG ẢNH CHÍNH */}
+                {product.has3D && (
+                  <button
+                    type="button"
+                    onClick={() => setIs3DModalOpen(true)}
+                    className="absolute bottom-4 left-4 h-10 px-4 rounded-full bg-white/95 dark:bg-[var(--dark-bg-card)] backdrop-blur-md text-[#3a302a] dark:text-[#FAF3EA] flex items-center gap-2 shadow-md hover:bg-[#c2652a] hover:text-white transition-all cursor-pointer border border-[#ebdcd0] dark:border-[var(--dark-border)] text-xs font-semibold group"
+                    title="Xem 3D 360° & Đặt thử vào phòng"
+                  >
+                    {/* Icon 3D Cube */}
+                    <svg className="w-4 h-4 text-[#c2652a] dark:text-[#E9AD75] group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span>Xem 3D & Thử vào phòng</span>
+                  </button>
+                )}
 
                 {/* Nút phóng to ảnh chi tiết men góc dưới phải */}
                 <button
@@ -438,7 +500,7 @@ export const ProductDetailPage = () => {
                       alt: product.images[selectedImageIndex].alt,
                     })
                   }
-                  className="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md text-[#3a302a] flex items-center justify-center shadow-md hover:bg-[#c2652a] hover:text-white transition-all cursor-pointer"
+                  className="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-white/90 dark:bg-[var(--dark-bg-card)] backdrop-blur-md text-[#3a302a] dark:text-[#FAF3EA] flex items-center justify-center shadow-md hover:bg-[#c2652a] hover:text-white transition-all cursor-pointer"
                   title="Phóng to chi tiết men tro"
                   aria-label="Phóng to ảnh"
                 >
@@ -454,9 +516,9 @@ export const ProductDetailPage = () => {
               </div>
 
               {/* Chú thích quà tặng & mộc bản ngay dưới ảnh chính */}
-              <div className="mt-4 p-4 rounded-xl bg-[#f6f0e8] border border-[#e6e0d6] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#605850]">
+              <div className="mt-4 p-4 rounded-xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#605850] dark:text-[#FAF3EA]">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#faefe4] text-[#c2652a] flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center shrink-0">
                     <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                       <path
                         fillRule="evenodd"
@@ -467,10 +529,10 @@ export const ProductDetailPage = () => {
                   </span>
                   <span>
                     Kèm đế đôn gỗ hương mộc tự nhiên trị giá{' '}
-                    <strong className="text-[#3a302a] font-semibold">320.000₫</strong>
+                    <strong className="text-[#3a302a] dark:text-[#FAF3EA] font-semibold">320.000₫</strong>
                   </span>
                 </div>
-                <span className="font-serif italic text-[#c2652a] text-sm self-end sm:self-auto">
+                <span className="font-serif italic text-[#c2652a] dark:text-[#E9AD75] text-sm self-end sm:self-auto">
                   {product.yearOrigin}
                 </span>
               </div>
@@ -481,54 +543,68 @@ export const ProductDetailPage = () => {
           <div className="lg:col-span-5 flex flex-col">
             
             {/* Bộ sưu tập tác phẩm */}
-            <div className="flex items-center text-xs text-[#78706a] mb-2 font-sans">
-              <span className="tracking-widest uppercase font-semibold text-[#c2652a]">
+            <div className="flex items-center text-xs text-[#78706a] dark:text-[#FAF3EA] mb-2 font-sans">
+              <span className="tracking-widest uppercase font-semibold text-[#c2652a] dark:text-[#E9AD75]">
                 {product.collection}
               </span>
             </div>
 
             {/* Tiêu đề tác phẩm */}
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[38px] leading-tight font-medium text-[#3a302a] tracking-tight mb-3">
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[38px] leading-tight font-medium text-[#3a302a] dark:text-[#FAF3EA] tracking-tight mb-3">
               {product.title}
             </h1>
 
             {/* Đánh giá sao & xác thực giám tuyển */}
-            <div className="flex items-center gap-3 mb-5 text-xs text-[#605850]">
+            <div className="flex items-center gap-3 mb-5 text-xs text-[#605850] dark:text-[#FAF3EA] flex-wrap">
               <div className="flex items-center text-amber-500">
                 {[...Array(5)].map((_, i) => (
                   <svg
                     key={i}
-                    className="w-4 h-4 fill-current"
+                    className={`w-4 h-4 ${
+                      product.rating > 0 && i < Math.round(product.rating)
+                        ? 'fill-current'
+                        : 'text-[#d8d0c8] fill-current'
+                    }`}
                     viewBox="0 0 20 20"
                   >
                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                   </svg>
                 ))}
-                <span className="ml-1.5 font-bold text-[#3a302a]">{product.rating}</span>
+                <span className="ml-1.5 font-bold text-[#3a302a] dark:text-[#FAF3EA]">
+                  {product.rating > 0 ? product.rating.toFixed(1) : 'Chưa có đánh giá'}
+                </span>
               </div>
-              <span className="text-[#d8d0c8]">•</span>
-              <span className="text-[#78706a]">({product.reviewsCount} lời thẩm định)</span>
-              <span className="text-[#d8d0c8]">•</span>
-              <span className="text-[#c2652a] font-medium flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#c2652a]"></span>
-                Đã thỉnh {product.soldCount} bản
-              </span>
+              {product.reviewsCount > 0 && (
+                <>
+                  <span className="text-[#d8d0c8]">•</span>
+                  <span className="text-[#78706a] dark:text-[#FAF3EA]">({product.reviewsCount} lời thẩm định)</span>
+                </>
+              )}
+              {product.soldCount > 0 && (
+                <>
+                  <span className="text-[#d8d0c8]">•</span>
+                  <span className="text-[#c2652a] dark:text-[#E9AD75] font-medium flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#c2652a]"></span>
+                    Đã thỉnh {product.soldCount} bản
+                  </span>
+                </>
+              )}
             </div>
 
             {/* Khối định giá (Pricing Block) */}
-            <div className="p-5 rounded-2xl bg-[#f6f0e8] border border-[#e6e0d6] mb-6 shadow-2xs">
+            <div className="p-5 rounded-2xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)] mb-6 shadow-2xs">
               <div className="flex items-baseline gap-3 flex-wrap">
-                <span className="font-serif text-3xl sm:text-4xl font-semibold text-[#c2652a]">
+                <span className="font-serif text-3xl sm:text-4xl font-semibold text-[#c2652a] dark:text-[#E9AD75]">
                   {formatCurrency(selectedVariant?.price || product.basePrice || 0)}
                 </span>
-                <span className="text-sm text-[#9a9088] line-through font-sans">
+                <span className="text-sm text-[#9a9088] dark:text-[#C6B5A7] line-through font-sans">
                   {formatCurrency(product.originalPrice)}
                 </span>
                 <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[#fce0e0] text-[#8c3c3c]">
                   {product.discountText}
                 </span>
               </div>
-              <p className="text-xs text-[#605850] mt-2 leading-relaxed">
+              <p className="text-xs text-[#605850] dark:text-[#FAF3EA] mt-2 leading-relaxed">
                 {product.woodBaseGift}, chứng thư giám định số lò và hộp gấm truyền thống bảo quản.
               </p>
             </div>
@@ -536,10 +612,10 @@ export const ProductDetailPage = () => {
             {/* Bộ chọn phân loại sản phẩm (Variant Selector) */}
             <div className="space-y-3 mb-6">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#3a302a] uppercase tracking-wider">
+                <span className="font-semibold text-[#3a302a] dark:text-[#FAF3EA] uppercase tracking-wider">
                   Chọn Phân Loại Dáng Bình
                 </span>
-                <span className="text-[#c2652a] font-medium">
+                <span className="text-[#c2652a] dark:text-[#E9AD75] font-medium">
                   Đang chọn: {selectedVariant?.name || 'Mặc định'}
                 </span>
               </div>
@@ -554,19 +630,19 @@ export const ProductDetailPage = () => {
                       onClick={() => handleSelectVariant(v)}
                       className={`p-3 rounded-xl text-left transition-all duration-200 shadow-2xs ${
                         isSelected
-                          ? 'ring-2 ring-[#c2652a] bg-white border border-[#c2652a]/20 shadow-xs'
-                          : 'bg-[#f6f0e8] hover:bg-white border border-[#e6e0d6]'
+                          ? 'ring-2 ring-[#c2652a] bg-white dark:bg-[var(--dark-bg-card)] border border-[#c2652a]/20 shadow-xs'
+                          : 'bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] hover:bg-white dark:hover:bg-[var(--dark-bg-card-hover)] border border-[#e6e0d6] dark:border-[var(--dark-border)]'
                       }`}
                     >
-                      <span className="block text-xs font-semibold text-[#3a302a] truncate">
+                      <span className="block text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA] truncate">
                         {v.name}
                       </span>
-                      <span className="block text-[11px] text-[#78706a] mt-0.5 truncate">
+                      <span className="block text-[11px] text-[#78706a] dark:text-[#FAF3EA] mt-0.5 truncate">
                         {v.spec}
                       </span>
                       <span
                         className={`block text-[11px] font-bold mt-1.5 ${
-                          isSelected ? 'text-[#c2652a]' : 'text-[#605850]'
+                          isSelected ? 'text-[#c2652a] dark:text-[#E9AD75]' : 'text-[#605850] dark:text-[#FAF3EA]'
                         }`}
                       >
                         {formatCurrency(v.price)}
@@ -577,52 +653,18 @@ export const ProductDetailPage = () => {
               </div>
             </div>
 
-            {/* Tùy chọn khắc chữ nghệ nhân (Custom Engraving Toggle) */}
-            <div className="mb-6 p-4 rounded-xl bg-white border border-[#ebdcd0] shadow-2xs">
-              <label className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isEngravingEnabled}
-                    onChange={(e) => setIsEngravingEnabled(e.target.checked)}
-                    className="w-4 h-4 rounded text-[#c2652a] focus:ring-[#c2652a] border-[#d8d0c8] accent-[#c2652a]"
-                  />
-                  <span className="text-xs font-semibold text-[#3a302a]">
-                    Khắc chữ nghệ nhân lên đáy gốm (+150.000₫)
-                  </span>
-                </div>
-                <span className="text-[11px] text-[#c2652a] font-medium bg-[#faefe4] px-2 py-0.5 rounded-full">
-                  Thủ công mộc
-                </span>
-              </label>
 
-              {isEngravingEnabled && (
-                <div className="mt-3 pt-3 border-t border-[#f2ece4] space-y-2 animate-fadeIn">
-                  <p className="text-[11px] text-[#78706a]">
-                    Nghệ nhân sẽ khắc nét chữ thư pháp mộc mạc lên lớp đất unglazed dưới đáy bình trước khi giao:
-                  </p>
-                  <input
-                    type="text"
-                    maxLength={30}
-                    value={engravingText}
-                    onChange={(e) => setEngravingText(e.target.value)}
-                    placeholder="Ví dụ: Tri kỷ vạn dặm • An nhiên 2024 (tối đa 30 ký tự)"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#d8d0c8] bg-[#faf5ee] text-[#3a302a] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white"
-                  />
-                </div>
-              )}
-            </div>
 
             {/* Khối chọn số lượng & Các nút hành động CTA */}
             <div className="flex flex-col sm:flex-row items-stretch gap-3 mb-8">
               
               {/* Bộ đếm số lượng */}
-              <div className="flex items-center bg-[#f2ece4] rounded-xl p-1 shrink-0 justify-between sm:justify-start border border-[#e6e0d6]">
+              <div className="flex items-center bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] rounded-xl p-1 shrink-0 justify-between sm:justify-start border border-[#e6e0d6] dark:border-[var(--dark-border)]">
                 <button
                   type="button"
                   onClick={() => handleUpdateQty(-1)}
                   disabled={quantity <= 1}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#605850] hover:bg-white hover:text-[#c2652a] disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#605850] dark:text-[#FAF3EA] hover:bg-white dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-[#c2652a] disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                   aria-label="Giảm số lượng"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -631,7 +673,7 @@ export const ProductDetailPage = () => {
                 </button>
                 <span
                   id="qty-val"
-                  className="w-9 text-center text-xs font-bold text-[#3a302a] font-mono"
+                  className="w-9 text-center text-xs font-bold text-[#3a302a] dark:text-[#FAF3EA] font-mono"
                 >
                   {quantity}
                 </span>
@@ -639,7 +681,7 @@ export const ProductDetailPage = () => {
                   type="button"
                   onClick={() => handleUpdateQty(1)}
                   disabled={quantity >= (selectedVariant?.stock ?? 999)}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#605850] hover:bg-white hover:text-[#c2652a] disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#605850] dark:text-[#FAF3EA] hover:bg-white dark:hover:bg-[var(--dark-bg-card-hover)] hover:text-[#c2652a] disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                   aria-label="Tăng số lượng"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -652,41 +694,25 @@ export const ProductDetailPage = () => {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="flex-1 py-3.5 px-5 rounded-xl bg-[#e6e0d6] hover:bg-[#dcd6cc] text-[#3a302a] text-xs font-semibold tracking-wide transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                className="flex-1 py-3.5 px-5 rounded-xl bg-[#e6e0d6] dark:bg-[var(--dark-bg-card-elevated)] hover:bg-[#dcd6cc] dark:hover:bg-[var(--dark-bg-card-hover)] text-[#3a302a] dark:text-[#FAF3EA] text-xs font-semibold tracking-wide transition-all shadow-2xs flex items-center justify-center cursor-pointer active:scale-98"
               >
-                <svg className="w-4 h-4 text-[#c2652a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                  />
-                </svg>
                 <span>Thêm Vào Giỏ Hàng</span>
               </button>
 
-              {/* Nút Đặt Mua Ngay Tác Phẩm */}
+              {/* Nút Mua ngay */}
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="flex-1 py-3.5 px-5 rounded-xl bg-[#c2652a] hover:bg-[#aa541e] text-white text-xs font-semibold tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                className="flex-1 py-3.5 px-5 rounded-xl bg-[#c2652a] hover:bg-[#aa541e] text-white text-xs font-semibold tracking-wide transition-all shadow-sm flex items-center justify-center cursor-pointer active:scale-98"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
-                <span>Đặt Mua Ngay Tác Phẩm</span>
+                <span>Mua ngay</span>
               </button>
             </div>
 
             {/* 3 Cam kết bảo chứng từ xưởng gốm (Atelier Guarantees) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-xl bg-[#f6f0e8] border border-[#e6e0d6] flex flex-col items-center text-center">
-                <span className="w-8 h-8 rounded-full bg-[#faefe4] text-[#c2652a] flex items-center justify-center mb-1.5">
+              <div className="p-3.5 rounded-xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col items-center text-center">
+                <span className="w-8 h-8 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center mb-1.5">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -696,14 +722,14 @@ export const ProductDetailPage = () => {
                     />
                   </svg>
                 </span>
-                <span className="text-xs font-semibold text-[#3a302a]">Bảo Hiểm Bể Vỡ 100%</span>
-                <span className="text-[10px] text-[#78706a] mt-0.5">
+                <span className="text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA]">Bảo Hiểm Bể Vỡ 100%</span>
+                <span className="text-[10px] text-[#78706a] dark:text-[#FAF3EA] mt-0.5">
                   Đổi mới hoặc hoàn tiền tức thì
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#f6f0e8] border border-[#e6e0d6] flex flex-col items-center text-center">
-                <span className="w-8 h-8 rounded-full bg-[#faefe4] text-[#c2652a] flex items-center justify-center mb-1.5">
+              <div className="p-3.5 rounded-xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col items-center text-center">
+                <span className="w-8 h-8 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center mb-1.5">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -713,14 +739,14 @@ export const ProductDetailPage = () => {
                     />
                   </svg>
                 </span>
-                <span className="text-xs font-semibold text-[#3a302a]">Hộp Gấm & Chứng Thư</span>
-                <span className="text-[10px] text-[#78706a] mt-0.5">
+                <span className="text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA]">Hộp Gấm & Chứng Thư</span>
+                <span className="text-[10px] text-[#78706a] dark:text-[#FAF3EA] mt-0.5">
                   Bọc nhung lụa sang trọng độc bản
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#f6f0e8] border border-[#e6e0d6] flex flex-col items-center text-center">
-                <span className="w-8 h-8 rounded-full bg-[#faefe4] text-[#c2652a] flex items-center justify-center mb-1.5">
+              <div className="p-3.5 rounded-xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col items-center text-center">
+                <span className="w-8 h-8 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center mb-1.5">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -730,8 +756,8 @@ export const ProductDetailPage = () => {
                     />
                   </svg>
                 </span>
-                <span className="text-xs font-semibold text-[#3a302a]">Kiểm Men Trước Nhận</span>
-                <span className="text-[10px] text-[#78706a] mt-0.5">
+                <span className="text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA]">Kiểm Men Trước Nhận</span>
+                <span className="text-[10px] text-[#78706a] dark:text-[#FAF3EA] mt-0.5">
                   Đồng kiểm màu men hỏa biến tại gia
                 </span>
               </div>
@@ -742,37 +768,47 @@ export const ProductDetailPage = () => {
         {/* ========================================================= */}
         {/* 3. KHU VỰC ĐÁNH GIÁ - BÌNH LUẬN */}
         {/* ========================================================= */}
-        <section className="mt-16 sm:mt-24 pt-10 border-t border-[#e6dcce]">
+        <section className="mt-16 sm:mt-24 pt-10 border-t border-[#e6dcce] dark:border-[var(--dark-border)]">
           <div className="mb-6">
-            <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#3a302a]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#3a302a] dark:text-[#FAF3EA]">
               Đánh Giá - Bình Luận
             </h2>
-            <p className="text-xs text-[#78706a] mt-1">
+            <p className="text-xs text-[#78706a] dark:text-[#FAF3EA] mt-1">
               Ý kiến đánh giá và cảm nhận thực tế từ những khách hàng đã sở hữu tác phẩm.
             </p>
           </div>
 
           {/* Khối thống kê điểm đánh giá */}
-          <div className="p-6 bg-white rounded-2xl border border-[#ebdcd0] mb-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
+          <div className="p-6 bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] mb-6 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
             <div className="flex items-center gap-4">
               <div className="text-center sm:text-left">
-                <span className="font-serif text-4xl sm:text-5xl font-bold text-[#c2652a]">
-                  {product.rating}
+                <span className="font-serif text-4xl sm:text-5xl font-bold text-[#c2652a] dark:text-[#E9AD75]">
+                  {product.rating > 0 ? product.rating.toFixed(1) : '5.0'}
                 </span>
                 <div className="flex text-amber-500 mt-1">
                   {[...Array(5)].map((_, i) => (
-                    <svg key={i} className="w-4 h-4 fill-current" viewBox="0 0 20 20">
+                    <svg
+                      key={i}
+                      className={`w-4 h-4 ${
+                        product.rating > 0 && i < Math.round(product.rating)
+                          ? 'fill-current'
+                          : 'text-[#d8d0c8] fill-current'
+                      }`}
+                      viewBox="0 0 20 20"
+                    >
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                     </svg>
                   ))}
                 </div>
-                <span className="text-[11px] text-[#78706a] block mt-1">
-                  Dựa trên {reviewsList.length + 25} lời thẩm định và bình luận thực tế
+                <span className="text-[11px] text-[#78706a] dark:text-[#FAF3EA] block mt-1">
+                  {reviewsList.length > 0
+                    ? `Dựa trên ${reviewsList.length} lời thẩm định và bình luận thực tế`
+                    : 'Chưa có lượt đánh giá nào'}
                 </span>
               </div>
             </div>
 
-            <div className="text-xs text-[#78706a] flex items-center gap-2 bg-[#faf5ee] px-3.5 py-2 rounded-xl border border-[#ebdcd0]">
+            <div className="text-xs text-[#78706a] dark:text-[#FAF3EA] flex items-center gap-2 bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] px-3.5 py-2 rounded-xl border border-[#ebdcd0] dark:border-[var(--dark-border)]">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>100% đánh giá từ khách hàng đã nghiệm thu gốm tại gia</span>
             </div>
@@ -780,20 +816,25 @@ export const ProductDetailPage = () => {
 
           {/* Danh sách bình luận */}
           <div className="space-y-4">
-            {reviewsList.map((rev) => (
+            {reviewsList.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#78706a] dark:text-[#FAF3EA] bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)]">
+                Chưa có lời thẩm định nào cho tác phẩm này. Quý khách sở hữu tác phẩm có thể để lại cảm nhận sau khi hoàn tất đơn hàng.
+              </div>
+            ) : (
+              reviewsList.map((rev) => (
               <div
                 key={rev.id}
-                className="p-5 bg-white rounded-2xl border border-[#ebdcd0] shadow-2xs space-y-3"
+                className="p-5 bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] shadow-2xs space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-[#3a302a]">{rev.author}</span>
-                    <span className="text-[10px] text-[#78706a]">({rev.location})</span>
-                    <span className="text-[10px] bg-[#faefe4] text-[#c2652a] px-2 py-0.5 rounded-full font-medium">
+                    <span className="font-semibold text-xs text-[#3a302a] dark:text-[#FAF3EA]">{rev.author}</span>
+                    <span className="text-[10px] text-[#78706a] dark:text-[#FAF3EA]">({rev.location})</span>
+                    <span className="text-[10px] bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] px-2 py-0.5 rounded-full font-medium">
                       {rev.badge}
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#9a9088] font-mono">{rev.date}</span>
+                  <span className="text-[11px] text-[#9a9088] dark:text-[#C6B5A7] font-mono">{rev.date}</span>
                 </div>
 
                 <div className="flex text-amber-500">
@@ -804,7 +845,7 @@ export const ProductDetailPage = () => {
                   ))}
                 </div>
 
-                <p className="text-xs text-[#605850] leading-relaxed">
+                <p className="text-xs text-[#605850] dark:text-[#FAF3EA] leading-relaxed">
                   {rev.content}
                 </p>
 
@@ -821,7 +862,7 @@ export const ProductDetailPage = () => {
                             alt: `Hình ảnh thực tế từ ${rev.author} - Ảnh ${imgIdx + 1}`,
                           })
                         }
-                        className="relative w-16 h-16 sm:w-20 sm:h-20 overflow-hidden border border-[#ebdcd0] hover:border-[#c2652a] hover:opacity-95 transition-all shadow-2xs group cursor-zoom-in"
+                        className="relative w-16 h-16 sm:w-20 sm:h-20 overflow-hidden border border-[#ebdcd0] dark:border-[var(--dark-border)] hover:border-[#c2652a] hover:opacity-95 transition-all shadow-2xs group cursor-zoom-in"
                         title="Bấm để xem ảnh phóng to"
                       >
                         <img
@@ -849,31 +890,58 @@ export const ProductDetailPage = () => {
                     ))}
                   </div>
                 )}
+
+                {/* LỜI HỒI ĐÁP TỪ XƯỞNG GỐM (SHOP ADMIN REPLY) */}
+                {rev.adminReply && (
+                  <div className="mt-3 p-3.5 sm:p-4 rounded-xl bg-[#f7f2eb] dark:bg-[var(--dark-bg-card)] border border-[#e8ded2] dark:border-[var(--dark-border-subtle)] space-y-1.5 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c2652a] dark:text-[#E9AD75]">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                          />
+                        </svg>
+                        <span>Phản hồi từ Xưởng Hữu Nhật</span>
+                      </div>
+                      {rev.replyAt && (
+                        <span className="text-[10px] text-[#8a7a6c] dark:text-[#FAF3EA] font-mono">
+                          {new Date(rev.replyAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#524337] dark:text-[#FAF3EA] leading-relaxed italic">
+                      “{rev.adminReply}”
+                    </p>
+                  </div>
+                )}
               </div>
-            ))}
+            )))}
           </div>
         </section>
 
         {/* ========================================================= */}
         {/* 4. SẢN PHẨM LIÊN QUAN */}
         {/* ========================================================= */}
-        <section className="mt-16 sm:mt-24 pt-12 border-t border-[#e6dcce]">
+        <section className="mt-16 sm:mt-24 pt-12 border-t border-[#e6dcce] dark:border-[var(--dark-border)]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="text-xs font-sans font-bold uppercase tracking-wider text-[#c2652a]">
+              <span className="text-xs font-sans font-bold uppercase tracking-wider text-[#c2652a] dark:text-[#E9AD75]">
                 Gợi ý cho bạn
               </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#3a302a] mt-1">
+              <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#3a302a] dark:text-[#FAF3EA] mt-1">
                 Sản Phẩm Liên Quan
               </h2>
-              <p className="text-xs text-[#78706a] mt-1">
-                Các tác phẩm gốm mộc nung củi liên quan, dễ dàng kết hợp và bài trí đồng điệu.
+              <p className="text-xs text-[#78706a] dark:text-[#FAF3EA] mt-1">
+                Các tác phẩm gốm sứ nghệ thuật liên quan, dễ dàng kết hợp và bài trí đồng điệu.
               </p>
             </div>
 
             <Link
               to={ROUTES.COLLECTION}
-              className="text-xs font-semibold text-[#c2652a] hover:text-[#aa541e] flex items-center gap-1 transition-colors self-start sm:self-auto"
+              className="text-xs font-semibold text-[#c2652a] dark:text-[#E9AD75] hover:text-[#aa541e] flex items-center gap-1 transition-colors self-start sm:self-auto"
             >
               <span>Xem Tất Cả Sản Phẩm</span>
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -899,23 +967,23 @@ export const ProductDetailPage = () => {
           onClick={() => setIsReviewModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-2xl border border-[#ebdcd0] shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+            className="relative w-full max-w-lg bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Tiêu đề & Nút đóng */}
-            <div className="flex items-center justify-between pb-4 border-b border-[#f2ece4] mb-5">
+            <div className="flex items-center justify-between pb-4 border-b border-[#f2ece4] dark:border-[#26201b] mb-5">
               <div>
-                <h3 className="font-serif text-xl font-bold text-[#3a302a]">
+                <h3 className="font-serif text-xl font-bold text-[#3a302a] dark:text-[#FAF3EA]">
                   Viết Đánh Giá - Bình Luận
                 </h3>
-                <p className="text-xs text-[#78706a] mt-0.5">
+                <p className="text-xs text-[#78706a] dark:text-[#FAF3EA] mt-0.5">
                   Chia sẻ cảm nhận và hình ảnh thực tế của tác phẩm
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsReviewModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#f2ece4] text-[#605850] hover:text-[#c2652a] flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-full bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] text-[#605850] dark:text-[#FAF3EA] hover:text-[#c2652a] flex items-center justify-center transition-colors"
                 aria-label="Đóng biểu mẫu"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -927,7 +995,7 @@ export const ProductDetailPage = () => {
             <form onSubmit={handleSubmitReview} className="space-y-4">
               {/* Chọn số sao thẩm định */}
               <div>
-                <label className="block text-xs font-semibold text-[#3a302a] mb-1.5">
+                <label className="block text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA] mb-1.5">
                   Mức độ hài lòng của Quý khách:
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -954,7 +1022,7 @@ export const ProductDetailPage = () => {
                       </button>
                     );
                   })}
-                  <span className="text-xs font-bold text-[#c2652a] ml-2">
+                  <span className="text-xs font-bold text-[#c2652a] dark:text-[#E9AD75] ml-2">
                     {reviewRating === 5
                       ? 'Rất Tuyệt Vời (5/5)'
                       : reviewRating === 4
@@ -967,7 +1035,7 @@ export const ProductDetailPage = () => {
               {/* Họ tên & Tỉnh thành */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#3a302a] mb-1">
+                  <label className="block text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA] mb-1">
                     Họ và tên <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -976,11 +1044,11 @@ export const ProductDetailPage = () => {
                     placeholder="Ví dụ: Hoàng Tuấn Long"
                     value={reviewAuthor}
                     onChange={(e) => setReviewAuthor(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#d8d0c8] bg-[#faf5ee] text-[#3a302a] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#d8d0c8] dark:border-[var(--dark-border)] bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] text-[#3a302a] dark:text-[#FAF3EA] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white dark:focus:bg-[#1c1815]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#3a302a] mb-1">
+                  <label className="block text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA] mb-1">
                     Tỉnh / Thành phố
                   </label>
                   <input
@@ -988,14 +1056,14 @@ export const ProductDetailPage = () => {
                     placeholder="Ví dụ: Hà Nội, TP.HCM"
                     value={reviewLocation}
                     onChange={(e) => setReviewLocation(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#d8d0c8] bg-[#faf5ee] text-[#3a302a] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#d8d0c8] dark:border-[var(--dark-border)] bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] text-[#3a302a] dark:text-[#FAF3EA] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white dark:focus:bg-[#1c1815]"
                   />
                 </div>
               </div>
 
               {/* Nội dung đánh giá */}
               <div>
-                <label className="block text-xs font-semibold text-[#3a302a] mb-1">
+                <label className="block text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA] mb-1">
                   Cảm nhận về tác phẩm <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -1004,17 +1072,17 @@ export const ProductDetailPage = () => {
                   placeholder="Hãy chia sẻ về chất gốm, độ dày dặn, màu sắc men tro hoặc trải nghiệm bài trí..."
                   value={reviewContent}
                   onChange={(e) => setReviewContent(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#d8d0c8] bg-[#faf5ee] text-[#3a302a] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white resize-none"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#d8d0c8] dark:border-[var(--dark-border)] bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] text-[#3a302a] dark:text-[#FAF3EA] focus:outline-none focus:ring-1 focus:ring-[#c2652a] focus:bg-white dark:focus:bg-[#1c1815] resize-none"
                 />
               </div>
 
               {/* ĐÍNH KÈM NHIỀU HÌNH ẢNH THỰC TẾ */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-[#3a302a]">
+                  <label className="text-xs font-semibold text-[#3a302a] dark:text-[#FAF3EA]">
                     Đính kèm hình ảnh thực tế:
                   </label>
-                  <span className="text-[11px] text-[#78706a]">
+                  <span className="text-[11px] text-[#78706a] dark:text-[#FAF3EA]">
                     {reviewImages.length}/5 hình ảnh
                   </span>
                 </div>
@@ -1034,8 +1102,8 @@ export const ProductDetailPage = () => {
                   htmlFor="review-image-input"
                   className={`w-full py-3 px-4 border-2 border-dashed rounded-xl flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-colors ${
                     reviewImages.length >= 5
-                      ? 'border-[#d8d0c8] bg-[#f6f0e8] text-[#9a9088] cursor-not-allowed'
-                      : 'border-[#c2652a]/40 bg-[#faefe4]/40 hover:bg-[#faefe4] text-[#c2652a]'
+                      ? 'border-[#d8d0c8] dark:border-[var(--dark-border)] bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] text-[#9a9088] dark:text-[#C6B5A7] cursor-not-allowed'
+                      : 'border-[#c2652a]/40 bg-[#faefe4]/40 hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)] text-[#c2652a] dark:text-[#E9AD75]'
                   }`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1059,7 +1127,7 @@ export const ProductDetailPage = () => {
                     {reviewImages.map((dataUrl, idx) => (
                       <div
                         key={idx}
-                        className="relative w-16 h-16 overflow-hidden border border-[#ebdcd0] shadow-2xs group"
+                        className="relative w-16 h-16 overflow-hidden border border-[#ebdcd0] dark:border-[var(--dark-border)] shadow-2xs group"
                       >
                         <img
                           src={dataUrl}
@@ -1083,11 +1151,11 @@ export const ProductDetailPage = () => {
               </div>
 
               {/* Nút thao tác biểu mẫu */}
-              <div className="pt-3 border-t border-[#f2ece4] flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#f2ece4] dark:border-[#26201b] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsReviewModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#d8d0c8] text-[#605850] hover:bg-[#f6f0e8] text-xs font-semibold transition-colors"
+                  className="px-4 py-2 rounded-xl border border-[#d8d0c8] dark:border-[var(--dark-border)] text-[#605850] dark:text-[#FAF3EA] hover:bg-[#f6f0e8] dark:hover:bg-[var(--dark-bg-card-hover)] text-xs font-semibold transition-colors"
                 >
                   Hủy bỏ
                 </button>
@@ -1138,6 +1206,104 @@ export const ProductDetailPage = () => {
           </div>
         </div>
       )}
+
+      {/* ========================================================= */}
+      {/* 7. MODAL TRẢI NGHIỆM 3D VÀ WEBAR TÁC PHẨM GỐM            */}
+      {/* ========================================================= */}
+      <Modal
+        isOpen={is3DModalOpen}
+        onClose={() => setIs3DModalOpen(false)}
+        title={`Trải nghiệm 3D - ${product?.title || 'Tác phẩm gốm'}`}
+        subtitle="Xoay 360° ngắm men gốm và ướm thử vào không gian thực tế"
+        maxWidth="xl"
+      >
+        <div className="flex flex-col md:flex-row gap-6 p-4 sm:p-6">
+          {/* CỘT 1: KHUNG XEM 3D */}
+          <div className="flex-1 h-[380px] sm:h-[420px] bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] rounded-2xl border border-[#e6e0d6] dark:border-[var(--dark-border)] flex flex-col items-center justify-center relative overflow-hidden">
+            {product?.glbUrl ? (
+              <model-viewer
+                src={product.glbUrl}
+                ar-placement={product.arPlacement || 'floor'}
+                camera-controls
+                auto-rotate
+                shadow-intensity="1"
+                style={{ width: '100%', height: '100%', minHeight: '380px' }}
+              />
+            ) : (
+              /* KHUNG CHỜ KHI SẢN PHẨM CHƯA CÓ FILE 3D */
+              <div className="flex flex-col items-center text-center p-6">
+                <div className="w-16 h-16 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] flex items-center justify-center mb-3">
+                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg>
+                </div>
+                <p className="font-serif font-medium text-lg text-[#3a302a] dark:text-[#FAF3EA] mb-1">
+                  Chưa có mô hình 3D tương tác
+                </p>
+                <p className="text-xs text-[#78706a] dark:text-[#FAF3EA] max-w-xs">
+                  Tác phẩm này hiện chưa được dựng bản quét 3D. Quý khách vui lòng xem ảnh chi tiết các góc chụp.
+                </p>
+              </div>
+            )}
+            <span className="absolute bottom-3 left-3 text-[11px] bg-black/40 text-white px-2.5 py-1 rounded-md backdrop-blur-xs">
+              Giữ chuột trái để xoay 360°
+            </span>
+          </div>
+
+          {/* CỘT 2: KHU VỰC CHIẾU THỬ AR VÀO PHÒNG */}
+          <div className="w-full md:w-80 flex flex-col justify-between p-5 rounded-2xl bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] border border-[#e6e0d6] dark:border-[var(--dark-border)]">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <h4 className="font-serif font-semibold text-base text-[#3a302a] dark:text-[#FAF3EA]">
+                  Ướm thử vào phòng (AR)
+                </h4>
+              </div>
+              <p className="text-xs text-[#605850] dark:text-[#FAF3EA] leading-relaxed mb-4">
+                Chiếu trực tiếp tác phẩm này lên mặt bàn trà hoặc sàn nhà thật đúng tỉ lệ 1:1 qua camera.
+              </p>
+
+              {/* LOGIC PHÂN BIỆT THIẾT BỊ: */}
+              {isMobileDevice ? (
+                /* TRƯỜNG HỢP 1: NẾU ĐANG TRÊN ĐIỆN THOẠI -> BẤM NÚT BẬT CAMERA LUÔN */
+                <button
+                  type="button"
+                  onClick={() => {
+                    const webarServer = product?.webarUrl || "https://your-webar-server.trycloudflare.com";
+                    window.open(`${webarServer}?productId=${product?.id}`, '_blank');
+                  }}
+                  className="w-full py-3.5 px-4 rounded-xl bg-[#c2652a] hover:bg-[#aa541e] text-white text-xs font-semibold tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                >
+                  <span>Bật Camera chiếu vào phòng ngay</span>
+                </button>
+              ) : (
+                /* TRƯỜNG HỢP 2: NẾU ĐANG TRÊN MÁY TÍNH -> HIỆN MÃ QR CODE */
+                <div className="flex flex-col items-center p-4 bg-white dark:bg-[var(--dark-bg-card)] rounded-xl border border-[#e6e0d6] dark:border-[var(--dark-border)] shadow-2xs">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
+                      product?.webarUrl ? `${product.webarUrl}?productId=${product?.id}` : window.location.href
+                    )}`}
+                    alt="Mã QR xem AR"
+                    className="w-36 h-36 bg-white p-1 object-contain mb-3"
+                  />
+                  <p className="text-[11px] text-center text-[#78706a] dark:text-[#FAF3EA] leading-tight">
+                    Dùng camera điện thoại quét mã này để bật camera chiếu vào nhà bạn.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Thông số kích thước chuẩn để khách ướm thử */}
+            <div className="mt-4 pt-3 border-t border-[#e6e0d6]/80 text-[11px] text-[#78706a] dark:text-[#FAF3EA] flex justify-between">
+              <span>Tỉ lệ thực tế:</span>
+              <span className="font-medium text-[#3a302a] dark:text-[#FAF3EA]">
+                {product?.dimensions
+                  ? `Cao ${product.dimensions.height}cm × Rộng ${product.dimensions.width}cm`
+                  : 'Cao 30.5cm × Rộng 18cm'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

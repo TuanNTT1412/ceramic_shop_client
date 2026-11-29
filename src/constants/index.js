@@ -112,7 +112,54 @@ export const STORAGE_KEYS = {
 };
 
 // ==========================================
-// 6. ROUTE PATH CONSTANTS
+// 6. TRẠNG THÁI & LÝ DO ĐỔI TRẢ (RETURN TICKET)
+// ==========================================
+export const RETURN_STATUS = {
+  DRAFT_INSPECTING: 'DRAFT_INSPECTING',
+  CANCELLED_BY_CUSTOMER: 'CANCELLED_BY_CUSTOMER',
+  TICKET_SUBMITTED: 'TICKET_SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+};
+
+export const RETURN_STATUS_MAP = {
+  [RETURN_STATUS.DRAFT_INSPECTING]: {
+    label: 'Đang quét ảnh AI',
+    color: 'bg-amber-50 text-amber-800 border-amber-200',
+    dotColor: 'bg-amber-500',
+  },
+  [RETURN_STATUS.CANCELLED_BY_CUSTOMER]: {
+    label: 'Khách đã hủy',
+    color: 'bg-stone-100 text-stone-600 border-stone-200',
+    dotColor: 'bg-stone-400',
+  },
+  [RETURN_STATUS.TICKET_SUBMITTED]: {
+    label: 'Chờ duyệt hoàn tiền',
+    color: 'bg-blue-50 text-blue-800 border-blue-200',
+    dotColor: 'bg-blue-500',
+  },
+  [RETURN_STATUS.APPROVED]: {
+    label: 'Đã duyệt hoàn tiền',
+    color: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    dotColor: 'bg-emerald-500',
+  },
+  [RETURN_STATUS.REJECTED]: {
+    label: 'Đã từ chối',
+    color: 'bg-rose-50 text-rose-800 border-rose-200',
+    dotColor: 'bg-rose-500',
+  },
+};
+
+export const RETURN_REASONS = [
+  { value: 'DAMAGED_IN_TRANSIT', label: 'Vỡ hoặc nứt trong quá trình vận chuyển' },
+  { value: 'DEFECTIVE_PRODUCT', label: 'Lỗi men, nứt chân chim lò nung, lỗi kỹ thuật gốm' },
+  { value: 'WRONG_ITEM', label: 'Xưởng giao sai tác phẩm hoặc sai phân loại' },
+  { value: 'NOT_AS_DESCRIBED', label: 'Tác phẩm không đúng như mô tả / hình ảnh' },
+  { value: 'OTHER', label: 'Lý do khác' },
+];
+
+// ==========================================
+// 7. ROUTE PATH CONSTANTS
 // ==========================================
 export const ROUTES = {
   HOME: '/',
@@ -124,6 +171,7 @@ export const ROUTES = {
   CHECKOUT: '/checkout',
   MY_ORDERS: '/my-orders',
   MY_ORDER_DETAIL: '/my-orders/:id',
+  RETURN_REQUEST: '/return-request/:orderId',
   PROFILE: '/profile',
   LOGIN: '/login',
   REGISTER: '/register',
@@ -134,6 +182,7 @@ export const ROUTES = {
     PRODUCTS: '/admin/products',
     CATEGORIES: '/admin/categories',
     ORDERS: '/admin/orders',
+    RETURNS: '/admin/returns',
     USERS: '/admin/users',
     REVIEWS: '/admin/reviews',
   },
