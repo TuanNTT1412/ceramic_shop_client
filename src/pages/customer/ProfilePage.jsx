@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useToast } from '../../context';
 import { userApi } from '../../api';
 import { ROUTES } from '../../constants';
-import { formatPhoneNumber, cleanPhoneNumber } from '../../utils/format';
+import { formatPhoneNumber, validateVietnamesePhone } from '../../utils/format';
 
 export const ProfilePage = () => {
   const { user, isAuthenticated, updateProfile: authUpdateProfile, refreshProfile } = useAuth();
@@ -36,11 +36,7 @@ export const ProfilePage = () => {
 
   // Trạng thái Form Đổi mật khẩu
   const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showCurrentPass, setShowCurrentPass] = useState(false);
-  const [showNewPass, setShowNewPass] = useState(false);
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [isChangingPass, setIsChangingPass] = useState(false);
 
   // Ngày tham gia xưởng
@@ -170,10 +166,9 @@ export const ProfilePage = () => {
       return;
     }
 
-    const cleanPhone = cleanPhoneNumber(modalReceiverPhone);
-    const phoneRegex = /(84|0[3|5|7|8|9])+([0-9]{8})\b/;
-    if (!phoneRegex.test(cleanPhone)) {
-      toast.warning('Số điện thoại không hợp lệ (cần 10 chữ số, ví dụ: 0911.111.111)');
+    const { valid: isPhoneValid, phone: cleanPhone, error: phoneError } = validateVietnamesePhone(modalReceiverPhone);
+    if (!isPhoneValid) {
+      toast.warning(phoneError);
       return;
     }
 
@@ -298,24 +293,12 @@ export const ProfilePage = () => {
       return;
     }
 
-    if (newPassword.length < 6) {
-      toast.warning('Mật khẩu mới phải có ít nhất 6 ký tự');
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      toast.warning('Xác nhận mật khẩu mới không trùng khớp');
-      return;
-    }
-
     setIsChangingPass(true);
     try {
       if (isAuthenticated) {
-        await userApi.changePassword({ currentPassword, newPassword });
-        toast.success('Cập nhật mật khẩu bảo mật thành công!');
+        await userApi.changePassword({ currentPassword });
+        toast.success('Hãy mở email để xác nhận và đặt mật khẩu mới.');
         setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
       } else {
         toast.info('Tính năng đổi mật khẩu yêu cầu đăng nhập tài khoản thực tế.');
       }
@@ -796,71 +779,6 @@ export const ProfilePage = () => {
                     </div>
                   </div>
 
-                  {/* Mật khẩu mới */}
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <label
-                        className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
-                        htmlFor="newPassword"
-                      >
-                        Mật khẩu mới <span className="text-primary">*</span>
-                      </label>
-                      <span className="text-[11px] text-secondary italic">
-                        Tối thiểu 6 ký tự
-                      </span>
-                    </div>
-                    <div className="relative">
-                      <input
-                        id="newPassword"
-                        type={showNewPass ? 'text' : 'password'}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Nhập mật khẩu mới"
-                        required
-                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowNewPass(!showNewPass)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f6f0e8] cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">
-                          {showNewPass ? 'visibility_off' : 'visibility'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Xác nhận mật khẩu mới */}
-                  <div className="flex flex-col gap-2">
-                    <label
-                      className="text-xs font-label uppercase tracking-wider font-semibold text-on-surface dark:text-[#f6f0e8]"
-                      htmlFor="confirmPassword"
-                    >
-                      Xác nhận mật khẩu mới <span className="text-primary">*</span>
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="confirmPassword"
-                        type={showConfirmPass ? 'text' : 'password'}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Nhập lại mật khẩu mới"
-                        required
-                        className="w-full pl-4 pr-12 py-3 bg-surface dark:bg-[var(--dark-bg-page)] rounded-xl text-sm text-on-surface dark:text-[#f6f0e8] focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all font-body placeholder:text-outline border border-outline-variant/40 dark:border-[var(--dark-border)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPass(!showConfirmPass)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface dark:hover:text-[#f6f0e8] cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">
-                          {showConfirmPass ? 'visibility_off' : 'visibility'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
                   {/* CTA Cập nhật */}
                   <div className="flex items-center justify-start pt-2">
                     <button
@@ -869,7 +787,7 @@ export const ProfilePage = () => {
                       className="px-8 py-3.5 rounded-xl bg-primary text-on-primary font-medium text-sm shadow-[0_4px_16px_rgba(217,119,54,0.3)] hover:bg-[#ea8a4b] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <span className="material-symbols-outlined text-[18px]">key</span>
-                      {isChangingPass ? 'Đang cập nhật...' : 'Cập nhật mật khẩu mới'}
+                      {isChangingPass ? 'Đang gửi...' : 'Gửi email xác nhận'}
                     </button>
                   </div>
                 </form>

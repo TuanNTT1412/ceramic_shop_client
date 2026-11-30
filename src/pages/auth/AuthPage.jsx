@@ -1,37 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, useToast, useTheme } from '../../context';
+import { authApi } from '../../api';
 import { ROUTES } from '../../constants';
 import { getErrorMessage } from '../../utils/format';
 
-const ROLE_DATA = {
-  CUSTOMER: {
-    email: 'customer@ceramic.com',
-    password: '123456',
-    name: 'Nguyễn Văn Khách',
-    desc: 'Mặc định: Khách hàng mua sắm & thưởng lãm',
-  },
-  STAFF: {
-    email: 'staff@ceramic.com',
-    password: '123456',
-    name: 'Nhân viên Bán hàng',
-    desc: 'STAFF: Quản lý xưởng & giám tuyển sản phẩm',
-  },
-  ADMIN: {
-    email: 'admin@ceramic.com',
-    password: '123456',
-    name: 'Quản trị viên Hệ thống',
-    desc: 'ADMIN: Quản trị hạ tầng phân quyền & phân tích',
-  },
-};
-
 export const AuthPage = ({ initialTab = 'login' }) => {
   const [currentTab, setCurrentTab] = useState(initialTab);
-  const [currentRole, setCurrentRole] = useState('CUSTOMER');
 
   // Form states
-  const [loginEmail, setLoginEmail] = useState(ROLE_DATA.CUSTOMER.email);
-  const [loginPassword, setLoginPassword] = useState(ROLE_DATA.CUSTOMER.password);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
@@ -43,6 +22,8 @@ export const AuthPage = ({ initialTab = 'login' }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusBanner, setStatusBanner] = useState(null); // { type, icon, title, desc }
 
+  const [activationEmail, setActivationEmail] = useState('');
+
   const { login, register } = useAuth();
   const { isDark } = useTheme();
   const toast = useToast();
@@ -53,20 +34,10 @@ export const AuthPage = ({ initialTab = 'login' }) => {
   const rawRedirect = searchParams.get('redirect');
   const redirectTarget = rawRedirect ? decodeURIComponent(rawRedirect) : location.state?.from?.pathname;
 
-  // Chọn vai trò mô phỏng (Role Simulator)
-  const handleSelectRole = (role) => {
-    setCurrentRole(role);
-    setLoginEmail(ROLE_DATA[role].email);
-    setLoginPassword(ROLE_DATA[role].password);
-    // Nếu chọn Nhân viên hoặc Quản trị, tự động khóa về tab đăng nhập
-    if (role !== 'CUSTOMER') {
-      setCurrentTab('login');
-    }
-  };
-
   // Đổi tab Đăng nhập / Đăng ký
   const handleSwitchTab = (tab) => {
     setCurrentTab(tab);
+    setActivationEmail('');
     setStatusBanner(null);
   };
 
@@ -75,6 +46,7 @@ export const AuthPage = ({ initialTab = 'login' }) => {
     e.preventDefault();
     setIsSubmitting(true);
     setStatusBanner(null);
+    setActivationEmail('');
 
     try {
       // Thử gọi login thật từ AuthContext (đấu nối BE)
@@ -98,121 +70,56 @@ export const AuthPage = ({ initialTab = 'login' }) => {
         }
       }, 800);
     } catch (err) {
-      // Nếu BE chưa chạy hoặc sai tài khoản, cung cấp chế độ demo mượt mà
-      console.warn('Đăng nhập server lỗi hoặc offline, kích hoạt chế độ demo:', err);
-      const isNetworkOrNotFound =
-        !err.response ||
-        [404, 500, 502, 503, 504].includes(err.response?.status) ||
-        err.code === 'ERR_NETWORK' ||
-        err.message?.includes('502');
-
-      if (isNetworkOrNotFound) {
-        const roleLabel =
-          currentRole === 'ADMIN' ? 'Quản trị viên' : currentRole === 'STAFF' ? 'Nhân viên' : 'Quý khách';
-        setStatusBanner({
-          type: 'success',
-          icon: 'check_circle',
-          title: 'Đăng nhập thành công',
-          desc: `Chào mừng ${roleLabel}. Hệ thống đang chuyển hướng...`,
-        });
-        toast.success(`Đăng nhập thành công!`);
-        setTimeout(() => {
-          if (currentRole === 'ADMIN') {
-            navigate(ROUTES.ADMIN.DASHBOARD);
-          } else if (redirectTarget) {
-            navigate(redirectTarget);
-          } else {
-            navigate(ROUTES.HOME);
-          }
-        }, 1000);
-      } else {
-        const message = getErrorMessage(err, 'Đăng nhập không thành công. Vui lòng kiểm tra lại.');
-        setStatusBanner({
-          type: 'error',
-          icon: 'error',
-          title: 'Đăng nhập thất bại',
-          desc: message,
-        });
-        toast.error(message);
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        setActivationEmail(loginEmail);
       }
+      setStatusBanner({
+        type: 'error', icon: 'error', title: 'Đăng nhập thất bại',
+        desc: getErrorMessage(err, 'Đăng nhập không thành công. Vui lòng thử lại.'),
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Submit Đăng ký
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     setStatusBanner(null);
-
+    setActivationEmail('');
     try {
-      await register({ name: regName, email: regEmail, password: regPassword });
-      toast.success('Đăng ký tài khoản thành công!');
-
+      const result = await register({ name: regName, email: regEmail, password: regPassword });
+      setRegPassword('');
+      setActivationEmail(regEmail);
       setStatusBanner({
-        type: 'success',
-        icon: 'celebration',
-        title: 'Đăng ký tài khoản thành công',
-        desc: `Chào mừng ${regName}. Hệ thống đang tự động đăng nhập và chuyển hướng...`,
+        type: result.emailSent ? 'success' : 'error',
+        icon: result.emailSent ? 'mail' : 'error',
+        title: 'Đã tạo tài khoản',
+        desc: result.emailSent
+          ? 'Hãy mở email để xác thực tài khoản trước khi đăng nhập.'
+          : 'Chưa gửi được email xác thực. Vui lòng đợi 2 phút rồi yêu cầu gửi lại.',
       });
-
-      // Tự động đăng nhập ngay sau khi đăng ký thành công
-      let loggedUser = null;
-      try {
-        loggedUser = await login({ email: regEmail, password: regPassword });
-      } catch (loginErr) {
-        console.warn('Tự động đăng nhập sau đăng ký không thành công:', loginErr);
-      }
-
-      setTimeout(() => {
-        if (loggedUser?.role === 'ADMIN') {
-          navigate(ROUTES.ADMIN.DASHBOARD);
-        } else if (redirectTarget) {
-          navigate(redirectTarget);
-        } else {
-          navigate(ROUTES.HOME);
-        }
-      }, 1000);
     } catch (err) {
-      const isNetworkOrNotFound =
-        !err.response ||
-        [404, 500, 502, 503, 504].includes(err.response?.status) ||
-        err.code === 'ERR_NETWORK' ||
-        err.message?.includes('502');
+      if (err.response?.data?.code === 'EMAIL_IN_USE') setActivationEmail(regEmail);
+      setStatusBanner({
+        type: 'error', icon: 'error', title: 'Đăng ký thất bại',
+        desc: getErrorMessage(err, 'Đăng ký không thành công. Vui lòng thử lại.'),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-      if (isNetworkOrNotFound) {
-        setStatusBanner({
-          type: 'success',
-          icon: 'celebration',
-          title: 'Đăng ký tài khoản thành công',
-          desc: `Chào mừng ${regName}. Hệ thống đang hoàn tất thiết lập và chuyển hướng...`,
-        });
-        toast.success('Khởi tạo tài khoản thành công!');
-
-        try {
-          await login({ email: regEmail, password: regPassword });
-        } catch (_) {}
-
-        setTimeout(() => {
-          if (currentRole === 'ADMIN') {
-            navigate(ROUTES.ADMIN.DASHBOARD);
-          } else if (redirectTarget) {
-            navigate(redirectTarget);
-          } else {
-            navigate(ROUTES.HOME);
-          }
-        }, 1000);
-      } else {
-        const message = getErrorMessage(err, 'Đăng ký không thành công. Vui lòng thử lại.');
-        setStatusBanner({
-          type: 'error',
-          icon: 'error',
-          title: 'Đăng ký thất bại',
-          desc: message,
-        });
-        toast.error(message);
-      }
+  const resendVerification = async () => {
+    setIsSubmitting(true);
+    try {
+      const result = await authApi.resendVerification(activationEmail);
+      setStatusBanner({ type: 'success', icon: 'mail', title: 'Đã nhận yêu cầu', desc: result.message });
+    } catch (err) {
+      setStatusBanner({
+        type: 'error', icon: 'error', title: 'Chưa gửi được yêu cầu',
+        desc: getErrorMessage(err, 'Vui lòng thử lại sau.'),
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -299,59 +206,10 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                   Không Gian Sứ Thấu Quang Hữu Nhật
                 </h1>
                 <p className="font-body text-sm sm:text-base text-on-surface-variant dark:text-[#FAF3EA] mt-2 font-light">
-                  {currentRole === 'CUSTOMER'
-                    ? 'Khởi đầu hành trình thưởng lãm và sở hữu các tác phẩm gốm sứ nghệ thuật độc bản.'
-                    : currentRole === 'STAFF'
-                    ? 'Cổng đăng nhập nghiệp vụ dành riêng cho Nhân viên quản lý xưởng và bán hàng.'
-                    : 'Cổng đăng nhập quản trị dành riêng cho Quản trị viên hệ thống Hữu Nhật.'}
+                  Khởi đầu hành trình thưởng lãm và sở hữu các tác phẩm gốm sứ nghệ thuật độc bản.
                 </p>
               </div>
 
-              {/* Role Simulator: Bộ Chuyển Đổi Mô Phỏng Vai Trò */}
-              <div className="mb-8">
-                <div className="grid grid-cols-3 gap-2.5 p-1.5 bg-surface-container dark:bg-[var(--dark-bg-section-alt)] rounded-2xl border border-transparent dark:border-[var(--dark-border)]">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectRole('CUSTOMER')}
-                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
-                      currentRole === 'CUSTOMER'
-                        ? 'bg-surface-container-lowest dark:bg-[var(--dark-bg-card-elevated)] text-on-surface dark:text-[#FAF3EA] shadow-xs'
-                        : 'text-on-surface-variant dark:text-[#C6B5A7] hover:text-on-surface dark:hover:text-[#FAF3EA]'
-                    }`}
-                  >
-                    <span className="font-label text-xs font-semibold">Khách Hàng</span>
-                  </button>
-
-                  {/* Nút Nhân Viên */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectRole('STAFF')}
-                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
-                      currentRole === 'STAFF'
-                        ? 'bg-surface-container-lowest dark:bg-[var(--dark-bg-card-elevated)] text-on-surface dark:text-[#FAF3EA] shadow-xs'
-                        : 'text-on-surface-variant dark:text-[#C6B5A7] hover:text-on-surface dark:hover:text-[#FAF3EA]'
-                    }`}
-                  >
-                    <span className="font-label text-xs font-semibold">Nhân Viên</span>
-                  </button>
-
-                  {/* Nút Quản Trị */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectRole('ADMIN')}
-                    className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
-                      currentRole === 'ADMIN'
-                        ? 'bg-surface-container-lowest dark:bg-[var(--dark-bg-card-elevated)] text-on-surface dark:text-[#FAF3EA] shadow-xs'
-                        : 'text-on-surface-variant dark:text-[#C6B5A7] hover:text-on-surface dark:hover:text-[#FAF3EA]'
-                    }`}
-                  >
-                    <span className="font-label text-xs font-semibold">Quản Trị</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Thanh Tabs: Chuyển Đổi Đăng Nhập / Đăng Ký (Chỉ hiển thị cho Khách Hàng) */}
-              {currentRole === 'CUSTOMER' ? (
                 <div className="flex items-center space-x-1 p-1 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-xl mb-8 border border-transparent dark:border-[var(--dark-border)]">
                   <button
                     type="button"
@@ -376,14 +234,6 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                     Đăng Ký Thành Viên
                   </button>
                 </div>
-              ) : (
-                <div className="mb-8 p-3.5 rounded-2xl bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] border border-outline-variant/30 dark:border-[var(--dark-border)] text-xs text-on-surface-variant dark:text-[#FAF3EA] flex items-center justify-between">
-                  <span className="font-semibold text-on-surface dark:text-[#FAF3EA]">Đăng Nhập Tài Khoản Nội Bộ</span>
-                  <span className="text-[11px] bg-primary/10 dark:bg-[var(--dark-bg-card-elevated)] text-primary dark:text-[#E9AD75] font-semibold px-2.5 py-1 rounded-full">
-                    {currentRole === 'ADMIN' ? 'Quyền Quản Trị Hệ Thống' : 'Quyền Nhân Viên'}
-                  </span>
-                </div>
-              )}
 
               {/* FORM ĐĂNG NHẬP */}
               {currentTab === 'login' && (
@@ -412,15 +262,11 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                       <label className="font-label text-xs uppercase tracking-wider text-secondary dark:text-[#FAF3EA] font-semibold block">
                         Mật Khẩu Bảo Mật
                       </label>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toast.info('Đã gửi liên kết khôi phục mật khẩu vào email đăng ký.')
-                        }
+                      <Link to="/forgot-password"
                         className="text-xs font-label text-primary dark:text-[#E9AD75] hover:underline transition-colors cursor-pointer"
                       >
                         Quên mật khẩu?
-                      </button>
+                      </Link>
                     </div>
                     <div className="relative">
                       <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary dark:text-[#C6B5A7] text-xl pointer-events-none">
@@ -574,6 +420,13 @@ export const AuthPage = ({ initialTab = 'login' }) => {
               )}
 
               {/* Banner Thông Báo Tình Trạng Phiên (Dynamic Feedback Banner) */}
+              {activationEmail && (
+                <button type="button" disabled={isSubmitting} onClick={resendVerification}
+                  className="mt-4 text-sm font-semibold text-primary hover:underline disabled:opacity-50">
+                  {isSubmitting ? 'Đang xử lý...' : 'Gửi lại email xác thực'}
+                </button>
+              )}
+
               {statusBanner && (
                 <div
                   className={`mt-6 p-4 rounded-xl flex items-start space-x-3 transition-all duration-300 animate-slide-up ${

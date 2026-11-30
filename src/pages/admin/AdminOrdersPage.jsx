@@ -293,6 +293,8 @@ export const AdminOrdersPage = () => {
             shippingFee: o.shippingFee || 0,
             paymentMethod: o.paymentMethod || 'COD',
             paymentStatus: o.paymentStatus || 'UNPAID',
+            paymentExpiresAt: o.paymentExpiresAt || null,
+            paidAt: o.paidAt || null,
             orderStatus: o.orderStatus || 'PENDING',
             cancelReason: o.cancelReason || null,
             shippedAt: o.shippedAt || null,
@@ -473,13 +475,25 @@ export const AdminOrdersPage = () => {
     toast.success(`Đã sao chép mã đơn: ${text}`);
   };
 
-  // Đổi trạng thái thanh toán (PAID <-> UNPAID)
+  const isVnpayUnpaid = (order) =>
+    order?.paymentMethod === 'VNPAY' && order?.paymentStatus !== 'PAID';
+
+  const canCancelOrder = (order) =>
+    order?.paymentStatus === 'UNPAID' && ['PENDING', 'PROCESSING'].includes(order?.orderStatus);
+
+  // Đổi trạng thái thanh toán (PAID <-> UNPAID) — chỉ cho phép ngoài VNPay
   const togglePaymentStatus = async (order) => {
+    if (order.paymentMethod === 'VNPAY') {
+      toast.warning('Chỉ kết quả đã xác minh từ VNPay mới được cập nhật thanh toán.');
+      return;
+    }
+
     const nextStatus = order.paymentStatus === 'PAID' ? 'UNPAID' : 'PAID';
     try {
       await orderApi.adminUpdatePaymentStatus(order.id, { paymentStatus: nextStatus });
     } catch (e) {
-      // Tiếp tục cập nhật UI lạc quan (Optimistic update)
+      toast.error(e?.response?.data?.message || 'Không thể cập nhật trạng thái thanh toán.');
+      return;
     }
 
     setOrders((prev) =>
@@ -504,6 +518,11 @@ export const AdminOrdersPage = () => {
       return;
     }
 
+    if (isVnpayUnpaid(order)) {
+      toast.warning('Đơn VNPay chưa thanh toán, không thể xử lý hoặc giao hàng.');
+      return;
+    }
+
     if (newStatus === 'SHIPPING') {
       openFulfillmentModal(order, order.shippingProvider || 'GHTK');
       return;
@@ -515,11 +534,18 @@ export const AdminOrdersPage = () => {
 
   // Cập nhật trạng thái trực tiếp
   const updateOrderStatusDirect = async (orderId, newStatus) => {
+    const targetOrder = orders.find((o) => o.id === orderId) || selectedOrder;
+    if (newStatus !== 'CANCELED' && isVnpayUnpaid(targetOrder)) {
+      toast.warning('Đơn VNPay chưa thanh toán, không thể xử lý hoặc giao hàng.');
+      return;
+    }
+
     const nowIso = new Date().toISOString();
     try {
       await orderApi.adminUpdateOrderStatus(orderId, { orderStatus: newStatus });
     } catch (e) {
-      // Giữ cập nhật lạc quan
+      toast.error(e?.response?.data?.message || 'Không thể cập nhật trạng thái đơn hàng.');
+      return;
     }
 
     setOrders((prev) =>
@@ -529,7 +555,7 @@ export const AdminOrdersPage = () => {
         if (newStatus === 'SHIPPING' && !updated.shippedAt) updated.shippedAt = nowIso;
         if (newStatus === 'COMPLETED') {
           if (!updated.completedAt) updated.completedAt = nowIso;
-          updated.paymentStatus = 'PAID';
+          if (updated.paymentMethod !== 'VNPAY') updated.paymentStatus = 'PAID';
         }
         if (newStatus === 'CANCELED' && !updated.canceledAt) updated.canceledAt = nowIso;
         return updated;
@@ -541,7 +567,12 @@ export const AdminOrdersPage = () => {
         orderStatus: newStatus,
         updatedAt: nowIso,
         ...(newStatus === 'SHIPPING' && !prev.shippedAt ? { shippedAt: nowIso } : {}),
-        ...(newStatus === 'COMPLETED' ? { completedAt: prev.completedAt || nowIso, paymentStatus: 'PAID' } : {}),
+        ...(newStatus === 'COMPLETED'
+          ? {
+              completedAt: prev.completedAt || nowIso,
+              ...(prev.paymentMethod !== 'VNPAY' ? { paymentStatus: 'PAID' } : {}),
+            }
+          : {}),
         ...(newStatus === 'CANCELED' && !prev.canceledAt ? { canceledAt: nowIso } : {}),
       }));
     }
@@ -550,6 +581,10 @@ export const AdminOrdersPage = () => {
 
   // Nút hành động nhanh: Duyệt đơn (PENDING -> PROCESSING)
   const approveOrderAction = (order) => {
+    if (isVnpayUnpaid(order)) {
+      toast.warning('Đơn VNPay chưa thanh toán, chưa thể duyệt xử lý.');
+      return;
+    }
     requestStatusChange(
       order,
       'PROCESSING',
@@ -560,6 +595,10 @@ export const AdminOrdersPage = () => {
 
   // Nút hành động nhanh: Soạn gốm xong tại xưởng -> sẵn sàng tại quầy (PROCESSING -> READY_FOR_PICKUP)
   const readyForPickupAction = (order) => {
+    if (isVnpayUnpaid(order)) {
+      toast.warning('Đơn VNPay chưa thanh toán, chưa thể chuyển sang sẵn sàng tại quầy.');
+      return;
+    }
     requestStatusChange(
       order,
       'READY_FOR_PICKUP',
@@ -596,6 +635,10 @@ export const AdminOrdersPage = () => {
 
   // Mở Modal Bàn Giao Vận Chuyển
   const openFulfillmentModal = (order, defaultCarrier = 'GHTK') => {
+    if (isVnpayUnpaid(order)) {
+      toast.warning('Đơn VNPay chưa thanh toán, không thể bàn giao vận chuyển.');
+      return;
+    }
     setSelectedOrder(order);
     setFulfillmentCarrier(defaultCarrier);
     const randomCode = `${defaultCarrier}-${Math.floor(100000000 + Math.random() * 900000000)}`;
@@ -621,6 +664,11 @@ export const AdminOrdersPage = () => {
       return;
     }
 
+    if (isVnpayUnpaid(selectedOrder)) {
+      toast.warning('Đơn VNPay chưa thanh toán, không thể bàn giao vận chuyển.');
+      return;
+    }
+
     try {
       await orderApi.adminUpdateOrderStatus(selectedOrder.id, {
         orderStatus: 'SHIPPING',
@@ -628,7 +676,8 @@ export const AdminOrdersPage = () => {
         trackingCode: fulfillmentTrackingCode.trim(),
       });
     } catch (err) {
-      // Tiếp tục cập nhật UI
+      toast.error(err?.response?.data?.message || 'Không thể bàn giao vận chuyển lúc này.');
+      return;
     }
 
     setOrders((prev) =>
@@ -661,6 +710,10 @@ export const AdminOrdersPage = () => {
 
   // Mở Modal Hủy Đơn
   const openCancelModal = (order) => {
+    if (!canCancelOrder(order)) {
+      toast.warning('Chỉ có thể hủy đơn chưa thanh toán (UNPAID) ở trạng thái Chờ xác nhận hoặc Đang chuẩn bị.');
+      return;
+    }
     setSelectedOrder(order);
     setCancelReasonSelect('');
     setCancelReasonDetail('');
@@ -671,6 +724,12 @@ export const AdminOrdersPage = () => {
   const handleCancelSubmit = async (e) => {
     e.preventDefault();
     if (!selectedOrder) return;
+
+    if (!canCancelOrder(selectedOrder)) {
+      toast.warning('Chỉ có thể hủy đơn chưa thanh toán (UNPAID) ở trạng thái Chờ xác nhận hoặc Đang chuẩn bị.');
+      setIsCancelModalOpen(false);
+      return;
+    }
 
     if (!cancelReasonSelect) {
       toast.warning('Vui lòng chọn lý do hủy đơn bắt buộc!');
@@ -687,7 +746,8 @@ export const AdminOrdersPage = () => {
         cancelReason: fullReason,
       });
     } catch (err) {
-      // Optimistic update
+      toast.error(err?.response?.data?.message || 'Không thể hủy đơn hàng lúc này.');
+      return;
     }
 
     setOrders((prev) =>
@@ -1053,7 +1113,7 @@ export const AdminOrdersPage = () => {
                         <div className="text-sm font-semibold text-on-surface">
                           {formatCurrency(order.totalAmount)}
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5">
+                        <div className="mt-1 flex items-center flex-wrap gap-1.5">
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                               isPaid
@@ -1061,12 +1121,21 @@ export const AdminOrdersPage = () => {
                                 : 'bg-amber-100 text-amber-900'
                             }`}
                           >
-                            {order.paymentStatus}
+                            {isPaid ? 'PAID' : 'UNPAID'}
                           </span>
                           <span className="text-[10px] text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-medium">
-                            {order.paymentMethod}
+                            {order.paymentMethod === 'VNPAY'
+                              ? 'VNPay'
+                              : order.paymentMethod === 'PAYOS'
+                              ? 'PayOS'
+                              : order.paymentMethod}
                           </span>
                         </div>
+                        {order.paymentMethod === 'VNPAY' && !isPaid && order.paymentExpiresAt && order.orderStatus === 'PENDING' && (
+                          <div className="text-[10px] text-on-surface-variant mt-1">
+                            Hạn TT: {formatDate(order.paymentExpiresAt, true)}
+                          </div>
+                        )}
                       </td>
 
                       {/* Cột 5: Trạng thái đơn (OrderStatus) & Mốc thời gian */}
@@ -1115,17 +1184,35 @@ export const AdminOrdersPage = () => {
                             <>
                               <button
                                 type="button"
+                                disabled={isVnpayUnpaid(order)}
                                 onClick={() => approveOrderAction(order)}
-                                className="w-8 h-8 rounded-md shrink-0 bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
-                                title="Duyệt đơn (Chuyển sang Đang chuẩn bị)"
+                                className={`w-8 h-8 rounded-md shrink-0 transition-colors inline-flex items-center justify-center shadow-2xs ${
+                                  isVnpayUnpaid(order)
+                                    ? 'bg-surface-container text-on-surface-variant/40 cursor-not-allowed border border-outline-variant/30'
+                                    : 'bg-primary hover:bg-[#a8531e] text-on-primary cursor-pointer'
+                                }`}
+                                title={
+                                  isVnpayUnpaid(order)
+                                    ? 'Đơn VNPay chưa thanh toán, chưa thể duyệt xử lý'
+                                    : 'Duyệt đơn (Chuyển sang Đang chuẩn bị)'
+                                }
                               >
                                 <span className="material-symbols-outlined text-[17px]">check</span>
                               </button>
                               <button
                                 type="button"
+                                disabled={!canCancelOrder(order)}
                                 onClick={() => openCancelModal(order)}
-                                className="w-8 h-8 rounded-md shrink-0 bg-surface-container hover:bg-error/10 text-on-surface-variant hover:text-error transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
-                                title="Hủy đơn hàng này"
+                                className={`w-8 h-8 rounded-md shrink-0 transition-colors inline-flex items-center justify-center border border-outline-variant/30 ${
+                                  !canCancelOrder(order)
+                                    ? 'bg-surface-container text-on-surface-variant/40 cursor-not-allowed'
+                                    : 'bg-surface-container hover:bg-error/10 text-on-surface-variant hover:text-error cursor-pointer'
+                                }`}
+                                title={
+                                  !canCancelOrder(order)
+                                    ? 'Đơn đã thanh toán không thể hủy'
+                                    : 'Hủy đơn hàng này'
+                                }
                               >
                                 <span className="material-symbols-outlined text-[17px]">close</span>
                               </button>
@@ -1134,31 +1221,61 @@ export const AdminOrdersPage = () => {
 
                           {/* Đơn Đang chuẩn bị (PROCESSING): Phân tách theo PICKUP và SHIPPING */}
                           {order.orderStatus === 'PROCESSING' && (
-                            order.deliveryType === 'PICKUP' ? (
-                              <button
-                                type="button"
-                                onClick={() => readyForPickupAction(order)}
-                                className="w-8 h-8 rounded-md shrink-0 bg-amber-700 hover:bg-amber-800 text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
-                                title="Đã chuẩn bị xong - Sẵn sàng tại quầy"
-                              >
-                                <span className="material-symbols-outlined text-[17px]">
-                                  storefront
-                                </span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openFulfillmentModal(order, order.shippingProvider || 'GHTK')
-                                }
-                                className="w-8 h-8 rounded-md shrink-0 bg-primary hover:bg-[#a8531e] text-on-primary transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
-                                title="Bàn giao vận chuyển"
-                              >
-                                <span className="material-symbols-outlined text-[17px]">
-                                  local_shipping
-                                </span>
-                              </button>
-                            )
+                            <>
+                              {order.deliveryType === 'PICKUP' ? (
+                                <button
+                                  type="button"
+                                  disabled={isVnpayUnpaid(order)}
+                                  onClick={() => readyForPickupAction(order)}
+                                  className={`w-8 h-8 rounded-md shrink-0 transition-colors inline-flex items-center justify-center shadow-2xs ${
+                                    isVnpayUnpaid(order)
+                                      ? 'bg-surface-container text-on-surface-variant/40 cursor-not-allowed'
+                                      : 'bg-amber-700 hover:bg-amber-800 text-on-primary cursor-pointer'
+                                  }`}
+                                  title={
+                                    isVnpayUnpaid(order)
+                                      ? 'Đơn VNPay chưa thanh toán, không thể xử lý'
+                                      : 'Đã chuẩn bị xong - Sẵn sàng tại quầy'
+                                  }
+                                >
+                                  <span className="material-symbols-outlined text-[17px]">
+                                    storefront
+                                  </span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isVnpayUnpaid(order)}
+                                  onClick={() =>
+                                    openFulfillmentModal(order, order.shippingProvider || 'GHTK')
+                                  }
+                                  className={`w-8 h-8 rounded-md shrink-0 transition-colors inline-flex items-center justify-center shadow-2xs ${
+                                    isVnpayUnpaid(order)
+                                      ? 'bg-surface-container text-on-surface-variant/40 cursor-not-allowed'
+                                      : 'bg-primary hover:bg-[#a8531e] text-on-primary cursor-pointer'
+                                  }`}
+                                  title={
+                                    isVnpayUnpaid(order)
+                                      ? 'Đơn VNPay chưa thanh toán, không thể giao hàng'
+                                      : 'Bàn giao vận chuyển'
+                                  }
+                                >
+                                  <span className="material-symbols-outlined text-[17px]">
+                                    local_shipping
+                                  </span>
+                                </button>
+                              )}
+                              {canCancelOrder(order) && (
+                                <button
+                                  type="button"
+                                  onClick={() => openCancelModal(order)}
+                                  className="w-8 h-8 rounded-md shrink-0 bg-surface-container hover:bg-error/10 text-on-surface-variant hover:text-error transition-colors inline-flex items-center justify-center cursor-pointer border border-outline-variant/30"
+                                  title="Hủy đơn hàng này"
+                                >
+                                  <span className="material-symbols-outlined text-[17px]">close</span>
+                                </button>
+                              )}
+                            </>
                           )}
 
                           {/* Đơn Chờ nhận tại xưởng (READY_FOR_PICKUP): Nút Xác nhận giao khách */}
@@ -1461,19 +1578,28 @@ export const AdminOrdersPage = () => {
                       {formatCurrency(selectedOrder.totalAmount)}
                     </span>
                   </div>
-                  <div className="pt-1 text-xs text-on-surface-variant flex items-center justify-between">
+                  <div className="pt-1 text-xs text-on-surface-variant flex items-center justify-between gap-2 flex-wrap">
                     <span>
-                      Hình thức: <span className="font-medium text-on-surface">{selectedOrder.paymentMethod}</span>
+                      Hình thức:{' '}
+                      <span className="font-medium text-on-surface">
+                        {selectedOrder.paymentMethod === 'VNPAY'
+                          ? 'VNPay (Tự động)'
+                          : selectedOrder.paymentMethod === 'PAYOS'
+                          ? 'PayOS'
+                          : selectedOrder.paymentMethod}
+                      </span>
                     </span>
-                    <span
-                      className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
-                        selectedOrder.paymentStatus === 'PAID'
-                          ? 'bg-emerald-50 text-emerald-800'
-                          : 'bg-amber-50 text-amber-900'
-                      }`}
-                    >
-                      {selectedOrder.paymentStatus}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
+                          selectedOrder.paymentStatus === 'PAID'
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : 'bg-amber-50 text-amber-900'
+                        }`}
+                      >
+                        {selectedOrder.paymentStatus}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1499,6 +1625,7 @@ export const AdminOrdersPage = () => {
                   {selectedOrder.orderStatus === 'PROCESSING' && (
                     <button
                       type="button"
+                      disabled={isVnpayUnpaid(selectedOrder)}
                       onClick={() => {
                         setIsDetailDrawerOpen(false);
                         openFulfillmentModal(
@@ -1506,7 +1633,11 @@ export const AdminOrdersPage = () => {
                           selectedOrder.shippingProvider || 'GHTK'
                         );
                       }}
-                      className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/95 text-on-primary text-xs font-semibold shadow-sm transition-all cursor-pointer"
+                      className={`px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition-all ${
+                        isVnpayUnpaid(selectedOrder)
+                          ? 'bg-surface-container-high text-on-surface-variant/50 cursor-not-allowed'
+                          : 'bg-primary hover:bg-primary/95 text-on-primary cursor-pointer'
+                      }`}
                     >
                       Xuất Kho Bàn Giao
                     </button>

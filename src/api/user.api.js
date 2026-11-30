@@ -6,7 +6,7 @@ export const userApi = {
   // ==========================================
   getProfile: () => client.get('/users/profile'),
   updateProfile: (data) => client.put('/users/profile', data),
-  changePassword: (data) => client.put('/users/change-password', data),
+  changePassword: (data) => client.put('/users/change-password', data, { timeout: 25000 }),
 
   getAddresses: () => client.get('/users/addresses'),
   createAddress: (data) => client.post('/users/addresses', data),

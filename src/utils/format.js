@@ -36,17 +36,26 @@ export function formatDate(dateString, withTime = true) {
 
 /**
  * Định dạng số điện thoại chuẩn Việt Nam dạng chấm: 0911.111.111 (4-3-3 số)
- * Giúp người dùng dễ nhìn, đếm đủ 10 chữ số
+ * Giữ nguyên chuỗi gốc nếu chứa ký tự không hợp lệ hoặc vượt quá 10 chữ số để validation báo đúng lỗi.
  * @param {string|number} phone
  * @returns {string}
  */
 export function formatPhoneNumber(phone) {
   if (!phone) return '';
-  let cleaned = String(phone).replace(/\D/g, '');
+  const raw = String(phone);
+  if (!/^\+?[\d.\s-]*$/.test(raw.trim())) {
+    return raw;
+  }
 
-  // Xử lý tiền tố quốc tế 84
+  let cleaned = raw.replace(/\D/g, '');
+
+  // Xử lý tiền tố quốc tế 84 (chỉ khi đủ/đang nhập theo đầu 84)
   if (cleaned.startsWith('84') && cleaned.length > 9) {
     cleaned = '0' + cleaned.slice(2);
+  }
+
+  if (cleaned.length > 10) {
+    return raw;
   }
 
   // Tối đa 10 chữ số chuẩn di động VN
@@ -60,14 +69,90 @@ export function formatPhoneNumber(phone) {
 }
 
 /**
- * Làm sạch số điện thoại chỉ còn chữ số để lưu vào database
+ * Chuẩn hóa và kiểm tra số điện thoại di động Việt Nam.
+ * Chấp nhận dấu chấm, khoảng trắng, dấu gạch ngang, tiền tố +84 hoặc 84.
+ * Trả về { valid, phone, error } với phone là 10 chữ số bắt đầu bằng 0 khi hợp lệ.
+ * @param {string|number} raw
+ * @returns {{ valid: boolean, phone: string, error: string | null }}
+ */
+export function validateVietnamesePhone(raw) {
+  if (raw === null || raw === undefined) {
+    return { valid: false, phone: '', error: 'Vui lòng nhập số điện thoại người nhận' };
+  }
+
+  const trimmed = String(raw).trim();
+  if (!trimmed) {
+    return { valid: false, phone: '', error: 'Vui lòng nhập số điện thoại người nhận' };
+  }
+
+  if (!/^\+?[\d.\s-]+$/.test(trimmed)) {
+    return {
+      valid: false,
+      phone: '',
+      error: 'Số điện thoại chỉ được chứa chữ số (có thể ngăn cách bằng dấu chấm, khoảng trắng hoặc dấu gạch ngang)',
+    };
+  }
+
+  let digits;
+  if (trimmed.startsWith('+')) {
+    const afterPlus = trimmed.slice(1).replace(/[.\s-]/g, '');
+    if (!afterPlus.startsWith('84')) {
+      return {
+        valid: false,
+        phone: '',
+        error: 'Số điện thoại có dấu + phải bắt đầu bằng +84 hoặc dùng đầu số 03, 05, 07, 08, 09',
+      };
+    }
+    digits = '0' + afterPlus.slice(2);
+  } else {
+    digits = trimmed.replace(/[.\s-]/g, '');
+    if (digits.startsWith('84')) {
+      digits = '0' + digits.slice(2);
+    }
+  }
+
+  if (digits.length < 10) {
+    return {
+      valid: false,
+      phone: '',
+      error: 'Số điện thoại còn thiếu chữ số (cần đủ 10 chữ số, ví dụ: 0911.111.111)',
+    };
+  }
+
+  if (digits.length > 10) {
+    return {
+      valid: false,
+      phone: '',
+      error: 'Số điện thoại vượt quá 10 chữ số (ví dụ: 0911.111.111)',
+    };
+  }
+
+  if (!/^0[35789]\d{8}$/.test(digits)) {
+    return {
+      valid: false,
+      phone: '',
+      error: 'Số điện thoại phải bắt đầu bằng đầu số di động hợp lệ (03, 05, 07, 08, 09)',
+    };
+  }
+
+  return { valid: true, phone: digits, error: null };
+}
+
+/**
+ * Làm sạch số điện thoại chỉ còn 10 chữ số bắt đầu bằng 0 khi hợp lệ (không âm thầm xóa chữ cái).
  * @param {string|number} phone
  * @returns {string}
  */
 export function cleanPhoneNumber(phone) {
   if (!phone) return '';
-  let cleaned = String(phone).replace(/\D/g, '');
-  if (cleaned.startsWith('84') && cleaned.length > 9) {
+  const trimmed = String(phone).trim();
+  if (!/^\+?[\d.\s-]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  let cleaned = trimmed.startsWith('+')
+    ? trimmed.slice(1).replace(/[.\s-]/g, '')
+    : trimmed.replace(/[.\s-]/g, '');
+  if (cleaned.startsWith('84')) {
     cleaned = '0' + cleaned.slice(2);
   }
   return cleaned;
