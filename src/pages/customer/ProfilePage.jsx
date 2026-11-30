@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useToast } from '../../context';
 import { userApi } from '../../api';
 import { ROUTES } from '../../constants';
-import { formatPhoneNumber, cleanPhoneNumber } from '../../utils/format';
+import { formatPhoneNumber, validateVietnamesePhone } from '../../utils/format';
 
 export const ProfilePage = () => {
   const { user, isAuthenticated, updateProfile: authUpdateProfile, refreshProfile } = useAuth();
@@ -166,10 +166,9 @@ export const ProfilePage = () => {
       return;
     }
 
-    const cleanPhone = cleanPhoneNumber(modalReceiverPhone);
-    const phoneRegex = /(84|0[3|5|7|8|9])+([0-9]{8})\b/;
-    if (!phoneRegex.test(cleanPhone)) {
-      toast.warning('Số điện thoại không hợp lệ (cần 10 chữ số, ví dụ: 0911.111.111)');
+    const { valid: isPhoneValid, phone: cleanPhone, error: phoneError } = validateVietnamesePhone(modalReceiverPhone);
+    if (!isPhoneValid) {
+      toast.warning(phoneError);
       return;
     }
 

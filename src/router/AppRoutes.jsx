@@ -15,6 +15,9 @@ const ProductDetailPage = React.lazy(() =>
 const CheckoutPage = React.lazy(() =>
   import('../pages/customer/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
 );
+const VnpayReturnPage = React.lazy(() =>
+  import('../pages/customer/VnpayReturnPage').then((m) => ({ default: m.VnpayReturnPage }))
+);
 const MyOrdersPage = React.lazy(() =>
   import('../pages/customer/MyOrdersPage').then((m) => ({ default: m.MyOrdersPage }))
 );
@@ -133,6 +136,15 @@ export const AppRoutes = () => {
       <Route path="/resend-verification" element={<AccountActionPage key="resend" mode="resend" />} />
       <Route path="/reset-password" element={<AccountActionPage key="reset" mode="reset" />} />
       <Route path="/confirm-password-change" element={<AccountActionPage key="change" mode="change" />} />
+
+      <Route
+        path={ROUTES.PAYMENT_RETURN}
+        element={
+          <CustomerLayout>
+            <VnpayReturnPage />
+          </CustomerLayout>
+        }
+      />
 
       {/* ======================================================== */}
       {/* 2. PROTECTED CUSTOMER ROUTES (BẮT BUỘC ĐĂNG NHẬP)        */}

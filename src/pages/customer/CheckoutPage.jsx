@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useCart, useToast } from '../../context';
-import { orderApi, userApi } from '../../api';
-import { formatCurrency, formatPhoneNumber, cleanPhoneNumber } from '../../utils/format';
-import { ROUTES } from '../../constants';
+import { orderApi, paymentApi, userApi } from '../../api';
+import { formatCurrency, formatPhoneNumber, validateVietnamesePhone } from '../../utils/format';
+import { PAYMENT_METHOD, ROUTES } from '../../constants';
 
 export const CheckoutPage = () => {
   const { user, isAuthenticated } = useAuth();
@@ -20,8 +20,11 @@ export const CheckoutPage = () => {
   // Phương thức nhận hàng: 'SHIPPING' (Giao tận nơi) hoặc 'PICKUP' (Nhận tại xưởng)
   const [deliveryType, setDeliveryType] = useState('SHIPPING');
 
-  // Phương thức thanh toán: 'COD' (Khi nhận hàng) hoặc 'PAYOS' (Chuyển khoản QR)
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  // Phương thức thanh toán: 'COD' (Khi nhận hàng) hoặc 'VNPAY' (Thanh toán trực tuyến)
+  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHOD.COD);
+  const [vnpayInitError, setVnpayInitError] = useState('');
+  const [isVnpayExpired, setIsVnpayExpired] = useState(false);
+  const [isRetryingVnpay, setIsRetryingVnpay] = useState(false);
 
   // Thông tin người nhận
   const [receiverName, setReceiverName] = useState(user?.name || '');
@@ -116,10 +119,9 @@ export const CheckoutPage = () => {
       return;
     }
 
-    const cleanPhone = cleanPhoneNumber(receiverPhone);
-    const phoneRegex = /^(?:0|84|\+84)(3|5|7|8|9)\d{8}$/;
-    if (!phoneRegex.test(cleanPhone)) {
-      toast.warning('Số điện thoại không hợp lệ (cần 10 chữ số, ví dụ: 0911.111.111)');
+    const { valid: isPhoneValid, error: phoneError } = validateVietnamesePhone(receiverPhone);
+    if (!isPhoneValid) {
+      toast.warning(phoneError);
       return;
     }
 
@@ -134,13 +136,25 @@ export const CheckoutPage = () => {
 
   // Xác nhận đặt hàng (Gọi Backend API `orderApi.createOrder`)
   const handleConfirmOrder = async () => {
+    if (paymentMethod === PAYMENT_METHOD.VNPAY && !isAuthenticated) {
+      toast.warning('Vui lòng đăng nhập để thanh toán qua VNPay.');
+      return;
+    }
+
     setIsSubmitting(true);
-    const cleanPhone = cleanPhoneNumber(receiverPhone);
+    setVnpayInitError('');
+    setIsVnpayExpired(false);
+    const { valid: isPhoneValid, phone: cleanPhone, error: phoneError } = validateVietnamesePhone(receiverPhone);
+    if (!isPhoneValid) {
+      setIsSubmitting(false);
+      toast.warning(phoneError);
+      return;
+    }
     const orderPayload = {
       receiverName: receiverName.trim(),
       receiverPhone: cleanPhone,
       deliveryType: deliveryType, // 'SHIPPING' hoặc 'PICKUP'
-      paymentMethod: paymentMethod, // 'COD' hoặc 'PAYOS'
+      paymentMethod: paymentMethod, // 'COD' hoặc 'VNPAY'
       deliveryAddress: deliveryType === 'SHIPPING' ? deliveryAddress.trim() : null,
     };
 
@@ -153,7 +167,6 @@ export const CheckoutPage = () => {
         }
 
         const res = await orderApi.createOrder(orderPayload);
-        // Trích xuất đúng payload từ Backend { success: true, message: "...", data: { order, checkoutUrl } }
         const createdRaw = res?.data?.order || res?.data || res;
         const orderData = {
           ...createdRaw,
@@ -162,14 +175,43 @@ export const CheckoutPage = () => {
           receiverPhone: createdRaw?.receiverPhone || cleanPhone,
           deliveryType: createdRaw?.deliveryType || deliveryType,
           paymentMethod: createdRaw?.paymentMethod || paymentMethod,
+          paymentStatus: createdRaw?.paymentStatus || 'UNPAID',
           deliveryAddress: createdRaw?.deliveryAddress || (deliveryType === 'SHIPPING' ? deliveryAddress.trim() : null),
           totalAmount: createdRaw?.totalAmount ?? totalAmount,
         };
         setCreatedOrder(orderData);
         if (clearCart) clearCart();
         if (fetchCart) fetchCart();
+
+        if (orderData.paymentMethod === PAYMENT_METHOD.VNPAY) {
+          try {
+            const payRes = await paymentApi.startVnpayCheckout(orderData.id);
+            const checkoutUrl = payRes?.data?.checkoutUrl;
+            if (!checkoutUrl) {
+              throw new Error('Không nhận được liên kết thanh toán VNPay.');
+            }
+            if (payRes?.data?.reference) {
+              sessionStorage.setItem(
+                'vnpay_pending_order',
+                JSON.stringify({ orderId: orderData.id, reference: payRes.data.reference })
+              );
+            }
+            window.location.assign(checkoutUrl);
+            return;
+          } catch (payErr) {
+            const msg =
+              payErr?.response?.data?.message ||
+              payErr?.message ||
+              'Chưa thể kết nối cổng thanh toán VNPay.';
+            setVnpayInitError(msg);
+            setCurrentStep(3);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            toast.warning('Đơn hàng đã được tạo nhưng chưa thể mở cổng VNPay.');
+            return;
+          }
+        }
       } else {
-        // Khách chưa đăng nhập: Giả lập thành công cho trải nghiệm mượt mà
+        // Khách chưa đăng nhập: Giả lập thành công cho trải nghiệm mượt mà với COD
         setCreatedOrder({
           orderCode: `ORD-GM${Math.floor(1000 + Math.random() * 9000)}`,
           ...orderPayload,
@@ -186,6 +228,38 @@ export const CheckoutPage = () => {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleRetryVnpayCheckout = async () => {
+    if (!createdOrder?.id || isRetryingVnpay) return;
+    setIsRetryingVnpay(true);
+    setVnpayInitError('');
+    try {
+      const payRes = await paymentApi.startVnpayCheckout(createdOrder.id);
+      const checkoutUrl = payRes?.data?.checkoutUrl;
+      if (!checkoutUrl) {
+        throw new Error('Không nhận được liên kết thanh toán VNPay.');
+      }
+      if (payRes?.data?.reference) {
+        sessionStorage.setItem(
+          'vnpay_pending_order',
+          JSON.stringify({ orderId: createdOrder.id, reference: payRes.data.reference })
+        );
+      }
+      window.location.assign(checkoutUrl);
+    } catch (payErr) {
+      const msg =
+        payErr?.response?.data?.message ||
+        payErr?.message ||
+        'Chưa thể kết nối cổng thanh toán VNPay.';
+      if (payErr?.response?.data?.code === 'PAYMENT_EXPIRED') {
+        setIsVnpayExpired(true);
+      }
+      setVnpayInitError(msg);
+      toast.error(msg);
+    } finally {
+      setIsRetryingVnpay(false);
     }
   };
 
@@ -257,7 +331,11 @@ export const CheckoutPage = () => {
                 Quy trình đặt đơn hàng
               </span>
               <h1 className="text-3xl lg:text-4xl font-headline font-bold text-on-surface dark:text-[#FAF3EA] tracking-tight mt-1">
-                {currentStep === 3 ? 'Đặt Hàng Thành Công' : 'Đặt Đơn Hàng'}
+                {currentStep === 3
+                  ? createdOrder?.paymentMethod === PAYMENT_METHOD.VNPAY
+                    ? 'Chờ Thanh Toán VNPay'
+                    : 'Đặt Hàng Thành Công'
+                  : 'Đặt Đơn Hàng'}
               </h1>
             </div>
           </div>
@@ -375,26 +453,55 @@ export const CheckoutPage = () => {
       {/* 2. NỘI DUNG CHÍNH (65% FORM TRÁI / 35% TÓM TẮT PHẢI) */}
       {/* ========================================================= */}
       <main className="max-w-6xl mx-auto w-full px-6 lg:px-12 py-12 lg:py-16">
-        {/* NẾU LÀ BƯỚC 3: MÀN HÌNH HOÀN TẤT THÀNH CÔNG */}
+        {/* NẾU LÀ BƯỚC 3: MÀN HÌNH HOÀN TẤT (COD) HOẶC CHỜ THANH TOÁN VNPAY */}
         {currentStep === 3 ? (
           <div className="max-w-2xl mx-auto bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-2xl p-8 sm:p-12 shadow-sm border border-outline-variant/40 dark:border-[var(--dark-border)] text-center flex flex-col items-center gap-6 animate-fadeIn">
-            <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center text-primary shadow-md">
-              <span className="material-symbols-outlined text-4xl">check_circle</span>
-            </div>
+            {createdOrder?.paymentMethod === PAYMENT_METHOD.VNPAY ? (
+              <>
+                <div className="w-20 h-20 rounded-full bg-amber-500/10 border-2 border-amber-600 flex items-center justify-center text-amber-700 dark:text-amber-400 shadow-md">
+                  <span className="material-symbols-outlined text-4xl">account_balance_wallet</span>
+                </div>
 
-            <div className="flex flex-col gap-2">
-              <span className="text-xs uppercase tracking-widest font-semibold text-primary font-label">
-                Đặt hàng thành công
-              </span>
-              <h2 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface dark:text-[#FAF3EA]">
-                Cảm Ơn Quý Khách Đã Đặt Hàng!
-              </h2>
-              <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body max-w-md mx-auto leading-relaxed mt-1">
-                {(createdOrder?.deliveryType || deliveryType) === 'PICKUP'
-                  ? 'Đơn hàng của Quý khách đã được Cửa Hàng Gốm Sứ Nghệ Thuật Hữu Nhật tiếp nhận. Chúng tôi sẽ chuẩn bị sẵn sản phẩm tại cửa hàng để quý khách ghé nhận.'
-                  : 'Đơn hàng của Quý khách đã được Cửa Hàng Gốm Sứ Nghệ Thuật Hữu Nhật tiếp nhận. Chúng tôi sẽ liên hệ xác nhận và tiến hành đóng gói cẩn thận để gửi đến quý khách trong thời gian sớm nhất.'}
-              </p>
-            </div>
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs uppercase tracking-widest font-semibold text-amber-700 dark:text-amber-400 font-label">
+                    Đơn hàng đã được tạo • Chưa thanh toán
+                  </span>
+                  <h2 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface dark:text-[#FAF3EA]">
+                    Chờ Thanh Toán Qua VNPay
+                  </h2>
+                  <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body max-w-md mx-auto leading-relaxed mt-1">
+                    Đơn hàng của Quý khách đã được ghi nhận ở trạng thái chờ thanh toán. Vui lòng tiếp tục thanh toán qua cổng VNPay Sandbox trong thời hạn hiệu lực hoặc mở mục <strong>Đơn Hàng Của Tôi</strong> để thanh toán sau.
+                  </p>
+                </div>
+
+                {vnpayInitError && (
+                  <div className="w-full rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 p-4 text-left text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2.5">
+                    <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">error_outline</span>
+                    <span>{vnpayInitError}</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center text-primary shadow-md">
+                  <span className="material-symbols-outlined text-4xl">check_circle</span>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs uppercase tracking-widest font-semibold text-primary font-label">
+                    Đặt hàng thành công
+                  </span>
+                  <h2 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface dark:text-[#FAF3EA]">
+                    Cảm Ơn Quý Khách Đã Đặt Hàng!
+                  </h2>
+                  <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body max-w-md mx-auto leading-relaxed mt-1">
+                    {(createdOrder?.deliveryType || deliveryType) === 'PICKUP'
+                      ? 'Đơn hàng của Quý khách đã được Cửa Hàng Gốm Sứ Nghệ Thuật Hữu Nhật tiếp nhận. Chúng tôi sẽ chuẩn bị sẵn sản phẩm tại cửa hàng để quý khách ghé nhận.'
+                      : 'Đơn hàng của Quý khách đã được Cửa Hàng Gốm Sứ Nghệ Thuật Hữu Nhật tiếp nhận. Chúng tôi sẽ liên hệ xác nhận và tiến hành đóng gói cẩn thận để gửi đến quý khách trong thời gian sớm nhất.'}
+                  </p>
+                </div>
+              </>
+            )}
 
             {/* Chi tiết đơn hàng vừa tạo */}
             <div className="w-full bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-xl p-5 border border-outline-variant/30 dark:border-[var(--dark-border)] flex flex-col gap-3 text-left">
@@ -432,8 +539,8 @@ export const CheckoutPage = () => {
               <div className="flex items-center justify-between text-xs text-on-surface-variant dark:text-[#FAF3EA] pt-2 border-t border-outline-variant/20 dark:border-[var(--dark-border)]">
                 <span>Phương thức thanh toán:</span>
                 <span className="font-semibold text-primary">
-                  {(createdOrder?.paymentMethod || paymentMethod) === 'PAYOS'
-                    ? 'Chuyển khoản QR (PayOS)'
+                  {(createdOrder?.paymentMethod || paymentMethod) === PAYMENT_METHOD.VNPAY
+                    ? 'Thanh toán trực tuyến (VNPay)'
                     : 'Thanh toán khi nhận gốm (COD)'}
                 </span>
               </div>
@@ -445,33 +552,38 @@ export const CheckoutPage = () => {
               </div>
             </div>
 
-            {/* Thông báo riêng nếu chọn PayOS */}
-            {paymentMethod === 'PAYOS' && (
-              <div className="w-full bg-[#f6f0e8] dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-4 flex items-center gap-3 text-xs text-on-surface dark:text-[#FAF3EA] border border-primary/20 text-left">
-                <span className="material-symbols-outlined text-primary text-[24px] shrink-0">
-                  qr_code_scanner
-                </span>
-                <p className="leading-relaxed">
-                  Quý khách có thể quét mã VietQR trong email xác nhận hoặc truy cập mục <strong>Đơn Hàng Của Tôi</strong> để hoàn tất thanh toán cho đơn hàng.
-                </p>
-              </div>
-            )}
-
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center gap-4 w-full pt-2">
+              {createdOrder?.paymentMethod === PAYMENT_METHOD.VNPAY && createdOrder?.id && !isVnpayExpired && (
+                <button
+                  type="button"
+                  disabled={isRetryingVnpay}
+                  onClick={handleRetryVnpayCheckout}
+                  className="w-full sm:flex-1 py-4 px-6 rounded-lg bg-primary hover:bg-[#a8531e] text-on-primary font-body text-sm font-semibold tracking-wide transition-all shadow-md hover:shadow-lg text-center flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-[18px]">payments</span>
+                  <span>{isRetryingVnpay ? 'ĐANG MỞ CỔNG VNPAY...' : 'TIẾP TỤC THANH TOÁN VNPAY'}</span>
+                </button>
+              )}
               <Link
                 to={ROUTES.MY_ORDERS}
-                className="w-full sm:flex-1 py-4 px-6 rounded-lg bg-primary hover:bg-[#a8531e] text-on-primary font-body text-sm font-semibold tracking-wide transition-all shadow-md hover:shadow-lg text-center flex items-center justify-center gap-2"
+                className={`w-full sm:flex-1 py-4 px-6 rounded-lg font-body text-sm font-semibold tracking-wide transition-all text-center flex items-center justify-center gap-2 ${
+                  createdOrder?.paymentMethod === PAYMENT_METHOD.VNPAY
+                    ? 'border border-outline-variant dark:border-[var(--dark-border)] bg-surface dark:bg-[var(--dark-bg-page)] text-on-surface dark:text-[#FAF3EA] hover:bg-surface-container'
+                    : 'bg-primary hover:bg-[#a8531e] text-on-primary shadow-md hover:shadow-lg'
+                }`}
               >
                 <span>XEM ĐƠN HÀNG CỦA TÔI</span>
                 <span className="material-symbols-outlined text-lg">arrow_forward</span>
               </Link>
-              <Link
-                to={ROUTES.COLLECTION}
-                className="w-full sm:flex-1 py-4 px-6 rounded-lg bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] font-body text-sm font-semibold tracking-wide border border-outline-variant dark:border-[var(--dark-border)] transition-all text-center flex items-center justify-center gap-2"
-              >
-                <span>TIẾP TỤC XEM SẢN PHẨM</span>
-              </Link>
+              {createdOrder?.paymentMethod !== PAYMENT_METHOD.VNPAY && (
+                <Link
+                  to={ROUTES.COLLECTION}
+                  className="w-full sm:flex-1 py-4 px-6 rounded-lg bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] font-body text-sm font-semibold tracking-wide border border-outline-variant dark:border-[var(--dark-border)] transition-all text-center flex items-center justify-center gap-2"
+                >
+                  <span>TIẾP TỤC XEM SẢN PHẨM</span>
+                </Link>
+              )}
             </div>
           </div>
         ) : (
@@ -865,17 +977,17 @@ export const CheckoutPage = () => {
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-primary font-medium bg-primary/10 px-2.5 py-1 rounded-full">
                         <span className="material-symbols-outlined text-sm">verified_user</span>
-                        <span>Bảo mật PayOS / VietQR</span>
+                        <span>Bảo mật VNPay Sandbox</span>
                       </div>
                     </div>
 
                     {/* Danh sách 2 phương thức thanh toán */}
                     <div className="flex flex-col gap-4">
-                      {/* Option 1: Chuyển khoản QR Ngân Hàng (PayOS) */}
+                      {/* Option 1: Thanh toán trực tuyến VNPay */}
                       <label
-                        onClick={() => setPaymentMethod('PAYOS')}
+                        onClick={() => setPaymentMethod(PAYMENT_METHOD.VNPAY)}
                         className={`p-5 rounded-xl bg-surface dark:bg-[var(--dark-bg-page)] border transition-all cursor-pointer flex flex-col gap-3 ${
-                          paymentMethod === 'PAYOS'
+                          paymentMethod === PAYMENT_METHOD.VNPAY
                             ? 'border-2 border-primary shadow-sm bg-surface-container-lowest dark:bg-[var(--dark-bg-card)]'
                             : 'border-outline-variant/60 dark:border-[var(--dark-border)] hover:border-primary/50'
                         }`}
@@ -885,38 +997,37 @@ export const CheckoutPage = () => {
                             <input
                               type="radio"
                               name="payment_method"
-                              value="PAYOS"
-                              checked={paymentMethod === 'PAYOS'}
-                              onChange={() => setPaymentMethod('PAYOS')}
+                              value={PAYMENT_METHOD.VNPAY}
+                              checked={paymentMethod === PAYMENT_METHOD.VNPAY}
+                              onChange={() => setPaymentMethod(PAYMENT_METHOD.VNPAY)}
                               className="mt-1 text-primary focus:ring-primary h-4 w-4 shrink-0 accent-primary cursor-pointer"
                             />
                             <div>
                               <div className="flex items-center gap-2.5 flex-wrap">
                                 <span className="font-headline text-lg font-bold text-on-surface dark:text-[#FAF3EA]">
-                                  Chuyển khoản QR Ngân Hàng (PayOS / VietQR)
+                                  Thanh toán trực tuyến qua VNPay
                                 </span>
                                 <span className="bg-emerald-100 text-emerald-800 text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">
-                                  Tự động 100%
+                                  Cổng VNPay
                                 </span>
                               </div>
                               <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
-                                Sau khi bấm xác nhận đặt hàng, hệ thống sẽ tự động tạo mã VietQR chuẩn xác với mã đơn để Quý khách quét thanh toán tức thì qua App ngân hàng.
+                                Hỗ trợ thẻ ATM nội địa, tài khoản ngân hàng, thẻ quốc tế và ứng dụng VNPay-QR. Quý khách sẽ được chuyển sang cổng VNPay Sandbox để hoàn tất thanh toán.
                               </p>
                             </div>
                           </div>
                           <span className="material-symbols-outlined text-primary text-2xl shrink-0">
-                            qr_code_2
+                            account_balance
                           </span>
                         </div>
 
-                        {/* Hướng dẫn khi chọn PayOS (không hiện QR giả định sớm) */}
-                        {paymentMethod === 'PAYOS' && (
+                        {paymentMethod === PAYMENT_METHOD.VNPAY && (
                           <div className="mt-1 pt-3 border-t border-outline-variant/30 dark:border-[var(--dark-border)] flex items-center gap-3 text-xs text-on-surface-variant dark:text-[#FAF3EA] bg-surface-container-low/60 dark:bg-[var(--dark-bg-section-alt)] p-3 rounded-lg">
                             <span className="material-symbols-outlined text-primary text-[18px] shrink-0">
                               info
                             </span>
                             <span>
-                              Mã VietQR động chứa chính xác số tiền và mã đơn sẽ xuất hiện ở bước tiếp theo để bạn quét trong 1 chạm.
+                              Sau khi bấm xác nhận đặt hàng, hệ thống sẽ chuyển hướng sang trang thanh toán VNPay (thời hạn thanh toán 30 phút).
                             </span>
                           </div>
                         )}

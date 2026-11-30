@@ -1,9 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, useCart, useToast } from '../../context';
-import { ROUTES } from '../../constants';
-import { orderApi, reviewApi } from '../../api';
-import { formatCurrency, formatDate } from '../../utils/format';
+import { ROUTES, PAYMENT_METHOD } from '../../constants';
+import { orderApi, paymentApi, reviewApi } from '../../api';
+import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
+
+function formatCountdownMMSS(remainingMs) {
+  const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
 
 
 
@@ -11,6 +18,9 @@ export const MyOrdersPage = () => {
   const { isAuthenticated } = useAuth();
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const refreshedExpiredIdsRef = useRef(new Set());
+  const [refreshingOrderId, setRefreshingOrderId] = useState(null);
   const [activeStatus, setActiveStatus] = useState('all'); // all, pending, processing, shipping, ready_for_pickup, completed, canceled
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -28,7 +38,7 @@ export const MyOrdersPage = () => {
   const navigate = useNavigate();
 
   // Tải danh sách đơn hàng thực tế từ Backend
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     if (!isAuthenticated) return;
     setIsLoading(true);
     try {
@@ -43,35 +53,89 @@ export const MyOrdersPage = () => {
           CANCELED: { label: 'Đã hủy đơn', color: 'bg-rose-50 text-rose-800', icon: 'cancel' },
         };
 
+        const vnpayStates = {};
+        const vnpayOrders = res.data.orders.filter((o) => o.paymentMethod === PAYMENT_METHOD.VNPAY);
+        if (vnpayOrders.length > 0) {
+          await Promise.all(
+            vnpayOrders.map(async (o) => {
+              try {
+                const payRes = await paymentApi.getVnpayOrderPayment(o.id);
+                if (payRes?.data) {
+                  vnpayStates[o.id] = payRes.data;
+                }
+              } catch {
+                // Bỏ qua nếu không lấy được chi tiết giao dịch VNPay
+              }
+            })
+          );
+        }
+
+        const now = new Date();
         const formatted = res.data.orders.map((o) => {
           const currentStatus = statusMap[o.orderStatus] || statusMap.PENDING;
+          const vnpState = vnpayStates[o.id];
+          const effectivePaymentStatus = vnpState?.paymentStatus || o.paymentStatus;
+          const effectiveOrderStatus = vnpState?.orderStatus || o.orderStatus;
+          const effectiveExpiresAt = vnpState?.paymentExpiresAt || o.paymentExpiresAt;
+          const effectivePaidAt = vnpState?.paidAt || o.paidAt;
+          const isVnpay = o.paymentMethod === PAYMENT_METHOD.VNPAY;
+          const isVnpayExpired =
+            isVnpay && effectiveExpiresAt ? new Date(effectiveExpiresAt).getTime() <= now.getTime() : false;
+
+          let paymentMethodText;
+          if (isVnpay) {
+            paymentMethodText =
+              effectivePaymentStatus === 'PAID'
+                ? 'VNPay: Đã thanh toán'
+                : isVnpayExpired
+                ? 'VNPay: Hết hạn thanh toán'
+                : 'VNPay: Chưa thanh toán';
+          } else if (o.paymentMethod === PAYMENT_METHOD.PAYOS) {
+            paymentMethodText =
+              effectivePaymentStatus === 'PAID' ? 'PayOS: Đã thanh toán' : 'PayOS: Chờ thanh toán';
+          } else {
+            paymentMethodText =
+              effectivePaymentStatus === 'PAID'
+                ? 'COD: Đã thanh toán'
+                : 'COD: Thanh toán khi nhận hàng';
+          }
 
           return {
             id: o.id,
             code: o.orderCode,
             date: new Date(o.createdAt).toLocaleDateString('vi-VN'),
             time: formatDate(o.createdAt, true) || new Date(o.createdAt).toLocaleString('vi-VN'),
-            status: o.orderStatus,
+            status: effectiveOrderStatus,
             statusLabel: currentStatus.label,
             statusColor: currentStatus.color,
             statusIcon: currentStatus.icon,
             totalAmount: o.totalAmount,
             totalPrice: formatCurrency(o.totalAmount),
             paymentMethod: o.paymentMethod,
-            paymentMethodText: o.paymentMethod === 'PAYOS'
-              ? (o.paymentStatus === 'PAID' ? 'PayOS: Đã thanh toán' : 'PayOS: Chờ thanh toán')
-              : (o.paymentStatus === 'PAID' ? 'COD: Đã thanh toán' : 'COD: Thanh toán khi nhận hàng'),
-            paymentBadgeColor: o.paymentStatus === 'PAID'
-              ? 'bg-emerald-50 text-emerald-800'
-              : 'bg-amber-50 text-amber-800',
+            paymentStatus: effectivePaymentStatus,
+            paymentExpiresAt: effectiveExpiresAt,
+            paidAt: effectivePaidAt,
+            isVnpayExpired,
+            paymentMethodText,
+            paymentBadgeColor:
+              effectivePaymentStatus === 'PAID'
+                ? 'bg-emerald-50 text-emerald-800'
+                : 'bg-amber-50 text-amber-800',
             deliveryType: o.deliveryType === 'PICKUP' ? 'Nhận tại cửa hàng' : 'Giao hàng tận nơi',
             pickupAddress: o.deliveryType === 'PICKUP' ? {
               title: 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật',
               desc: 'Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội (08:00 - 21:00)',
               hotline: '0912.345.678',
             } : null,
-            canCancel: o.orderStatus === 'PENDING',
-            canPay: o.orderStatus === 'PENDING' && o.paymentStatus === 'UNPAID' && o.paymentMethod === 'PAYOS',
+            canCancel:
+              ['PENDING', 'PROCESSING'].includes(effectiveOrderStatus) &&
+              effectivePaymentStatus === 'UNPAID',
+            canPay:
+              isVnpay &&
+              effectiveOrderStatus === 'PENDING' &&
+              effectivePaymentStatus === 'UNPAID' &&
+              Boolean(effectiveExpiresAt) &&
+              !isVnpayExpired,
             hasReviewedAll: (o.orderDetails || []).length > 0 && (o.orderDetails || []).every((d) => Boolean(d.review)),
             hasReviewedAny: (o.orderDetails || []).some((d) => Boolean(d.review)),
             hasReturnableItems: (o.orderDetails || []).some((d) => d.product?.isReturnable === true),
@@ -108,11 +172,57 @@ export const MyOrdersPage = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     fetchOrders();
-  }, [isAuthenticated]);
+  }, [fetchOrders]);
+
+  useEffect(() => {
+    const hasActiveCountdown = orders.some(
+      (o) =>
+        o.paymentMethod === PAYMENT_METHOD.VNPAY &&
+        o.status === 'PENDING' &&
+        o.paymentStatus === 'UNPAID' &&
+        o.paymentExpiresAt &&
+        new Date(o.paymentExpiresAt).getTime() > nowMs
+    );
+    if (!hasActiveCountdown) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [orders, nowMs]);
+
+  useEffect(() => {
+    const newlyExpired = orders.filter(
+      (o) =>
+        o.paymentMethod === PAYMENT_METHOD.VNPAY &&
+        o.status === 'PENDING' &&
+        o.paymentStatus === 'UNPAID' &&
+        o.paymentExpiresAt &&
+        new Date(o.paymentExpiresAt).getTime() <= nowMs &&
+        !refreshedExpiredIdsRef.current.has(o.id)
+    );
+    if (newlyExpired.length > 0) {
+      newlyExpired.forEach((o) => refreshedExpiredIdsRef.current.add(o.id));
+      void fetchOrders();
+    }
+  }, [orders, nowMs, fetchOrders]);
+
+  useEffect(() => {
+    const hasExpiredPendingVnpay = orders.some(
+      (o) =>
+        o.paymentMethod === PAYMENT_METHOD.VNPAY &&
+        o.status === 'PENDING' &&
+        o.paymentStatus === 'UNPAID' &&
+        o.paymentExpiresAt &&
+        new Date(o.paymentExpiresAt).getTime() <= nowMs
+    );
+    if (!hasExpiredPendingVnpay) return;
+    const pollTimer = setInterval(() => {
+      void fetchOrders();
+    }, 5000);
+    return () => clearInterval(pollTimer);
+  }, [orders, nowMs, fetchOrders]);
 
   // Đếm số lượng đơn cho từng trạng thái (chuẩn hóa CANCELED/CANCELLED)
   const counts = useMemo(() => {
@@ -149,16 +259,12 @@ export const MyOrdersPage = () => {
     });
   }, [orders, activeStatus, searchQuery]);
 
-  // Xử lý Hủy đơn (Khớp Prisma enum CANCELED)
+  // Xử lý Hủy đơn (Khớp Prisma enum CANCELED & quy tắc VNPay)
   const handleConfirmCancel = async () => {
     if (!cancelModalOrder) return;
     try {
       if (isAuthenticated && cancelModalOrder.id) {
-        try {
-          await orderApi.cancelMyOrder(cancelModalOrder.id, { cancelReason });
-        } catch (apiErr) {
-          console.warn('API hủy đơn lỗi, cập nhật giao diện trực tiếp:', apiErr?.message);
-        }
+        await orderApi.cancelMyOrder(cancelModalOrder.id, { cancelReason });
       }
 
       setOrders((prev) =>
@@ -179,8 +285,47 @@ export const MyOrdersPage = () => {
         })
       );
       toast.success(`Đã hủy đơn ${cancelModalOrder.code} thành công.`);
+    } catch (apiErr) {
+      toast.error(
+        getErrorMessage(apiErr, 'Không thể hủy đơn hàng lúc này. Vui lòng kiểm tra lại.')
+      );
+      fetchOrders();
     } finally {
       setCancelModalOrder(null);
+    }
+  };
+
+  const handleRetryVnpay = async (order) => {
+    try {
+      const res = await paymentApi.startVnpayCheckout(order.id);
+      const checkoutUrl = res?.data?.checkoutUrl;
+      if (!checkoutUrl) {
+        throw new Error('Không nhận được liên kết thanh toán VNPay.');
+      }
+      if (res?.data?.reference) {
+        sessionStorage.setItem(
+          'vnpay_pending_order',
+          JSON.stringify({ orderId: order.id, reference: res.data.reference })
+        );
+      }
+      window.location.assign(checkoutUrl);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Không thể khởi tạo thanh toán VNPay.'));
+      void fetchOrders();
+    }
+  };
+
+  const handleRefreshVnpayOrder = async (order) => {
+    if (!order?.id || refreshingOrderId === order.id) return;
+    setRefreshingOrderId(order.id);
+    try {
+      await paymentApi.getVnpayOrderPayment(order.id);
+      await fetchOrders();
+      toast.info(`Đã cập nhật trạng thái đơn ${order.code}.`);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Chưa thể cập nhật trạng thái đơn hàng lúc này.'));
+    } finally {
+      setRefreshingOrderId(null);
     }
   };
 
@@ -467,6 +612,64 @@ export const MyOrdersPage = () => {
                     </div>
                   )}
 
+                  {order.paymentMethod === PAYMENT_METHOD.VNPAY && ((order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && order.paymentExpiresAt) || order.paidAt) && (() => {
+                    const showCountdown =
+                      order.status === 'PENDING' &&
+                      order.paymentStatus === 'UNPAID' &&
+                      Boolean(order.paymentExpiresAt);
+                    const remainingMs = showCountdown
+                      ? new Date(order.paymentExpiresAt).getTime() - nowMs
+                      : 0;
+                    const isExpiredNow = showCountdown && remainingMs <= 0;
+
+                    return (
+                      <div
+                        className={`rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                          isExpiredNow
+                            ? 'bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200'
+                            : 'bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] text-on-surface-variant dark:text-[#FAF3EA]'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5 text-primary">
+                            schedule
+                          </span>
+                          <div className="space-y-1">
+                            {order.paymentStatus === 'PAID' && order.paidAt && (
+                              <p>Đã thanh toán VNPay lúc: <strong>{formatDate(order.paidAt, true)}</strong></p>
+                            )}
+                            {showCountdown && (
+                              <p>
+                                {isExpiredNow ? (
+                                  <span className="font-semibold text-rose-700 dark:text-rose-300">
+                                    Đã hết thời gian thanh toán — đang chờ hệ thống cập nhật trạng thái đơn...
+                                  </span>
+                                ) : (
+                                  <>
+                                    Thời gian thanh toán còn lại:{' '}
+                                    <span className="font-mono font-bold text-primary text-sm">
+                                      {formatCountdownMMSS(remainingMs)}
+                                    </span>
+                                  </>
+                                )}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {isExpiredNow && order.status === 'PENDING' && (
+                          <button
+                            type="button"
+                            disabled={refreshingOrderId === order.id}
+                            onClick={() => handleRefreshVnpayOrder(order)}
+                            className="shrink-0 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {refreshingOrderId === order.id ? 'Đang cập nhật...' : 'Cập nhật trạng thái'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {order.cancelReason && (
                     <div className="bg-surface-container-low/80 dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-4 text-xs text-[#b91c1c]">
                       <span className="leading-relaxed">
@@ -602,29 +805,53 @@ export const MyOrdersPage = () => {
                   )}
 
                   {/* Card Bottom / Action Row */}
-                  {order.status === 'PENDING' && (
-                    <div className="pt-4 flex items-center justify-end gap-3 border-t border-surface-container-high/60">
-                      <button
-                        type="button"
-                        onClick={() => setCancelModalOrder(order)}
-                        className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] cursor-pointer"
-                      >
-                        Hủy đơn
-                      </button>
-                      {order.canPay && (
-                        <button
-                          type="button"
-                          onClick={() => toast.info('Đang chuyển hướng sang cổng thanh toán QR PayOS...')}
-                          className="px-5 py-2 rounded-lg text-xs font-semibold text-on-primary bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer"
-                        >
-                          Thanh toán ngay
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  {order.status === 'PENDING' && (() => {
+                    const isExpiredNow =
+                      order.paymentMethod === PAYMENT_METHOD.VNPAY &&
+                      order.paymentStatus === 'UNPAID' &&
+                      Boolean(order.paymentExpiresAt) &&
+                      new Date(order.paymentExpiresAt).getTime() <= nowMs;
+                    const canPayNow = order.canPay && !isExpiredNow;
+
+                    return (
+                      <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-surface-container-high/60">
+                        {order.canCancel && (
+                          <button
+                            type="button"
+                            onClick={() => setCancelModalOrder(order)}
+                            className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] cursor-pointer"
+                          >
+                            Hủy đơn
+                          </button>
+                        )}
+                        {canPayNow && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              order.paymentMethod === PAYMENT_METHOD.VNPAY
+                                ? handleRetryVnpay(order)
+                                : toast.info('Đang chuyển hướng sang cổng thanh toán...')
+                            }
+                            className="px-5 py-2 rounded-lg text-xs font-semibold text-on-primary bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer"
+                          >
+                            Thanh toán lại VNPay
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {order.status === 'PROCESSING' && (
-                    <div className="pt-4 flex items-center justify-end border-t border-surface-container-high/60">
+                    <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-surface-container-high/60">
+                      {order.canCancel && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelModalOrder(order)}
+                          className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] cursor-pointer"
+                        >
+                          Hủy đơn
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => toast.info('Kết nối trực tuyến với nghệ nhân xưởng nung...')}

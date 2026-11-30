@@ -57,11 +57,13 @@ export const ORDER_STATUS_MAP = {
 // ==========================================
 export const PAYMENT_METHOD = {
   COD: 'COD',
+  VNPAY: 'VNPAY',
   PAYOS: 'PAYOS',
 };
 
 export const PAYMENT_METHOD_LABEL = {
   [PAYMENT_METHOD.COD]: 'Thanh toán khi nhận hàng (COD)',
+  [PAYMENT_METHOD.VNPAY]: 'Thanh toán trực tuyến (VNPay)',
   [PAYMENT_METHOD.PAYOS]: 'Chuyển khoản QR (PayOS)',
 };
 
@@ -169,6 +171,7 @@ export const ROUTES = {
   PRODUCT_DETAIL: '/products/:id',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  PAYMENT_RETURN: '/payment/vnpay-return',
   MY_ORDERS: '/my-orders',
   MY_ORDER_DETAIL: '/my-orders/:id',
   RETURN_REQUEST: '/return-request/:orderId',
