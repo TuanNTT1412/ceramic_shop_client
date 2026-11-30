@@ -6,6 +6,7 @@ import { CollectionPage } from '../pages/customer/CollectionPage';
 import { CartPage } from '../pages/customer/CartPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTES } from '../constants';
+import { AccountActionPage } from '../pages/auth/AccountActionPage';
 
 // Code-splitting tối ưu hiệu năng: Tải lười (Lazy load)
 const ProductDetailPage = React.lazy(() =>
@@ -127,6 +128,11 @@ export const AppRoutes = () => {
       <Route path={ROUTES.LOGIN} element={<AuthPage initialTab="login" />} />
       <Route path="/auth" element={<AuthPage initialTab="login" />} />
       <Route path={ROUTES.REGISTER} element={<AuthPage initialTab="register" />} />
+      <Route path="/forgot-password" element={<AccountActionPage key="forgot" mode="forgot" />} />
+      <Route path="/verify-email" element={<AccountActionPage key="verify" mode="verify" />} />
+      <Route path="/resend-verification" element={<AccountActionPage key="resend" mode="resend" />} />
+      <Route path="/reset-password" element={<AccountActionPage key="reset" mode="reset" />} />
+      <Route path="/confirm-password-change" element={<AccountActionPage key="change" mode="change" />} />
 
       {/* ======================================================== */}
       {/* 2. PROTECTED CUSTOMER ROUTES (BẮT BUỘC ĐĂNG NHẬP)        */}
