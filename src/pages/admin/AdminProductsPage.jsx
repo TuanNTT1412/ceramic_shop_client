@@ -1190,7 +1190,6 @@ export const AdminProductsPage = () => {
                 isActive: productFormActive,
                 isReturnable: productFormIsReturnable,
                 glbUrl: normalizedGlbUrl || '',
-                arPlacement: normalizedArPlacement,
                 widthCm: normalizedWidthCm ?? '',
                 heightCm: normalizedHeightCm ?? '',
                 depthCm: normalizedDepthCm ?? '',
