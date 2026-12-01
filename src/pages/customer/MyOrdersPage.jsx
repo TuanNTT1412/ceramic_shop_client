@@ -21,6 +21,7 @@ export const MyOrdersPage = () => {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const refreshedExpiredIdsRef = useRef(new Set());
   const [refreshingOrderId, setRefreshingOrderId] = useState(null);
+  const [isReordering, setIsReordering] = useState(false);
   const [activeStatus, setActiveStatus] = useState('all'); // all, pending, processing, shipping, ready_for_pickup, completed, canceled
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -157,6 +158,7 @@ export const MyOrdersPage = () => {
             hasReturnableItems: (o.orderDetails || []).some((d) => d.product?.isReturnable === true),
             items: (o.orderDetails || []).map((d) => ({
               id: d.id,
+              variantId: d.variantId,
               title: d.productName,
               variant: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
               spec: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
@@ -360,14 +362,31 @@ export const MyOrdersPage = () => {
   };
 
   // Mua lại tác phẩm
-  const handleReorder = (order) => {
-    order.items.forEach((it) => {
-      if (addToCart) {
-        addToCart(it.id, it.quantity);
+  const handleReorder = async (order) => {
+    if (isReordering) return;
+
+    setIsReordering(true);
+    try {
+      let addedItems = 0;
+      for (const item of order.items) {
+        if (!item.variantId) {
+          toast.error(`Không tìm thấy phân loại của ${item.title}.`);
+          continue;
+        }
+
+        if (await addToCart(item.variantId, item.quantity)) {
+          addedItems += 1;
+        }
       }
-    });
-    toast.success(`Đã thêm lại các tác phẩm của đơn ${order.code} vào giỏ hàng!`);
-    navigate(ROUTES.CART);
+
+      if (addedItems === 0) return;
+      if (addedItems < order.items.length) {
+        toast.warning(`Chỉ thêm được ${addedItems}/${order.items.length} mục của đơn ${order.code} vào giỏ hàng.`);
+      }
+      navigate(ROUTES.CART);
+    } finally {
+      setIsReordering(false);
+    }
   };
 
   // Tải ảnh đánh giá từ máy
@@ -897,6 +916,7 @@ export const MyOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => handleReorder(order)}
+                        disabled={isReordering}
                         className="px-4 py-2 border border-outline-variant dark:border-[var(--dark-border)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] text-xs font-semibold rounded-lg transition-all cursor-pointer"
                       >
                         Mua lại tác phẩm
@@ -981,6 +1001,7 @@ export const MyOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => handleReorder(order)}
+                        disabled={isReordering}
                         className="px-4 py-2 border border-outline-variant dark:border-[var(--dark-border)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] text-xs font-semibold rounded-lg transition-all cursor-pointer"
                       >
                         Đặt lại đơn hàng
