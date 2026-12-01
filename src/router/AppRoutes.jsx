@@ -30,6 +30,9 @@ const AuthPage = React.lazy(() =>
 const ReturnRequestPage = React.lazy(() =>
   import('../pages/customer/ReturnRequestPage').then((m) => ({ default: m.ReturnRequestPage }))
 );
+const UnsubscribePage = React.lazy(() =>
+  import('../pages/customer/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage }))
+);
 
 // Code-splitting tối ưu Bundle size: Tải lười (Lazy load) các trang Quản trị Admin
 const AdminDashboardPage = React.lazy(() =>
@@ -52,6 +55,9 @@ const AdminUsersPage = React.lazy(() =>
 );
 const AdminReviewsPage = React.lazy(() =>
   import('../pages/admin/AdminReviewsPage').then((m) => ({ default: m.AdminReviewsPage }))
+);
+const AdminNewsletterPage = React.lazy(() =>
+  import('../pages/admin/AdminNewsletterPage').then((m) => ({ default: m.AdminNewsletterPage }))
 );
 
 /**
@@ -142,6 +148,14 @@ export const AppRoutes = () => {
         element={
           <CustomerLayout>
             <VnpayReturnPage />
+          </CustomerLayout>
+        }
+      />
+      <Route
+        path={ROUTES.UNSUBSCRIBE}
+        element={
+          <CustomerLayout>
+            <UnsubscribePage />
           </CustomerLayout>
         }
       />
@@ -315,6 +329,16 @@ export const AppRoutes = () => {
           <ProtectedRoute requireAdmin>
             <AdminLayout>
               <AdminReviewsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.ADMIN.NEWSLETTER}
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout>
+              <AdminNewsletterPage />
             </AdminLayout>
           </ProtectedRoute>
         }

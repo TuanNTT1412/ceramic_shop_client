@@ -176,6 +176,7 @@ export const ROUTES = {
   MY_ORDER_DETAIL: '/my-orders/:id',
   RETURN_REQUEST: '/return-request/:orderId',
   PROFILE: '/profile',
+  UNSUBSCRIBE: '/unsubscribe',
   LOGIN: '/login',
   REGISTER: '/register',
 
@@ -188,5 +189,6 @@ export const ROUTES = {
     RETURNS: '/admin/returns',
     USERS: '/admin/users',
     REVIEWS: '/admin/reviews',
+    NEWSLETTER: '/admin/newsletter',
   },
 };

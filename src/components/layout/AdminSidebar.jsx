@@ -51,6 +51,12 @@ export const AdminSidebar = ({
       icon: 'rate_review',
       badge: '08',
     },
+    {
+      to: ROUTES.ADMIN.NEWSLETTER,
+      label: 'Sổ Mở Mẻ Lò',
+      icon: 'mail',
+      badge: null,
+    },
   ];
 
   const getNavLinkClass = ({ isActive }) => {

@@ -49,7 +49,7 @@ export const Navbar = () => {
               Cam kết mộc bản thủ công
             </span>
             <span className="hidden md:inline">•</span>
-            <span className="hidden md:inline">Miễn phí vận chuyển toàn quốc</span>
+            <span className="hidden md:inline">Vận chuyển toàn quốc</span>
             <span className="hidden md:inline">•</span>
             <span className="hidden md:inline">
               Bảo hiểm bể vỡ 100% trong 5 lớp đóng gói an toàn

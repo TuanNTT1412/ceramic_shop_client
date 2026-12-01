@@ -10,15 +10,18 @@ export const RatingStars = ({
   className = '',
 }) => {
   return (
-    <div className={`flex text-primary items-center gap-0.5 ${className}`}>
+    <div className={`flex text-amber-500 dark:text-amber-400 items-center gap-0.5 ${className}`}>
       {Array.from({ length: max }).map((_, index) => {
         const isFilled = index < Math.round(rating);
         return (
           <span
             key={index}
-            className="material-symbols-outlined text-[18px] select-none"
+            style={{ fontVariationSettings: isFilled ? "'FILL' 1" : "'FILL' 0" }}
+            className={`material-symbols-outlined text-[18px] select-none ${
+              isFilled ? 'text-amber-500 dark:text-amber-400' : 'text-outline-variant'
+            }`}
           >
-            {isFilled ? 'star' : 'star_border'}
+            star
           </span>
         );
       })}

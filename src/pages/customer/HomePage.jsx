@@ -85,25 +85,25 @@ const FEATURED_PRODUCTS = [
 // 3. Dữ liệu Đánh Giá & Lời Bình
 const TESTIMONIALS = [
   {
-    name: 'Trần Thiện Tuệ',
-    role: 'Chủ Không Gian Trà Quán Vô Thường, Hà Nội',
+    name: 'Anh Minh Khang',
+    role: 'Người yêu trà đạo, Hà Nội',
     quote: 'Cầm chiếc chén sa thạch trên tay, cảm giác ấm sâu và xốp nhẹ tự nhiên như chạm vào đá cuội bên suối. Lớp men tro nham thạch làm nước trà thơm đượm hơn rất nhiều.',
-    rating: 5,
-    avatarLetter: 'T',
-  },
-  {
-    name: 'KTS. Mai Hoàng Lâm',
-    role: 'Sáng lập Studio Kiến Trúc Sa Mộc, TP.HCM',
-    quote: 'Các dự án biệt thự phong cách hiện đại và tĩnh tại của tôi luôn tin tưởng chọn bình gốm sứ nghệ thuật của Hữu Nhật. Đóng gói 5 lớp bảo vệ chuyển phát hoàn hảo, nguyên vẹn không một vết xước.',
     rating: 5,
     avatarLetter: 'M',
   },
   {
-    name: 'Lê Ngọc Diệp',
-    role: 'Nhà Sưu Tập Nghệ Thuật Thủ Công Tự Nhiên',
+    name: 'Chị Thảo Nguyên',
+    role: 'Nhà thiết kế nội thất, TP.HCM',
+    quote: 'Các dự án không gian phong cách hiện đại và tĩnh tại của tôi luôn ưu tiên chọn bình gốm sứ nghệ thuật của Hữu Nhật. Đóng gói 5 lớp bảo vệ chuyển phát hoàn hảo, nguyên vẹn không một vết xước.',
+    rating: 5,
+    avatarLetter: 'T',
+  },
+  {
+    name: 'Bác Hữu Phước',
+    role: 'Người sưu tầm gốm thủ công, Đà Nẵng',
     quote: 'Mỗi bình hoa là một độc bản không thể có chiếc thứ hai. Vết rạn men tro của lửa củi 1300 độ mang lại cái tình rất riêng mà gốm lò điện hay lò gas không thể chạm tới.',
     rating: 5,
-    avatarLetter: 'L',
+    avatarLetter: 'P',
   },
 ];
 
@@ -417,18 +417,6 @@ export const HomePage = () => {
                     </p>
                   </div>
                 </div>
-
-                <div className="pt-2">
-                  <a
-                    href="#section-philosophy"
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-primary dark:text-[#d97736] hover:text-on-primary-fixed-variant dark:hover:text-[#ea8a4b] transition-colors group"
-                  >
-                    <span>Tìm hiểu quy trình nung củi 7 ngày</span>
-                    <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                      south
-                    </span>
-                  </a>
-                </div>
               </div>
 
               <div className="lg:col-span-6 relative">
@@ -440,9 +428,9 @@ export const HomePage = () => {
                   />
                 </div>
 
-                {/* Khối chỉ số tiến độ mẻ lò */}
+                {/* Khối thông số mẻ lò */}
                 <div className="absolute -bottom-6 right-6 p-5 rounded-2xl bg-surface-container-lowest dark:bg-[var(--dark-bg-card-elevated)] shadow-2xl max-w-xs hidden sm:block border border-outline-variant/30 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary dark:text-[#d97736]">
                       <span className="material-symbols-outlined text-[18px]">local_fire_department</span>
                     </div>
@@ -453,12 +441,10 @@ export const HomePage = () => {
                       <p className="text-[10px] text-outline dark:text-[#a89e92]">Thời gian nung: 72 giờ liên tục</p>
                     </div>
                   </div>
-                  <div className="w-full bg-surface-container-high dark:bg-[var(--dark-bg-page)] rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-primary dark:bg-[#d97736] h-full w-[85%] rounded-full" />
+                  <div className="pt-2.5 mt-2.5 border-t border-outline-variant/20 dark:border-[var(--dark-border)] flex items-center justify-between gap-3 text-[11px] text-on-surface-variant dark:text-[#ded5c8]">
+                    <span>Nhiệt độ lò: <strong className="text-on-surface dark:text-[#f6f0e8]">1.300°C</strong></span>
+                    <span className="text-primary dark:text-[#d97736] font-medium">Men tro tự nhiên</span>
                   </div>
-                  <p className="text-[10px] text-on-surface-variant dark:text-[#ded5c8] mt-1.5 text-right font-medium">
-                    85% Tác phẩm đã được đặt trước
-                  </p>
                 </div>
               </div>
             </div>
