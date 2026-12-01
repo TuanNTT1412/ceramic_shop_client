@@ -1,0 +1,16 @@
+services:
+  frontend:
+    build: .
+    container_name: ceramic-shop-client
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:80"
+    environment:
+      - BACKEND_URL=${BACKEND_URL:-http://192.168.2.7:5000}
+    mem_limit: 128m
+    cpus: 0.5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
