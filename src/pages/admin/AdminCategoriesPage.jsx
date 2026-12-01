@@ -55,8 +55,8 @@ const INITIAL_CATEGORIES = [
 
 export const AdminCategoriesPage = () => {
   const { searchQuery } = useAdminFilter();
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
-  const [isLoading, setIsLoading] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Modal State (Trung tâm màn hình)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -334,7 +334,18 @@ export const AdminCategoriesPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
-              {filteredCategories.length === 0 ? (
+              {isLoading && categories.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-on-surface-variant">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <span className="material-symbols-outlined text-3xl text-primary animate-spin">
+                        progress_activity
+                      </span>
+                      <p className="text-xs">Đang tải danh mục tác phẩm...</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredCategories.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-on-surface-variant">
                     <div className="flex flex-col items-center justify-center gap-2">

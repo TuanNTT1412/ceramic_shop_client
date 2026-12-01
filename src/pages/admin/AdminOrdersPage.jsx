@@ -1052,8 +1052,8 @@ export const AdminOrdersPage = () => {
                     >
                       {/* Cột 1: Mã đơn & Ngày tạo */}
                       <td className="py-4 px-4 sm:px-5 align-top">
-                        <div className="flex items-center gap-1.5 whitespace-nowrap">
-                          <span className="font-semibold text-on-surface tracking-tight text-xs sm:text-sm whitespace-nowrap">
+                        <div className="flex items-start gap-1.5 min-w-0">
+                          <span className="font-semibold text-on-surface tracking-tight text-xs sm:text-[13px] leading-snug break-all">
                             {order.orderCode}
                           </span>
                           <button
