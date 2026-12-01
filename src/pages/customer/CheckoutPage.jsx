@@ -470,7 +470,7 @@ export const CheckoutPage = () => {
                     Chờ Thanh Toán Qua VNPay
                   </h2>
                   <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-body max-w-md mx-auto leading-relaxed mt-1">
-                    Đơn hàng của Quý khách đã được ghi nhận ở trạng thái chờ thanh toán. Vui lòng tiếp tục thanh toán qua cổng VNPay Sandbox trong thời hạn hiệu lực hoặc mở mục <strong>Đơn Hàng Của Tôi</strong> để thanh toán sau.
+                    Đơn hàng của Quý khách đã được ghi nhận ở trạng thái chờ thanh toán. Vui lòng tiếp tục thanh toán qua cổng VNPay trong thời hạn hiệu lực hoặc mở mục <strong>Đơn Hàng Của Tôi</strong> để thanh toán sau.
                   </p>
                 </div>
 
@@ -622,10 +622,10 @@ export const CheckoutPage = () => {
                           Giao Tận Nơi
                         </p>
                         <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
-                          Đóng gói xốp màng rơm tự nhiên, nẹp mây đa lớp. Đảm bảo bảo hiểm bể vỡ gốm sứ 100%.
+                          Đóng gói xốp màng rơm tự nhiên, nẹp mây đa lớp. Đảm bảo bảo hiểm bể vỡ gốm sứ.
                         </p>
                         <div className="mt-4 pt-3 flex items-center justify-between text-xs font-medium text-on-surface-variant dark:text-[#FAF3EA] border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
-                          <span>Thời gian: 2 - 3 ngày</span>
+                          <span>Thời gian: 1 - 7 ngày</span>
                           <span className="text-primary font-bold">50.000₫</span>
                         </div>
                       </label>
@@ -864,15 +864,15 @@ export const CheckoutPage = () => {
                           </div>
                           <div className="flex flex-col gap-1">
                             <h4 className="font-headline text-base font-bold text-on-surface dark:text-[#FAF3EA]">
-                              Showroom Gốm Sứ Nghệ Thuật Hữu Nhật
+                              Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật
                             </h4>
                             <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed">
-                              Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội
+                              Đào Xá, Phú Thọ, Việt Nam
                             </p>
-                            <div className="flex items-center gap-4 text-xs text-primary font-medium mt-1">
-                              <span>Hotline: 0912 345 678</span>
+                            <div className="flex items-center gap-4 text-xs text-primary font-medium mt-1 flex-wrap">
+                              <span>Hotline: 09874.555.46</span>
                               <span>•</span>
-                              <span>Giờ mở cửa: 08:00 - 21:00 hàng ngày</span>
+                              <span>Giờ mở cửa: 08:30 – 18:00 hàng ngày</span>
                             </div>
                           </div>
                         </div>
@@ -961,7 +961,7 @@ export const CheckoutPage = () => {
                       <p className="font-medium text-on-surface dark:text-[#FAF3EA] text-xs leading-relaxed">
                         {deliveryType === 'SHIPPING'
                           ? deliveryAddress
-                          : 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật: Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội (08:00 - 21:00)'}
+                          : 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật: Đào Xá, Phú Thọ, Việt Nam (08:30 – 18:00)'}
                       </p>
                     </div>
                   </div>
@@ -974,10 +974,6 @@ export const CheckoutPage = () => {
                         <h2 className="font-headline text-2xl font-bold text-on-surface dark:text-[#FAF3EA]">
                           Chọn Phương Thức Thanh Toán
                         </h2>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-primary font-medium bg-primary/10 px-2.5 py-1 rounded-full">
-                        <span className="material-symbols-outlined text-sm">verified_user</span>
-                        <span>Bảo mật VNPay Sandbox</span>
                       </div>
                     </div>
 
@@ -1012,7 +1008,7 @@ export const CheckoutPage = () => {
                                 </span>
                               </div>
                               <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body leading-relaxed mt-1">
-                                Hỗ trợ thẻ ATM nội địa, tài khoản ngân hàng, thẻ quốc tế và ứng dụng VNPay-QR. Quý khách sẽ được chuyển sang cổng VNPay Sandbox để hoàn tất thanh toán.
+                                Hỗ trợ thẻ ATM nội địa, tài khoản ngân hàng, thẻ quốc tế và ứng dụng VNPay-QR. Quý khách sẽ được chuyển sang cổng VNPay để hoàn tất thanh toán.
                               </p>
                             </div>
                           </div>
@@ -1191,25 +1187,6 @@ export const CheckoutPage = () => {
                         VNĐ
                       </span>
                     </div>
-                  </div>
-
-                  <div className="flex items-center justify-center gap-2 text-center text-[11px] text-on-surface-variant dark:text-[#FAF3EA] pt-2 border-t border-outline-variant/30 dark:border-[var(--dark-border)]">
-                    <span className="material-symbols-outlined text-primary text-sm">verified</span>
-                    <span>Kèm Giấy Chứng Nhận Nghệ Nhân đánh số series độc bản đáy bình</span>
-                  </div>
-                </div>
-
-                {/* Lời trích nghệ nhân (Artisan Thought Quote) */}
-                <div className="p-4 rounded-xl bg-surface-container-high/60 dark:bg-[var(--dark-bg-card-elevated)] relative overflow-hidden border border-outline-variant/20 dark:border-[var(--dark-border)]">
-                  <div className="absolute -right-2 -bottom-2 opacity-10 text-primary pointer-events-none">
-                    <span className="material-symbols-outlined text-7xl">format_quote</span>
-                  </div>
-                  <p className="font-headline italic text-xs sm:text-sm text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed relative z-10">
-                    &ldquo;Đất thô nung lửa đỏ, qua gió sương mới hóa hình gốm. Mỗi gói hàng trao đi là gửi gắm trọn vẹn sự bình yên của lò củi quê hương.&rdquo;
-                  </p>
-                  <div className="flex items-center gap-2 mt-3 pt-2 text-[11px] font-label text-secondary font-semibold relative z-10 border-t border-outline-variant/20 dark:border-[var(--dark-border)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>Nghệ nhân Mộc Thao — Lò Nung Củi Cổ</span>
                   </div>
                 </div>
               </div>

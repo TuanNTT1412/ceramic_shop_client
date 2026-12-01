@@ -39,16 +39,25 @@ export const ProfilePage = () => {
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [isChangingPass, setIsChangingPass] = useState(false);
 
-  // Ngày tham gia xưởng
-  const joinDate = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString('vi-VN', {
+  // Ngày tham gia xưởng & năm tạo tài khoản
+  const createdDate = user?.createdAt ? new Date(user.createdAt) : null;
+  const hasValidCreatedAt = Boolean(createdDate && !Number.isNaN(createdDate.getTime()));
+  const joinDate = hasValidCreatedAt
+    ? createdDate.toLocaleDateString('vi-VN', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
       })
-    : '15/01/2025';
+    : '';
+  const memberYear = hasValidCreatedAt ? createdDate.getFullYear() : null;
 
-  // Đồng bộ dữ liệu khi user đăng nhập
+  // Đồng bộ dữ liệu khi user đăng nhập & đảm bảo có createdAt từ profile API
+  useEffect(() => {
+    if (isAuthenticated && !user?.createdAt && typeof refreshProfile === 'function') {
+      refreshProfile();
+    }
+  }, [isAuthenticated, user?.createdAt, refreshProfile]);
+
   useEffect(() => {
     if (user) {
       if (user.name) setName(user.name);
@@ -357,9 +366,11 @@ export const ProfilePage = () => {
                   <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-on-surface dark:text-[#f6f0e8]">
                     {name}
                   </h1>
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-primary dark:text-[#d97736] border border-transparent dark:border-[var(--dark-border)] tracking-wide">
-                    Hội Viên Hữu Nhật • Thành viên từ {joinDate.split('/').pop() || '2025'}
-                  </span>
+                  {memberYear && (
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-primary dark:text-[#d97736] border border-transparent dark:border-[var(--dark-border)] tracking-wide">
+                      Thành viên từ {memberYear}
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] flex items-center gap-2 font-label">
                   <span className="material-symbols-outlined text-[18px] text-primary">mail</span>
@@ -379,7 +390,7 @@ export const ProfilePage = () => {
             {/* Danh mục Tab Điều Hướng */}
             <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-4 sm:p-5 shadow-[0_2px_16px_rgba(58,48,42,0.04)] border border-outline-variant/30 dark:border-[var(--dark-border)]">
               <p className="text-xs uppercase tracking-widest text-secondary font-label font-semibold mb-3 px-3">
-                Hồ Sơ &amp; Danh Mục
+                Hồ Sơ
               </p>
               <nav className="flex flex-col gap-1.5">
                 {/* Tab 1: Profile */}
@@ -448,7 +459,7 @@ export const ProfilePage = () => {
                     >
                       lock_reset
                     </span>
-                    <span>Đổi mật khẩu &amp; Bảo mật</span>
+                    <span>Đổi mật khẩu</span>
                   </div>
                   <span className="material-symbols-outlined text-[16px]">chevron_right</span>
                 </button>
@@ -470,23 +481,6 @@ export const ProfilePage = () => {
                 </span>
               </Link>
             </div>
-
-            {/* Khối Thông Điệp Xưởng Mộc */}
-            <div className="relative overflow-hidden bg-[#f7efe6] dark:bg-[var(--dark-bg-section-alt)] rounded-2xl p-5 shadow-[0_2px_12px_rgba(58,48,42,0.03)] border border-[#ebd8c8] dark:border-[var(--dark-border)]">
-              <div className="flex items-start gap-3">
-                <span className="material-symbols-outlined text-primary text-[22px] mt-0.5">
-                  verified_user
-                </span>
-                <div className="flex flex-col gap-1">
-                  <h4 className="font-headline text-base font-bold text-on-surface dark:text-[#f6f0e8]">
-                    Chính Sách Bảo Mật Hữu Nhật
-                  </h4>
-                  <p className="text-xs text-on-surface-variant dark:text-[#ded5c8] leading-relaxed">
-                    Mọi thông tin chứng thư và địa chỉ giao tác phẩm gốm sứ được mã hóa đa tầng, gìn giữ theo tiêu chuẩn bảo mật của Hữu Nhật.
-                  </p>
-                </div>
-              </div>
-            </div>
           </aside>
 
           {/* CỘT PHẢI: NỘI DUNG CHÍNH (Profile / Address / Security) */}
@@ -499,13 +493,13 @@ export const ProfilePage = () => {
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-semibold font-label">
                     <span className="material-symbols-outlined text-[16px]">badge</span>
-                    Định Danh Khách Quý
+                    Định Danh Khách Hàng
                   </div>
                   <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface dark:text-[#f6f0e8]">
                     Hồ Sơ Thành Viên
                   </h2>
                   <p className="text-sm text-on-surface-variant dark:text-[#ded5c8] font-body">
-                    Cập nhật danh xưng và thông tin định danh trên hệ thống Hữu Nhật.
+                    Cập nhật danh xưng và thông tin định danh trên hệ thống.
                   </p>
                 </div>
 

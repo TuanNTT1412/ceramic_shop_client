@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { Mail, Phone } from "lucide-react";
 import { useToast, useTheme } from "../../context";
 import { ROUTES } from "../../constants";
 import { categoryApi, newsletterApi } from "../../api";
@@ -82,16 +83,10 @@ export const Footer = () => {
                   Hữu Nhật
                 </span>
                 <span className="text-[10px] tracking-widest text-[#9c8270] dark:text-[#C6B5A7] uppercase">
-                  Ceramic Atelier
+                  Gốm Sứ Nghệ Thuật
                 </span>
               </div>
             </div>
-
-            <p className="text-xs leading-relaxed text-[#5e4f43] dark:text-[#C6B5A7]">
-              Mỗi sản phẩm gốm là sự phối ngẫu giữa cốt men phù sa tự nhiên và
-              nghệ thuật hỏa biến lò củi. Không bao giờ có hai tác phẩm trùng
-              lặp trên thế gian.
-            </p>
 
             <div className="pt-2 space-y-2.5 text-xs text-[#524337] dark:text-[#C6B5A7]">
               <div className="flex items-center gap-2">
@@ -150,41 +145,59 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* Cột 3: Cam kết xưởng & Bảo lưu tác phẩm */}
+          {/* Cột 3: Liên lạc */}
           <div className="space-y-3.5">
             <h4 className="font-serif text-sm font-semibold tracking-wider text-[#2b221b] dark:text-[#FAF3EA] uppercase border-b border-[#dac8b8] dark:border-[var(--dark-border)] pb-2">
-              Cam Kết Nghệ Thuật
+              Liên Lạc
             </h4>
-            <ul className="space-y-2.5 text-xs text-[#6e5d50] dark:text-[#C6B5A7]">
-              <li className="flex items-start gap-2">
-                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">
-                  •
-                </span>
-                <span>Đóng gói 5 lớp đệm rơm khử ẩm & thùng gỗ cố định</span>
+            <ul className="space-y-3.5 text-xs text-[#6e5d50] dark:text-[#C6B5A7]">
+              <li>
+                <a
+                  href="mailto:gomsuhuunhat@gmail.com"
+                  className="flex items-center gap-3 hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors group"
+                >
+                  <Mail
+                    className="w-4 h-4 shrink-0 text-[#c2652a] dark:text-[#E9AD75] transition-transform duration-200 group-hover:scale-105"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">gomsuhuunhat@gmail.com</span>
+                </a>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">
-                  •
-                </span>
-                <span>Bảo hiểm rủi ro bể vỡ hoàn tiền khi nhận hàng</span>
+              <li>
+                <a
+                  href="tel:0987455546"
+                  className="flex items-center gap-3 hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors group"
+                >
+                  <Phone
+                    className="w-4 h-4 shrink-0 text-[#c2652a] dark:text-[#E9AD75] transition-transform duration-200 group-hover:scale-105"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>09874.555.46</span>
+                </a>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">
-                  •
-                </span>
-                <span>Thẻ lưu ký tác phẩm kèm chữ ký nghệ nhân thực hiện</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">
-                  •
-                </span>
-                <span>Hướng dẫn bảo quản gốm</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#c2652a] dark:text-[#E9AD75] mt-0.5">
-                  •
-                </span>
-                <span>Nhận đặt tác phẩm theo yêu cầu</span>
+              <li>
+                <a
+                  href="https://www.facebook.com/gomsunghethuathuunhat/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors group"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-4 h-4 shrink-0 text-[#c2652a] dark:text-[#E9AD75] transition-transform duration-200 group-hover:scale-105"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                  </svg>
+                  <span>Gốm Sứ Nghệ Thuật Hữu Nhật</span>
+                </a>
               </li>
             </ul>
           </div>

@@ -481,11 +481,11 @@ export const CartPage = () => {
             <div className="flex flex-col sm:flex-row items-center gap-4 p-5 rounded-xl bg-secondary-fixed/50 text-on-secondary-fixed">
               <div className="flex flex-col text-center sm:text-left">
                 <span className="text-sm font-semibold tracking-wide">
-                  Quy chuẩn đóng gói gốm sứ nghệ thuật 5 lớp độc quyền
+                  Quy chuẩn đóng gói gốm sứ nghệ thuật 5 lớp
                 </span>
                 <p className="text-xs text-on-secondary-fixed-variant leading-relaxed mt-0.5">
                   Tất cả tác phẩm gốm sứ nghệ thuật Hữu Nhật được chèn mút xốp đúc, bóng khí hữu cơ và thùng carton
-                  nẹp góc gỗ. Bảo hiểm đền bù 100% nếu phát sinh nứt vỡ trong quá trình vận chuyển.
+                  nẹp góc gỗ. Bảo hiểm đền bù nếu phát sinh nứt vỡ trong quá trình vận chuyển.
                 </p>
               </div>
             </div>
@@ -498,9 +498,6 @@ export const CartPage = () => {
                 <h2 className="font-headline text-2xl text-on-surface dark:text-[#FAF3EA] font-medium">
                   Tóm Tắt Đơn Hàng
                 </h2>
-                <span className="text-xs uppercase font-mono tracking-wider text-on-surface-variant dark:text-[#FAF3EA]">
-                  Prisma Checkout
-                </span>
               </div>
 
               {/* Bảng tính chi phí */}
@@ -509,13 +506,6 @@ export const CartPage = () => {
                   <span>Tạm tính ({selectedTotalQuantity} sản phẩm chọn mua)</span>
                   <span className="font-semibold text-on-surface dark:text-[#FAF3EA]">
                     {formatCurrency(subtotal)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between text-on-surface-variant dark:text-[#FAF3EA]">
-                  <span>Bảo hiểm rủi ro vận chuyển</span>
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-primary-fixed text-on-primary-fixed uppercase tracking-wider">
-                    Miễn Phí
                   </span>
                 </div>
 
@@ -535,9 +525,6 @@ export const CartPage = () => {
                       {formatCurrency(total)}
                     </span>
                   </div>
-                  <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA] text-right">
-                    Đã bao gồm thuế giá trị gia tăng &amp; bảo hiểm rủi ro vận chuyển
-                  </span>
                 </div>
               </div>
 
@@ -559,21 +546,6 @@ export const CartPage = () => {
                     Chọn ít nhất 1 món để đặt
                   </button>
                 )}
-
-                <div className="flex items-center justify-center gap-2 text-xs text-on-surface-variant dark:text-[#FAF3EA] pt-2">
-                  <span>Giao dịch an toàn được mã hóa SSL 256-bit</span>
-                </div>
-              </div>
-
-              {/* Thông tin vận chuyển hỏa tốc */}
-              <div className="p-4 rounded-xl bg-surface-container dark:bg-[var(--dark-bg-card)] flex flex-col gap-2.5 text-xs text-on-surface-variant dark:text-[#FAF3EA]">
-                <div className="flex items-center gap-2 text-on-surface dark:text-[#FAF3EA] font-semibold">
-                  <span>Chính sách giao nhận hỏa tốc</span>
-                </div>
-                <p className="leading-relaxed">
-                  Thời gian bàn giao hàng thủ công: 24h - 48h đối với các thành phố lớn. Đội ngũ
-                  bọc lót riêng biệt cho từng tác phẩm gốm sứ nghệ thuật Hữu Nhật.
-                </p>
               </div>
             </div>
           </aside>

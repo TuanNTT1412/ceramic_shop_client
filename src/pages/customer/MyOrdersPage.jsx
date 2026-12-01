@@ -139,9 +139,9 @@ export const MyOrdersPage = () => {
                 : 'bg-amber-50 text-amber-800',
             deliveryType: o.deliveryType === 'PICKUP' ? 'Nhận tại cửa hàng' : 'Giao hàng tận nơi',
             pickupAddress: o.deliveryType === 'PICKUP' ? {
-              title: 'Showroom Gốm Sứ Nghệ Thuật Hữu Nhật',
-              desc: 'Số 18, Ngõ 45 Đường Gốm Bát Tràng, Huyện Gia Lâm, Hà Nội (08:00 - 21:00)',
-              hotline: '0912.345.678',
+              title: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật',
+              desc: 'Đào Xá, Phú Thọ, Việt Nam (08:30 – 18:00)',
+              hotline: '09874.555.46',
             } : null,
             canCancel:
               ['PENDING', 'PROCESSING'].includes(effectiveOrderStatus) &&
@@ -261,16 +261,30 @@ export const MyOrdersPage = () => {
     return res;
   }, [orders]);
 
+  // Chuẩn hóa chuỗi tìm kiếm (không phân biệt hoa/thường, có dấu/không dấu)
+  const normalizeSearchText = (value = '') =>
+    String(value)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   // Lọc đơn hàng
   const filteredOrders = useMemo(() => {
+    const normalizedQuery = normalizeSearchText(searchQuery);
+    const queryTokens = normalizedQuery ? normalizedQuery.split(' ') : [];
+
     return orders.filter((o) => {
       const oStatus = o.status.toLowerCase() === 'cancelled' ? 'canceled' : o.status.toLowerCase();
       const statusMatch = activeStatus === 'all' || oStatus === activeStatus;
-      const query = searchQuery.trim().toLowerCase();
       const searchMatch =
-        !query ||
-        o.code.toLowerCase().includes(query) ||
-        o.items.some((it) => it.title.toLowerCase().includes(query));
+        queryTokens.length === 0 ||
+        o.items.some((it) => {
+          const normalizedTitle = normalizeSearchText(it.title);
+          return queryTokens.every((token) => normalizedTitle.includes(token));
+        });
       return statusMatch && searchMatch;
     });
   }, [orders, activeStatus, searchQuery]);
@@ -448,7 +462,7 @@ export const MyOrdersPage = () => {
             {/* Search Bar with warm surface */}
             <div className="w-full md:w-80 relative">
               <label className="sr-only" htmlFor="order-search">
-                Tìm mã đơn hàng
+                Tìm theo tên sản phẩm
               </label>
               <div className="relative flex items-center">
                 <span className="material-symbols-outlined absolute left-3.5 text-on-surface-variant dark:text-[#FAF3EA] text-[20px] pointer-events-none">
@@ -459,12 +473,9 @@ export const MyOrdersPage = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm theo ORD-..."
-                  className="w-full pl-10 pr-10 py-2.5 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] placeholder:text-outline text-sm rounded-lg shadow-sm focus:outline-none focus:bg-surface-container-low dark:focus:bg-[#181411] transition-all font-body"
+                  placeholder="Tìm theo tên sản phẩm..."
+                  className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] placeholder:text-outline text-sm rounded-lg shadow-sm focus:outline-none focus:bg-surface-container-low dark:focus:bg-[#181411] transition-all font-body"
                 />
-                <span className="absolute right-3 text-[10px] text-on-surface-variant dark:text-[#FAF3EA] bg-surface-container dark:bg-[var(--dark-bg-card)] px-1.5 py-0.5 rounded font-mono">
-                  ⌘K
-                </span>
               </div>
             </div>
           </div>
@@ -604,20 +615,22 @@ export const MyOrdersPage = () => {
                         </div>
                       </div>
                       <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto">
-                        <button
-                          type="button"
-                          onClick={() => toast.info('Đang mở bản đồ chỉ đường đến showroom Hữu Nhật...')}
+                        <a
+                          href="https://maps.app.goo.gl/9HbHiyZLUzeWutEK9"
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="px-3.5 py-2 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] hover:text-primary rounded-lg text-xs font-medium border border-outline-variant dark:border-[var(--dark-border)] transition-colors cursor-pointer"
                         >
                           Xem chỉ đường cửa hàng
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toast.info('Kết nối hotline cửa hàng: 0912.345.678')}
-                          className="px-3.5 py-2 bg-surface-container dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] rounded-lg text-xs font-medium hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors cursor-pointer"
+                        </a>
+                        <a
+                          href="https://www.facebook.com/gomsunghethuathuunhat/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3.5 py-2 bg-surface-container dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] hover:text-primary rounded-lg text-xs font-medium hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-hover)] transition-colors cursor-pointer"
                         >
                           Liên hệ cửa hàng
-                        </button>
+                        </a>
                       </div>
                     </div>
                   )}
@@ -868,13 +881,14 @@ export const MyOrdersPage = () => {
                           Hủy đơn
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => toast.info('Kết nối trực tuyến với nghệ nhân xưởng nung...')}
+                      <a
+                        href="https://www.facebook.com/gomsunghethuathuunhat/"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="px-4 py-2 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] text-xs font-semibold rounded-lg transition-all cursor-pointer"
                       >
                         Liên hệ hỗ trợ
-                      </button>
+                      </a>
                     </div>
                   )}
 

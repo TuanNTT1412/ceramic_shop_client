@@ -52,15 +52,13 @@ export const Navbar = () => {
             <span className="hidden md:inline">Vận chuyển toàn quốc</span>
             <span className="hidden md:inline">•</span>
             <span className="hidden md:inline">
-              Bảo hiểm bể vỡ 100% trong 5 lớp đóng gói an toàn
+              Bảo hiểm bể vỡ trong 5 lớp đóng gói an toàn
             </span>
           </div>
           <div className="hidden md:flex items-center space-x-4 text-xs font-mono ml-auto">
-            <span>Hotline: 0982.388.888</span>
+            <span>Hotline: 09874.555.46</span>
             <span>|</span>
-            <a href="#section-philosophy" className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors">
-              Xưởng nung Bát Tràng
-            </a>
+            <span>Xưởng nung Phú Thọ</span>
           </div>
         </div>
       </div>
