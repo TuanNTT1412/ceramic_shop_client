@@ -830,12 +830,12 @@ export const AdminProductsPage = () => {
   const setGlazeFilter = (val) => setProductFilters((prev) => ({ ...prev, glaze: val }));
 
   // State danh sách sản phẩm & danh mục
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [isRefreshing, setIsRefreshing] = useState(true);
 
   // Điều khiển mở rộng/thu gọn danh sách biến thể từng sản phẩm
-  const [expandedProducts, setExpandedProducts] = useState(['prd-0104']);
+  const [expandedProducts, setExpandedProducts] = useState([]);
 
   // ==========================================
   // MODAL / DRAWER 1: FORM SẢN PHẨM (THÊM / SỬA)
@@ -1659,7 +1659,20 @@ export const AdminProductsPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
-              {filteredProducts.length === 0 ? (
+              {isRefreshing && products.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-14 text-center text-on-surface-variant">
+                    <div className="flex flex-col items-center justify-center gap-2.5">
+                      <span className="material-symbols-outlined text-3xl text-primary animate-spin">
+                        progress_activity
+                      </span>
+                      <p className="text-xs font-medium text-on-surface-variant">
+                        Đang tải danh sách tác phẩm từ máy chủ...
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredProducts.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-on-surface-variant">
                     <div className="flex flex-col items-center justify-center gap-2">
