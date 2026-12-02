@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { orderApi, returnApi } from '../../api';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { useToast } from '../../context';
@@ -7,11 +7,14 @@ import { RETURN_REASONS, ROUTES } from '../../constants';
 
 export const ReturnRequestPage = () => {
   const { orderId } = useParams();
+  const [searchParams] = useSearchParams();
+  const preferredDetailId = searchParams.get('detailId');
   const navigate = useNavigate();
   const toast = useToast();
 
   const [isLoading, setIsLoading] = useState(true);
   const [order, setOrder] = useState(null);
+  const [lockedDetailIds, setLockedDetailIds] = useState([]);
   const [selectedDetailId, setSelectedDetailId] = useState('');
   const [reason, setReason] = useState(RETURN_REASONS[0].value);
   const [customerNote, setCustomerNote] = useState('');
@@ -81,7 +84,10 @@ export const ReturnRequestPage = () => {
     const fetchOrder = async () => {
       try {
         setIsLoading(true);
-        const res = await orderApi.getMyOrderDetail(orderId);
+        const [res, myReturnsRes] = await Promise.all([
+          orderApi.getMyOrderDetail(orderId),
+          returnApi.getMyReturns().catch(() => null),
+        ]);
         const orderData = res.data?.data || res.data;
         if (!orderData) {
           toast.error('Không tìm thấy thông tin đơn hàng');
@@ -95,11 +101,19 @@ export const ReturnRequestPage = () => {
           return;
         }
 
+        const lockedIds = Array.isArray(myReturnsRes?.data)
+          ? myReturnsRes.data
+              .filter((r) => r.orderId === orderId && ['TICKET_SUBMITTED', 'APPROVED'].includes(r.status))
+              .map((r) => r.orderDetailId)
+          : [];
+        setLockedDetailIds(lockedIds);
         setOrder(orderData);
-        // Chọn mặc định sản phẩm đầu tiên có thể đổi trả
-        const firstReturnable = orderData.orderDetails?.find(
-          (d) => d.product?.isReturnable === true
-        );
+
+        const isSelectable = (d) => d.product?.isReturnable === true && !lockedIds.includes(d.id);
+        const preferred = preferredDetailId
+          ? orderData.orderDetails?.find((d) => d.id === preferredDetailId && isSelectable(d))
+          : null;
+        const firstReturnable = preferred || orderData.orderDetails?.find(isSelectable);
         if (firstReturnable) {
           setSelectedDetailId(firstReturnable.id);
         } else {
@@ -428,6 +442,26 @@ export const ReturnRequestPage = () => {
               <span>Quay Về Danh Sách Đơn Hàng</span>
             </button>
           </div>
+        ) : !order.orderDetails?.some((d) => d.product?.isReturnable === true && !lockedDetailIds.includes(d.id)) ? (
+          <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl shadow-sm border border-outline-variant/40 dark:border-[var(--dark-border)] p-8 sm:p-12 text-center space-y-4 animate-fadeIn">
+            <div className="w-16 h-16 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 flex items-center justify-center mx-auto">
+              <span className="material-symbols-outlined text-3xl">assignment_turned_in</span>
+            </div>
+            <h3 className="font-headline text-xl font-bold text-on-surface dark:text-[#FAF3EA]">
+              Đã Gửi Yêu Cầu Cho Toàn Bộ Sản Phẩm Đủ Điều Kiện
+            </h3>
+            <p className="text-xs sm:text-sm text-on-surface-variant dark:text-[#FAF3EA] max-w-md mx-auto leading-relaxed">
+              Tất cả các tác phẩm áp dụng đổi trả trong đơn hàng này đều đã có phiếu đang chờ duyệt hoặc đã được duyệt hoàn tiền. Quý khách có thể theo dõi tiến độ tại tab Trả hàng / Hoàn tiền.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.MY_ORDERS)}
+              className="mt-4 px-6 py-2.5 bg-primary text-white text-xs font-semibold rounded-xl hover:bg-on-primary-fixed-variant transition-all cursor-pointer inline-flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+              <span>Quay Về Đơn Hàng &amp; Đổi Trả</span>
+            </button>
+          </div>
         ) : (
           /* FORM KHỞI TẠO TICKET */
           <form
@@ -447,7 +481,8 @@ export const ReturnRequestPage = () => {
 
               <div className="grid grid-cols-1 gap-3">
                 {order.orderDetails?.map((detail) => {
-                  const isReturnable = detail.product?.isReturnable === true;
+                  const isLocked = lockedDetailIds.includes(detail.id);
+                  const isReturnable = detail.product?.isReturnable === true && !isLocked;
                   const isSelected = selectedDetailId === detail.id;
                   const primaryImage =
                     detail.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
@@ -495,7 +530,9 @@ export const ReturnRequestPage = () => {
                         </p>
                         {!isReturnable && (
                           <span className="inline-block mt-1 text-[11px] text-amber-700 dark:text-amber-400 font-medium italic">
-                            * Tác phẩm độc bản / không thuộc diện đổi trả
+                            {isLocked
+                              ? '* Tác phẩm này đã có yêu cầu đổi trả đang xử lý / đã duyệt'
+                              : '* Tác phẩm độc bản / không thuộc diện đổi trả'}
                           </span>
                         )}
                       </div>
