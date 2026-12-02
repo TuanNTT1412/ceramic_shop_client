@@ -6,6 +6,7 @@ export const ROLES = {
   ADMIN: 'ADMIN',
   STAFF: 'STAFF',
 };
+export const ADMIN_PORTAL_ROLES = [ROLES.ADMIN, ROLES.STAFF];
 
 // ==========================================
 // 2. TRẠNG THÁI ĐƠN HÀNG (ORDER STATUS)

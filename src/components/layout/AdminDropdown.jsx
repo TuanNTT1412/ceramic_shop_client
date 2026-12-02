@@ -7,7 +7,8 @@ export const AdminDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const { user, logout } = useAuth();
+  const { user, logout, isStaff } = useAuth();
+  const displayName = user?.name || (isStaff ? 'Nhân Viên' : 'Quản Trị Viên');
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -44,12 +45,12 @@ export const AdminDropdown = () => {
       >
         {/* Avatar tròn nhỏ */}
         <div className="w-5 h-5 rounded-full bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] border border-[#ebd8c8] dark:border-[var(--dark-border)] flex items-center justify-center text-[#c2652a] text-[10px] font-bold">
-          {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+          {displayName.charAt(0).toUpperCase()}
         </div>
 
-        {/* Tên quản trị viên */}
+        {/* Tên người dùng */}
         <span className="font-sans font-medium max-w-[110px] truncate">
-          {user?.name || 'Quản Trị Viên'}
+          {displayName}
         </span>
 
         {/* Mũi tên xổ xuống */}
@@ -71,7 +72,7 @@ export const AdminDropdown = () => {
           {/* Thông tin tài khoản ngắn gọn */}
           <div className="px-3 py-2 border-b border-[#ebdcd0] dark:border-[var(--dark-border-subtle)] mb-1">
             <p className="font-semibold text-xs text-[#26201b] dark:text-[#FAF3EA] truncate">
-              {user?.name || 'Quản Trị Viên'}
+              {displayName}
             </p>
           </div>
 

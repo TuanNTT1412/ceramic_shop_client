@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../ui';
-import { useCart, useToast } from '../../context';
+import { useToast } from '../../context';
 import { formatCurrency } from '../../utils/format';
 import { ROUTES } from '../../constants';
 
@@ -9,12 +9,11 @@ import { ROUTES } from '../../constants';
  * Sahara Product Card (Thẻ Sản Phẩm Gốm Nghệ Thuật)
  * Tái sử dụng linh hoạt giữa HomePage, ProductListPage và Related Products
  */
-export const ProductCard = ({
+export const ProductCard = React.memo(function ProductCard({
   product,
   onQuickAdd,
   className = '',
-}) => {
-  const { addToCart } = useCart();
+}) {
   const toast = useToast();
   const [isFavorite, setIsFavorite] = useState(false);
 
@@ -135,6 +134,6 @@ export const ProductCard = ({
       </div>
     </div>
   );
-};
+});
 
 export default ProductCard;

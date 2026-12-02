@@ -7,7 +7,7 @@ export const MemberDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const { user, isAuthenticated, logout, isAdmin } = useAuth();
+  const { user, isAuthenticated, logout, canAccessAdminPortal } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -149,8 +149,8 @@ export const MemberDropdown = () => {
               </Link>
             )}
 
-            {/* Mục 2: Cổng Quản Trị Xưởng Gốm (Chỉ hiển thị khi tài khoản có quyền ADMIN) */}
-            {isAdmin && (
+            {/* Mục 2: Cổng Quản Trị Xưởng Gốm */}
+            {canAccessAdminPortal && (
               <div className="pt-1 border-t border-[#ebdcd0] dark:border-[var(--dark-border-subtle)]">
                 <Link
                   to={ROUTES.ADMIN.DASHBOARD}

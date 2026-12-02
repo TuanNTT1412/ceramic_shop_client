@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth, useCart, useToast } from '../../context';
 import { orderApi, paymentApi, userApi } from '../../api';
 import { formatCurrency, formatPhoneNumber, validateVietnamesePhone } from '../../utils/format';
@@ -7,12 +7,19 @@ import { PAYMENT_METHOD, ROUTES } from '../../constants';
 
 export const CheckoutPage = () => {
   const { user, isAuthenticated } = useAuth();
-  const { cartState, items: rawItems, isLoading: isCartLoading, fetchCart, clearCart } = useCart();
+  const { items, isLoading: isCartLoading, fetchCart } = useCart();
   const toast = useToast();
-  const navigate = useNavigate();
+  const { state: checkoutSelection } = useLocation();
 
-  // Danh sách sản phẩm thực tế trong giỏ (hỗ trợ cả rawItems lẫn cartState.items)
-  const cartItemsList = rawItems || cartState?.items || [];
+  const cartItemsList = useMemo(() => {
+    const selectedIds = checkoutSelection?.cartItemIds;
+    if (Array.isArray(selectedIds)) {
+      const selected = items.filter((item) => item.isAvailable && selectedIds.includes(item.id));
+      return selected.length === selectedIds.length ? selected : [];
+    }
+    const variantId = checkoutSelection?.variantId;
+    return variantId ? items.filter((item) => item.isAvailable && item.variantId === variantId) : [];
+  }, [checkoutSelection, items]);
 
   // Tiến trình đặt hàng (1: Thông tin giao nhận, 2: Thanh toán, 3: Thành công & Khởi nung)
   const [currentStep, setCurrentStep] = useState(1);
@@ -136,6 +143,7 @@ export const CheckoutPage = () => {
 
   // Xác nhận đặt hàng (Gọi Backend API `orderApi.createOrder`)
   const handleConfirmOrder = async () => {
+    if (isSubmitting) return;
     if (paymentMethod === PAYMENT_METHOD.VNPAY && !isAuthenticated) {
       toast.warning('Vui lòng đăng nhập để thanh toán qua VNPay.');
       return;
@@ -156,17 +164,20 @@ export const CheckoutPage = () => {
       deliveryType: deliveryType, // 'SHIPPING' hoặc 'PICKUP'
       paymentMethod: paymentMethod, // 'COD' hoặc 'VNPAY'
       deliveryAddress: deliveryType === 'SHIPPING' ? deliveryAddress.trim() : null,
+      cartItemIds: cartItemsList.map((item) => item.id),
     };
 
+    let orderCreated = false;
     try {
       if (isAuthenticated) {
         if (!cartItemsList || cartItemsList.length === 0) {
-          toast.warning('Giỏ hàng của bạn đang trống! Vui lòng chọn tác phẩm từ Bộ Sưu Tập trước khi đặt hàng.');
+          toast.warning('Vui lòng quay lại giỏ hàng và chọn món muốn đặt.');
           setIsSubmitting(false);
           return;
         }
 
         const res = await orderApi.createOrder(orderPayload);
+        orderCreated = true;
         const createdRaw = res?.data?.order || res?.data || res;
         const orderData = {
           ...createdRaw,
@@ -180,8 +191,6 @@ export const CheckoutPage = () => {
           totalAmount: createdRaw?.totalAmount ?? totalAmount,
         };
         setCreatedOrder(orderData);
-        if (clearCart) clearCart();
-        if (fetchCart) fetchCart();
 
         if (orderData.paymentMethod === PAYMENT_METHOD.VNPAY) {
           try {
@@ -226,7 +235,9 @@ export const CheckoutPage = () => {
       toast.error(
         err?.response?.data?.message || 'Có lỗi xảy ra khi tạo đơn hàng, vui lòng thử lại.'
       );
+      if (err.response?.status === 400) void fetchCart();
     } finally {
+      if (orderCreated) void fetchCart();
       setIsSubmitting(false);
     }
   };
@@ -289,21 +300,20 @@ export const CheckoutPage = () => {
               Quy trình đặt đơn hàng
             </span>
             <h2 className="text-2xl sm:text-3xl font-headline font-bold text-on-surface dark:text-[#FAF3EA]">
-              Giỏ hàng của quý khách đang trống
+              Chưa có món khả dụng để thanh toán
             </h2>
             <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] max-w-md mx-auto leading-relaxed">
-              Quý khách chưa có tác phẩm gốm sứ nghệ thuật nào trong giỏ để thực hiện quy trình đặt đơn hàng.
-              Vui lòng thưởng lãm và chọn tác phẩm yêu thích vào giỏ trước khi thanh toán.
+              Vui lòng quay lại giỏ hàng để kiểm tra và chọn món muốn đặt.
             </p>
           </div>
 
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              to={ROUTES.COLLECTION}
+              to={ROUTES.CART}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary text-xs uppercase tracking-wider font-semibold hover:bg-primary/90 transition-all shadow-sm"
             >
-              <span className="material-symbols-outlined text-sm">explore</span>
-              <span>Khám phá Bộ Sưu Tập</span>
+              <span className="material-symbols-outlined text-sm">shopping_basket</span>
+              <span>Quay lại giỏ hàng</span>
             </Link>
             <Link
               to={ROUTES.MY_ORDERS}

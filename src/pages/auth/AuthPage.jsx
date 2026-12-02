@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, useToast, useTheme } from '../../context';
 import { authApi } from '../../api';
-import { ROUTES } from '../../constants';
+import { ADMIN_PORTAL_ROLES, ROUTES } from '../../constants';
 import { getErrorMessage } from '../../utils/format';
 
 export const AuthPage = ({ initialTab = 'login' }) => {
@@ -61,7 +61,7 @@ export const AuthPage = ({ initialTab = 'login' }) => {
       });
 
       setTimeout(() => {
-        if (userData?.role === 'ADMIN') {
+        if (ADMIN_PORTAL_ROLES.includes(userData?.role)) {
           navigate(ROUTES.ADMIN.DASHBOARD);
         } else if (redirectTarget) {
           navigate(redirectTarget);

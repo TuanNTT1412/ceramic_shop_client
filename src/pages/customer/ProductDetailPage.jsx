@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useCart, useToast, useAuth } from '../../context';
+import { useAddToCart, useToast, useAuth } from '../../context';
 import { ProductCard } from '../../components/shared';
 import { Modal } from '../../components/ui';
 import { formatCurrency } from '../../utils/format';
@@ -10,15 +10,19 @@ import { productApi, reviewApi } from '../../api';
 
 export const ProductDetailPage = () => {
   const { id } = useParams();
+  return <ProductDetailContent key={id} id={id} />;
+};
+
+const ProductDetailContent = ({ id }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
-  const { addToCart } = useCart();
+  const addToCart = useAddToCart();
   const toast = useToast();
 
   // Dữ liệu sản phẩm hiển thị theo ID từ Backend
   const [product, setProduct] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(Boolean(id));
 
   // States thao tác tương tác
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -28,6 +32,8 @@ export const ProductDetailPage = () => {
 
   // Danh sách đánh giá & bình luận (hỗ trợ hiển thị và thêm mới kèm ảnh)
   const [reviewsList, setReviewsList] = useState([]);
+  const [reviewsStatus, setReviewsStatus] = useState('loading');
+  const [relatedProducts, setRelatedProducts] = useState([]);
 
   // Modal viết đánh giá & bình luận kèm ảnh
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -57,14 +63,14 @@ export const ProductDetailPage = () => {
 
   // Tải chi tiết sản phẩm thật từ Backend khi có ID
   useEffect(() => {
-    let isMounted = true;
+    if (!id) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     const loadDetail = async () => {
-      if (!id) return;
-      setIsLoading(true);
-
       try {
-        const res = await productApi.getProductDetail(id);
-        if (isMounted && res?.data) {
+        const res = await productApi.getProductDetail(id, { signal });
+        if (signal.aborted) return;
+        if (res?.data) {
           const p = res.data;
           const variants = (p.variants || []).map((v) => ({
             id: v.id,
@@ -79,69 +85,16 @@ export const ProductDetailPage = () => {
               src:
                 img.imageUrl && !img.imageUrl.includes('example.com')
                   ? img.imageUrl
-                  : '/images/hero-vase.jpg',
+                  : '/images/hero-vase-800.webp',
               alt: `${p.name} - ${v.variantName}`,
             }))
           );
 
-          const defaultImg = allImages.length > 0 ? allImages : [{ src: '/images/hero-vase.jpg', alt: p.name }];
+          const defaultImg = allImages.length > 0 ? allImages : [{ src: '/images/hero-vase-800.webp', alt: p.name }];
           const defaultVariants =
             variants.length > 0
               ? variants
               : [{ id: 'default', name: 'Tiêu Chuẩn', spec: 'Mặc định', price: 0 }];
-
-          // Tải song song danh sách đánh giá và các tác phẩm tương tự (async-parallel)
-          let reviews = [];
-          let related = [];
-
-          try {
-            const [revRes, relRes] = await Promise.allSettled([
-              reviewApi.getReviewsByProduct(p.id),
-              productApi.getProducts({ limit: 4 }),
-            ]);
-
-            if (revRes.status === 'fulfilled') {
-              const fetchedList =
-                revRes.value?.data?.data?.reviews || revRes.value?.data?.reviews || [];
-              reviews = fetchedList.map((r) => ({
-                id: r.id,
-                author: r.user?.name || 'Khách thỉnh gốm',
-                location: r.orderDetail?.classification || 'Tác phẩm độc bản',
-                rating: r.rating || 5,
-                date: r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'Gần đây',
-                badge: 'Đã xác thực thỉnh gốm',
-                content: r.comment || '',
-                images: r.images || [],
-                adminReply: r.adminReply,
-                replyAt: r.replyAt,
-              }));
-            } else {
-              console.warn('Lỗi tải đánh giá sản phẩm:', revRes.reason?.message);
-            }
-
-            if (relRes.status === 'fulfilled' && relRes.value?.data?.products) {
-              related = relRes.value.data.products
-                .filter((rp) => rp.id !== p.id)
-                .slice(0, 4)
-                .map((rp) => ({
-                  id: rp.id,
-                  name: rp.name,
-                  spec: rp.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
-                  price: rp.variants?.[0]?.price || 0,
-                  image:
-                    rp.variants?.[0]?.images?.[0]?.imageUrl &&
-                    !rp.variants?.[0]?.images?.[0]?.imageUrl.includes('example.com')
-                      ? rp.variants[0].images[0].imageUrl
-                      : '/images/hero-vase.jpg',
-                  has3D: Boolean(rp.has3D ?? rp.glbUrl),
-                  link: `${ROUTES.PRODUCTS}/${rp.id}`,
-                }));
-            } else if (relRes.status === 'rejected') {
-              console.warn('Lỗi tải sản phẩm liên quan:', relRes.reason?.message);
-            }
-          } catch (e) {
-            console.warn('Lỗi xử lý dữ liệu bổ trợ sản phẩm:', e?.message);
-          }
 
           const formatted = {
             id: p.id,
@@ -169,8 +122,6 @@ export const ProductDetailPage = () => {
               { label: 'Chế Tác', value: 'Vuốt tay thủ công truyền thống Bát Tràng' },
               { label: 'Nguồn Gốc', value: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật' },
             ],
-            reviews,
-            relatedProducts: related,
             glbUrl: p.glbUrl || null,
             webarUrl: p.webarUrl || null,
             arPlacement: p.arPlacement || 'floor',
@@ -178,35 +129,72 @@ export const ProductDetailPage = () => {
             has3D: Boolean(p.has3D ?? p.glbUrl),
           };
 
+          if (signal.aborted) return;
           setProduct(formatted);
           setSelectedVariant(formatted.variants[0]);
+
+          void productApi.getProducts({ limit: 4 })
+            .then((response) => {
+              if (signal.aborted || !Array.isArray(response?.data?.products)) return;
+              setRelatedProducts(response.data.products
+                .filter((item) => item.id !== p.id)
+                .map((item) => {
+                  const image = item.variants?.[0]?.images?.[0]?.imageUrl;
+                  return {
+                    id: item.id,
+                    name: item.name,
+                    spec: item.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
+                    price: item.variants?.[0]?.price || 0,
+                    image: image && !image.includes('example.com') ? image : '/images/hero-vase-800.webp',
+                    has3D: Boolean(item.has3D ?? item.glbUrl),
+                    link: `${ROUTES.PRODUCTS}/${item.id}`,
+                  };
+                }));
+            })
+            .catch((err) => {
+              if (!signal.aborted) console.warn('Lỗi tải sản phẩm liên quan:', err?.message);
+            });
         } else {
           setProduct(null);
         }
       } catch (err) {
-        console.warn('Không tải được chi tiết sản phẩm từ server:', err?.message);
-        setProduct(null);
+        if (!signal.aborted) {
+          console.warn('Không tải được chi tiết sản phẩm từ server:', err?.message);
+          setProduct(null);
+        }
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       }
     };
 
-    loadDetail();
-    return () => {
-      isMounted = false;
-    };
+    void loadDetail();
+    void reviewApi.getReviewsByProduct(id, undefined, { signal })
+      .then((response) => {
+        if (signal.aborted) return;
+        const fetchedList = response?.data?.data?.reviews || response?.data?.reviews || [];
+        const reviews = fetchedList.map((review) => ({
+          id: review.id,
+          author: review.user?.name || 'Khách thỉnh gốm',
+          location: review.orderDetail?.classification || 'Tác phẩm độc bản',
+          rating: review.rating || 5,
+          date: review.createdAt ? new Date(review.createdAt).toLocaleDateString('vi-VN') : 'Gần đây',
+          badge: 'Đã xác thực thỉnh gốm',
+          content: review.comment || '',
+          images: review.images || [],
+          adminReply: review.adminReply,
+          replyAt: review.replyAt,
+        }));
+        setReviewsList((previous) => [...previous, ...reviews]);
+        setReviewsStatus('ready');
+      })
+      .catch((err) => {
+        if (!signal.aborted) {
+          console.warn('Lỗi tải đánh giá sản phẩm:', err?.message);
+          setReviewsStatus('error');
+        }
+      });
+    return () => controller.abort();
   }, [id]);
-
-  // Cập nhật lại trạng thái khi đổi sản phẩm
-  useEffect(() => {
-    if (product) {
-      setSelectedImageIndex(0);
-      setSelectedVariant(product.variants?.[0] || null);
-      setQuantity(1);
-      setReviewsList(product.reviews || []);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [id, product]);
 
   // Xử lý đính kèm nhiều ảnh từ máy người dùng
   const handleImageFilesChange = (e) => {
@@ -336,12 +324,12 @@ export const ProductDetailPage = () => {
     }
     if (!isAuthenticated) {
       toast.warning('Vui lòng đăng nhập để tiến hành đặt đơn tác phẩm');
-      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CHECKOUT)}`);
+      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(location.pathname)}`);
       return;
     }
     const success = await addToCart(selectedVariant.id, quantity);
     if (success) {
-      navigate(ROUTES.CHECKOUT);
+      navigate(ROUTES.CHECKOUT, { state: { variantId: selectedVariant.id } });
     }
   };
 
@@ -438,6 +426,7 @@ export const ProductDetailPage = () => {
                       alt={img.alt}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                     <span
                       className={`absolute inset-0 transition-colors ${
@@ -456,6 +445,7 @@ export const ProductDetailPage = () => {
                   src={product.images[selectedImageIndex].src}
                   alt={product.images[selectedImageIndex].alt}
                   id="main-product-img"
+                  fetchPriority="high"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 cursor-zoom-in"
                   onClick={() =>
                     setActiveZoomImage({
@@ -801,8 +791,8 @@ export const ProductDetailPage = () => {
                   ))}
                 </div>
                 <span className="text-[11px] text-[#78706a] dark:text-[#FAF3EA] block mt-1">
-                  {reviewsList.length > 0
-                    ? `Dựa trên ${reviewsList.length} lời thẩm định và bình luận thực tế`
+                  {product.reviewsCount > 0
+                    ? `Dựa trên ${product.reviewsCount} lời thẩm định và bình luận thực tế`
                     : 'Chưa có lượt đánh giá nào'}
                 </span>
               </div>
@@ -818,7 +808,9 @@ export const ProductDetailPage = () => {
           <div className="space-y-4">
             {reviewsList.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#78706a] dark:text-[#FAF3EA] bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)]">
-                Chưa có lời thẩm định nào cho tác phẩm này. Quý khách sở hữu tác phẩm có thể để lại cảm nhận sau khi hoàn tất đơn hàng.
+                {reviewsStatus === 'loading' && 'Đang tải đánh giá…'}
+                {reviewsStatus === 'error' && 'Chưa thể tải đánh giá lúc này.'}
+                {reviewsStatus === 'ready' && 'Chưa có lời thẩm định nào cho tác phẩm này. Quý khách sở hữu tác phẩm có thể để lại cảm nhận sau khi hoàn tất đơn hàng.'}
               </div>
             ) : (
               reviewsList.map((rev) => (
@@ -951,7 +943,7 @@ export const ProductDetailPage = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {product.relatedProducts.map((rel) => (
+            {relatedProducts.map((rel) => (
               <ProductCard key={rel.id} product={rel} />
             ))}
           </div>

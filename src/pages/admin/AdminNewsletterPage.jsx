@@ -2,46 +2,95 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { newsletterApi, productApi } from '../../api';
 import { useToast } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { Pagination } from '../../components/shared';
 import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
 
 export const AdminNewsletterPage = () => {
   const toast = useToast();
 
   const [subscribers, setSubscribers] = useState([]);
-  const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [subscriberError, setSubscriberError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
   const [isSending, setIsSending] = useState(false);
 
   const [selectedSubscriberIds, setSelectedSubscriberIds] = useState([]);
   const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
+  const [productKeyword, setProductKeyword] = useState('');
+  const [productPage, setProductPage] = useState(1);
+  const [productResult, setProductResult] = useState(null);
+  const [productErrorKey, setProductErrorKey] = useState(null);
+  const [productRetryCount, setProductRetryCount] = useState(0);
+  const productParams = useMemo(() => ({
+    page: productPage,
+    limit: 10,
+    search: productKeyword || undefined,
+  }), [productPage, productKeyword]);
+  const productQueryKey = JSON.stringify(productParams);
+  const productData = productResult?.key === productQueryKey
+    ? productResult.data
+    : productApi.getCachedProducts(productParams)?.data;
+  const products = Array.isArray(productData?.products) ? productData.products : null;
 
-  const loadData = async () => {
+  const reloadSubscribers = () => {
     setIsLoading(true);
-    try {
-      const [subRes, prodRes] = await Promise.all([
-        newsletterApi.adminGetSubscribers(),
-        productApi.getProducts({ limit: 100 }),
-      ]);
-
-      const subList = Array.isArray(subRes?.data) ? subRes.data : [];
-      const prodList = Array.isArray(prodRes?.data?.products) ? prodRes.data.products : [];
-
-      setSubscribers(subList);
-      setProducts(prodList);
-      setSelectedSubscriberIds((prev) => prev.filter((id) => subList.some((s) => s.id === id)));
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Không thể tải dữ liệu Sổ Mở Mẻ Lò.'));
-    } finally {
-      setIsLoading(false);
-    }
+    setSubscriberError(null);
+    setReloadCount((count) => count + 1);
   };
 
   useEffect(() => {
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let active = true;
+    newsletterApi.adminGetSubscribers()
+      .then((response) => {
+        if (!active) return;
+        const list = Array.isArray(response?.data) ? response.data : [];
+        setSubscribers(list);
+        const validIds = new Set(list.map((subscriber) => subscriber.id));
+        setSelectedSubscriberIds((previous) => previous.filter((id) => validIds.has(id)));
+      })
+      .catch((err) => {
+        if (active) setSubscriberError(getErrorMessage(err, 'Không thể tải danh sách người nhận.'));
+      })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [reloadCount]);
+
+  useEffect(() => {
+    if (!isProductPickerOpen) return;
+    const timer = setTimeout(() => {
+      const keyword = productSearch.trim();
+      if (keyword === productKeyword) return;
+      setProductKeyword(keyword);
+      setProductPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [isProductPickerOpen, productSearch, productKeyword]);
+
+  useEffect(() => {
+    if (!isProductPickerOpen) return;
+    let active = true;
+    productApi.getProducts(productParams)
+      .then((response) => {
+        if (!active) return;
+        const page = response?.data;
+        if (!Array.isArray(page?.products) || !Number.isInteger(page.totalPages)) {
+          throw new Error('Dữ liệu sản phẩm không hợp lệ');
+        }
+        const lastPage = Math.max(page.totalPages, 1);
+        if (productParams.page > lastPage) {
+          setProductPage(lastPage);
+          return;
+        }
+        setProductResult({ key: productQueryKey, data: page });
+        setProductErrorKey(null);
+      })
+      .catch(() => { if (active) setProductErrorKey(productQueryKey); });
+    return () => { active = false; };
+  }, [isProductPickerOpen, productParams, productQueryKey, productRetryCount]);
 
   const allSubscribersSelected = useMemo(
     () => subscribers.length > 0 && selectedSubscriberIds.length === subscribers.length,
@@ -141,10 +190,10 @@ export const AdminNewsletterPage = () => {
         <AdminButton
           variant="secondary"
           icon="refresh"
-          onClick={loadData}
+          onClick={reloadSubscribers}
           disabled={isLoading || isSending}
         >
-          Làm mới dữ liệu
+          Làm mới người nhận
         </AdminButton>
       </div>
 
@@ -180,7 +229,9 @@ export const AdminNewsletterPage = () => {
               </label>
             </div>
 
-            {subscribers.length === 0 ? (
+            {subscriberError ? (
+              <p role="status" className="p-8 text-center text-xs text-on-surface-variant">{subscriberError}</p>
+            ) : subscribers.length === 0 ? (
               <div className="p-8 text-center text-xs text-on-surface-variant space-y-2">
                 <span className="material-symbols-outlined text-3xl text-outline">mail_off</span>
                 <p className="font-semibold text-on-surface">Chưa có người ghi danh</p>
@@ -276,49 +327,89 @@ export const AdminNewsletterPage = () => {
                   </span>
                 </div>
 
-                {products.length === 0 ? (
-                  <div className="p-6 rounded-xl border border-outline-variant/30 bg-surface-container-low text-center text-xs text-on-surface-variant">
-                    Chưa có sản phẩm đang bán để lựa chọn.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
-                    {products.map((product) => {
-                      const isSelected = selectedProductIds.includes(product.id);
-                      const { minPrice, imageUrl } = getProductPreview(product);
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  aria-expanded={isProductPickerOpen}
+                  aria-controls="newsletter-product-picker"
+                  onClick={() => setIsProductPickerOpen((open) => !open)}
+                >
+                  {isProductPickerOpen ? 'Đóng bộ chọn' : 'Chọn sản phẩm'}
+                </AdminButton>
+                <div id="newsletter-product-picker" hidden={!isProductPickerOpen}>
+                  {isProductPickerOpen && <div className="space-y-2">
+                    <input
+                      type="search"
+                      aria-label="Tìm sản phẩm giới thiệu"
+                      placeholder="Tìm theo tên hoặc mã sản phẩm"
+                      value={productSearch}
+                      onChange={(event) => setProductSearch(event.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-surface border border-outline-variant/40 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                    {products === null && productErrorKey === productQueryKey ? (
+                      <div role="status" className="flex items-center justify-between gap-3 text-xs text-on-surface-variant">
+                        <span>Chưa thể tải danh sách sản phẩm.</span>
+                        <AdminButton type="button" variant="secondary" onClick={() => {
+                          setProductErrorKey(null);
+                          setProductRetryCount((count) => count + 1);
+                        }}>
+                          Thử lại
+                        </AdminButton>
+                      </div>
+                    ) : products === null ? (
+                      <p role="status" className="p-6 text-center text-xs text-on-surface-variant">Đang tải sản phẩm…</p>
+                    ) : products.length === 0 ? (
+                      <div className="p-6 rounded-xl border border-outline-variant/30 bg-surface-container-low text-center text-xs text-on-surface-variant">
+                        {productKeyword ? 'Không tìm thấy sản phẩm phù hợp.' : 'Chưa có sản phẩm đang bán để lựa chọn.'}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                        {products.map((product) => {
+                          const isSelected = selectedProductIds.includes(product.id);
+                          const { minPrice, imageUrl } = getProductPreview(product);
 
-                      return (
-                        <label
-                          key={product.id}
-                          className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                            isSelected
-                              ? 'border-primary bg-primary/5 shadow-2xs'
-                              : 'border-outline-variant/30 hover:border-primary/40 bg-surface'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleProduct(product.id)}
-                            className="h-4 w-4 rounded accent-primary shrink-0 cursor-pointer"
-                          />
-                          <img
-                            src={imageUrl}
-                            alt={product.name}
-                            className="w-11 h-11 rounded-lg object-cover shrink-0 bg-surface-container"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-on-surface truncate">
-                              {product.name}
-                            </p>
-                            <p className="text-[11px] text-primary font-medium">
-                              {formatCurrency(minPrice)}
-                            </p>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
+                          return (
+                            <label
+                              key={product.id}
+                              className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                                isSelected
+                                  ? 'border-primary bg-primary/5 shadow-2xs'
+                                  : 'border-outline-variant/30 hover:border-primary/40 bg-surface'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleProduct(product.id)}
+                                className="h-4 w-4 rounded accent-primary shrink-0 cursor-pointer"
+                              />
+                              <img
+                                src={imageUrl}
+                                alt={product.name}
+                                loading="lazy"
+                                className="w-11 h-11 rounded-lg object-cover shrink-0 bg-surface-container"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-on-surface truncate">
+                                  {product.name}
+                                </p>
+                                <p className="text-[11px] text-primary font-medium">
+                                  {formatCurrency(minPrice)}
+                                </p>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <Pagination
+                      currentPage={productPage}
+                      totalPages={productData?.totalPages ?? 0}
+                      onPageChange={setProductPage}
+                      className="pt-2"
+                    />
+                  </div>}
+                </div>
               </div>
 
               {/* Nút gửi */}
@@ -327,7 +418,7 @@ export const AdminNewsletterPage = () => {
                   type="submit"
                   variant="primary"
                   icon="send"
-                  disabled={isSending}
+                  disabled={isSending || Boolean(subscriberError)}
                 >
                   {isSending ? 'Đang gửi thông báo...' : 'Gửi thông báo'}
                 </AdminButton>

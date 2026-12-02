@@ -4,7 +4,7 @@ export const userApi = {
   // ==========================================
   // CUSTOMER - HỒ SƠ & SỔ ĐỊA CHỈ
   // ==========================================
-  getProfile: () => client.get('/users/profile'),
+  getProfile: (config) => client.get('/users/profile', config),
   updateProfile: (data) => client.put('/users/profile', data),
   changePassword: (data) => client.put('/users/change-password', data, { timeout: 25000 }),
 

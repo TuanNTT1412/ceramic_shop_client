@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Badge } from '../../components/ui';
 import { ProductCard, CategoryCard, ReviewCard } from '../../components/shared';
-import { useCart, useToast } from '../../context';
+import { useAddToCart, useToast } from '../../context';
 import { ROUTES } from '../../constants';
 import { categoryApi, productApi } from '../../api';
 
@@ -107,99 +107,78 @@ const TESTIMONIALS = [
   },
 ];
 
+const FEATURED_QUERY = { limit: 4 };
+
+function formatHomeCategories(response) {
+  if (!Array.isArray(response?.data)) return [];
+  const images = [
+    '/images/cat-tra-dao.jpg',
+    '/images/cat-binh-hoa.jpg',
+    '/images/cat-bat-dia.jpg',
+    '/images/cat-tuong-thien.jpg',
+  ];
+  return response.data.slice(0, images.length).map((category, index) => ({
+    title: category.name,
+    subtitle: 'Gốm Sứ Nghệ Thuật',
+    description: category.description || 'Chế tác thủ công tinh xảo theo tiêu chuẩn Hữu Nhật.',
+    image: images[index],
+    link: ROUTES.PRODUCTS,
+  }));
+}
+
+function formatFeaturedProducts(response) {
+  const data = response?.data;
+  const products = Array.isArray(data) ? data : data?.products;
+  if (!Array.isArray(products)) return [];
+
+  return products.slice(0, FEATURED_QUERY.limit).map((product) => {
+    const primaryVariant = product.variants?.[0] || {};
+    const image = primaryVariant.images?.find((item) => item.isPrimary)?.imageUrl ||
+      primaryVariant.images?.[0]?.imageUrl;
+    return {
+      id: product.id,
+      code: `HN-${product.id.slice(-4).toUpperCase()}`,
+      name: product.name,
+      spec: primaryVariant.variantName || product.category?.name || 'Men tro tự nhiên',
+      price: primaryVariant.price || 0,
+      badge: primaryVariant.stockQuantity > 0 ? `Còn ${primaryVariant.stockQuantity} món` : 'Hết hàng',
+      badgeVariant: 'primary',
+      image: image && !image.includes('example.com') ? image : '/images/hero-vase-800.webp',
+      raw: product,
+      variantId: primaryVariant.id,
+      has3D: Boolean(product.has3D ?? product.glbUrl),
+    };
+  });
+}
+
 export const HomePage = () => {
-  const { addToCart } = useCart();
+  const addToCart = useAddToCart();
   const toast = useToast();
   const currentYear = new Date().getFullYear();
-
-  const [categoriesList, setCategoriesList] = useState([]);
-  const [featuredProductsList, setFeaturedProductsList] = useState([]);
-  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [categoriesList, setCategoriesList] = useState(() => formatHomeCategories(categoryApi.getCachedCategories()));
+  const [featuredProductsList, setFeaturedProductsList] = useState(
+    () => formatFeaturedProducts(productApi.getCachedProducts(FEATURED_QUERY))
+  );
 
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchHomeData = async () => {
-      try {
-        const [catRes, prodRes] = await Promise.allSettled([
-          categoryApi.getCategories(),
-          productApi.getProducts({ limit: 4 }),
-        ]);
-
-        if (!isMounted) return;
-
-        // Xử lý danh mục từ API
-        if (catRes.status === 'fulfilled' && catRes.value?.data && Array.isArray(catRes.value.data) && catRes.value.data.length > 0) {
-          const categoryImages = [
-            '/images/cat-tra-dao.jpg',
-            '/images/cat-binh-hoa.jpg',
-            '/images/cat-bat-dia.jpg',
-            '/images/cat-tuong-thien.jpg',
-          ];
-          const mappedCats = catRes.value.data.slice(0, 4).map((c, i) => ({
-            title: c.name,
-            subtitle: 'Gốm Sứ Nghệ Thuật',
-            description: c.description || 'Chế tác thủ công tinh xảo theo tiêu chuẩn Hữu Nhật.',
-            image: categoryImages[i % categoryImages.length],
-            link: ROUTES.PRODUCTS,
-          }));
-          setCategoriesList(mappedCats);
-        } else {
-          setCategoriesList([]);
-        }
-
-        // Xử lý sản phẩm tiêu biểu từ API
-        if (prodRes.status === 'fulfilled') {
-          const raw = prodRes.value?.data;
-          const pList = Array.isArray(raw) ? raw : raw?.products || [];
-          if (pList.length > 0) {
-            const mappedProds = pList.slice(0, 4).map((p) => {
-              const primaryVariant = p.variants?.[0] || {};
-              const img = primaryVariant.images?.find((im) => im.isPrimary)?.imageUrl ||
-                primaryVariant.images?.[0]?.imageUrl ||
-                '/images/hero-vase.jpg';
-
-              return {
-                id: p.id,
-                code: `HN-${p.id.slice(-4).toUpperCase()}`,
-                name: p.name,
-                spec: primaryVariant.variantName || p.category?.name || 'Men tro tự nhiên',
-                price: primaryVariant.price || 0,
-                badge: primaryVariant.stockQuantity > 0 ? `Còn ${primaryVariant.stockQuantity} món` : 'Hết hàng',
-                badgeVariant: 'primary',
-                image: img && !img.includes('example.com') ? img : '/images/hero-vase.jpg',
-                raw: p,
-                variantId: primaryVariant.id,
-                has3D: Boolean(p.has3D ?? p.glbUrl),
-              };
-            });
-            setFeaturedProductsList(mappedProds);
-          } else {
-            setFeaturedProductsList([]);
-          }
-        }
-      } catch (err) {
-        console.warn('Lỗi tải dữ liệu trang chủ:', err?.message);
-      } finally {
-        if (isMounted) setIsLoadingData(false);
-      }
-    };
-
-    fetchHomeData();
-
-    return () => {
-      isMounted = false;
-    };
+    let active = true;
+    categoryApi.getCategories()
+      .then((response) => { if (active) setCategoriesList(formatHomeCategories(response)); })
+      .catch((error) => console.warn('Lỗi tải danh mục trang chủ:', error?.message));
+    productApi.getProducts(FEATURED_QUERY)
+      .then((response) => { if (active) setFeaturedProductsList(formatFeaturedProducts(response)); })
+      .catch((error) => console.warn('Lỗi tải sản phẩm trang chủ:', error?.message));
+    return () => { active = false; };
   }, []);
 
-  const handleQuickAdd = async (product) => {
+  const handleQuickAdd = useCallback(async (product) => {
     const variantId = product.variantId || product.raw?.variants?.[0]?.id;
     if (variantId) {
       await addToCart(variantId, 1);
     } else {
       toast.info(`Vui lòng mở chi tiết sản phẩm "${product.name}" để chọn biến thể.`);
     }
-  };
+  }, [addToCart, toast]);
 
   return (
     <div className="flex flex-col w-full bg-surface dark:bg-[var(--dark-bg-page)] font-sans transition-colors duration-300 ease-in-out">
@@ -255,7 +234,12 @@ export const HomePage = () => {
               <img
                 className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
                 alt="Bình Gốm Họa Vũ Điệp Hoa"
-                src="/images/hero-vase.jpg"
+                src="/images/hero-vase-800.webp"
+                srcSet="/images/hero-vase-480.webp 480w, /images/hero-vase-800.webp 800w, /images/hero-vase-1024.webp 1024w"
+                sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw"
+                width={1024}
+                height={1024}
+                fetchPriority="high"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 p-4 rounded-xl bg-surface/95 dark:bg-[var(--dark-bg-card)]/95 backdrop-blur-md shadow-lg flex items-center justify-between border border-white/40 dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
@@ -276,7 +260,11 @@ export const HomePage = () => {
                 <img
                   className="w-full h-full object-cover"
                   alt="Chén Sa Mộc Men Tro"
-                  src="/images/hero-cup.jpg"
+                  src="/images/hero-cup-384.webp"
+                  width={384}
+                  height={384}
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
               <p className="font-headline text-sm font-semibold text-on-surface dark:text-[#f6f0e8] truncate">

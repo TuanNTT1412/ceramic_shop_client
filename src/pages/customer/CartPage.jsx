@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart, useAuth, useToast } from '../../context';
 import { Modal } from '../../components/ui';
@@ -19,22 +19,8 @@ export const CartPage = () => {
   const { isAuthenticated } = useAuth();
   const toast = useToast();
 
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(null);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
-
-  // Tự động đồng bộ danh sách món được chọn khi giỏ hàng cập nhật
-  useEffect(() => {
-    if (items && items.length > 0) {
-      const availIds = items.filter((i) => i.isAvailable).map((i) => i.id);
-      setSelectedIds((prev) => {
-        if (prev.length === 0) return availIds;
-        const preserved = availIds.filter((id) => prev.includes(id));
-        return preserved.length > 0 ? preserved : availIds;
-      });
-    } else {
-      setSelectedIds([]);
-    }
-  }, [items]);
 
   // Nhóm 1: Sản phẩm có sẵn (Khả dụng)
   const availableItems = useMemo(() => {
@@ -51,7 +37,7 @@ export const CartPage = () => {
         quantity: item.quantity,
         stockQuantity: item.stockQuantity,
         image: item.primaryImage || '/images/product-1.jpg',
-        selected: selectedIds.includes(item.id),
+        selected: selectedIds === null || selectedIds.includes(item.id),
       }));
   }, [items, selectedIds]);
 
@@ -102,21 +88,10 @@ export const CartPage = () => {
 
   // Chọn / bỏ chọn từng món
   const handleToggleSelect = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]
-    );
-  };
-
-  // Xóa từng món khả dụng
-  const handleRemoveAvailableItem = async (id, name) => {
-    await removeItem(id);
-    toast.info(`Đã bỏ "${name}" khỏi giỏ hàng.`);
-  };
-
-  // Xóa từng món không khả dụng
-  const handleRemoveUnavailableItem = async (id, name) => {
-    await removeItem(id);
-    toast.info(`Đã gỡ "${name}".`);
+    setSelectedIds((prev) => {
+      const selected = prev ?? availableItems.map((item) => item.id);
+      return selected.includes(id) ? selected.filter((itemId) => itemId !== id) : [...selected, id];
+    });
   };
 
   // Xóa tất cả món không khả dụng
@@ -132,7 +107,6 @@ export const CartPage = () => {
       toast.success(`Đã điều chỉnh "${unavailItem.name}" về ${unavailItem.maxStock} chiếc khả dụng.`);
     } else {
       await removeItem(unavailItem.id);
-      toast.info(`Đã gỡ "${unavailItem.name}" do hết hàng.`);
     }
   };
 
@@ -349,7 +323,7 @@ export const CartPage = () => {
                         {/* Nút xóa món */}
                         <button
                           type="button"
-                          onClick={() => handleRemoveAvailableItem(item.id, item.name)}
+                          onClick={() => removeItem(item.id)}
                           className="p-2 text-on-surface-variant dark:text-[#FAF3EA] hover:text-error transition-colors"
                           title="Xóa món"
                         >
@@ -461,7 +435,7 @@ export const CartPage = () => {
 
                           <button
                             type="button"
-                            onClick={() => handleRemoveUnavailableItem(item.id, item.name)}
+                            onClick={() => removeItem(item.id)}
                             className="p-2 text-on-surface-variant dark:text-[#FAF3EA] hover:text-error transition-colors"
                             title="Xóa món"
                           >
@@ -533,6 +507,7 @@ export const CartPage = () => {
                 {selectedItems.length > 0 ? (
                   <Link
                     to={ROUTES.CHECKOUT}
+                    state={{ cartItemIds: selectedItems.map((item) => item.id) }}
                     className="group relative w-full flex items-center justify-center gap-3 py-4 px-6 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm uppercase tracking-wider transition-all shadow-md active:scale-[0.99] text-center"
                   >
                     <span>TIẾN HÀNH ĐẶT HÀNG</span>

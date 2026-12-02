@@ -1,72 +1,120 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authApi, userApi } from '../api';
-import { STORAGE_KEYS, ROLES } from '../constants';
+import { STORAGE_KEYS, ROLES, ADMIN_PORTAL_ROLES } from '../constants';
 import { storage } from '../utils/format';
+import { AUTH_SESSION_EVENT, invalidateAuthRequests } from '../api/client';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => storage.get(STORAGE_KEYS.USER_INFO, null));
   const [token, setToken] = useState(() => localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN) || null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [sessionStatus, setSessionStatus] = useState('checking');
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+  const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
+  const profileRequest = useRef(null);
+  const isLoading = sessionStatus === 'checking' || isSubmittingAuth;
+
+  const retrySessionCheck = useCallback(() => {
+    profileRequest.current?.abort();
+    setSessionStatus('checking');
+    setSessionAttempt((attempt) => attempt + 1);
+  }, []);
+
+  useEffect(() => {
+    const syncSession = () => {
+      const accessToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+      setToken(accessToken);
+      if (!accessToken) {
+        profileRequest.current?.abort();
+        setUser(null);
+        setSessionStatus('ready');
+      }
+    };
+    const syncOtherTab = (event) => {
+      if (event.key === STORAGE_KEYS.USER_INFO || event.key === null) {
+        const storedUser = storage.get(STORAGE_KEYS.USER_INFO, null);
+        let previousUser = null;
+        try {
+          previousUser = JSON.parse(event.oldValue);
+        } catch {
+          // Hồ sơ cũ không hợp lệ.
+        }
+        const sessionChanged = event.key === null || storedUser?.id !== previousUser?.id ||
+          storedUser?.role !== previousUser?.role;
+        if (sessionChanged) invalidateAuthRequests();
+        setUser(storedUser);
+        syncSession();
+        if (sessionChanged && storedUser && localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)) retrySessionCheck();
+      }
+      if (event.key === STORAGE_KEYS.ACCESS_TOKEN) syncSession();
+    };
+    window.addEventListener(AUTH_SESSION_EVENT, syncSession);
+    window.addEventListener('storage', syncOtherTab);
+    return () => {
+      window.removeEventListener(AUTH_SESSION_EVENT, syncSession);
+      window.removeEventListener('storage', syncOtherTab);
+    };
+  }, [retrySessionCheck]);
 
   // Khởi tạo: kiểm tra token và đồng bộ profile mới nhất từ server
   useEffect(() => {
+    const controller = new AbortController();
+    profileRequest.current = controller;
     const initializeAuth = async () => {
       const savedToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
       const savedUser = storage.get(STORAGE_KEYS.USER_INFO, null);
 
-      if (savedToken && savedUser) {
-        // Clear old demo sessions when upgrading to server-backed auth.
-        if (savedToken.startsWith('mock_')) {
-          storage.clearAuth();
-          setUser(null);
-          setToken(null);
-          setIsLoading(false);
-          return;
-        }
-
-        try {
-          // Lấy profile mới nhất từ BE để đảm bảo quyền hạn & trạng thái tài khoản
-          const res = await userApi.getProfile();
-          if (res?.data) {
-            const updatedUser = { ...savedUser, ...res.data };
-            setUser(updatedUser);
-            storage.set(STORAGE_KEYS.USER_INFO, updatedUser);
-          }
-        } catch (err) {
-          console.warn('Phiên đăng nhập không thể làm mới:', err?.message);
-          // Nếu token không hợp lệ (401), dọn phiên
-          if (err.response?.status === 401) {
-            setUser(null);
-            setToken(null);
-          }
-        }
+      if (savedToken?.startsWith('mock_')) {
+        storage.clearAuth();
+        setUser(null);
+        setToken(null);
       }
-      setIsLoading(false);
+      if (!savedToken || !savedUser || savedToken.startsWith('mock_')) {
+        setSessionStatus('ready');
+        return;
+      }
+
+      try {
+        const res = await userApi.getProfile({ signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (!res?.data?.id || !res.data.role) throw new Error('Dữ liệu hồ sơ không hợp lệ');
+        const updatedUser = { ...savedUser, ...res.data };
+        setUser(updatedUser);
+        storage.set(STORAGE_KEYS.USER_INFO, updatedUser);
+        setSessionStatus('ready');
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.warn('Phiên đăng nhập không thể làm mới:', err?.message);
+        setSessionStatus('error');
+      }
     };
 
-    initializeAuth();
-  }, []);
+    void initializeAuth();
+    return () => controller.abort();
+  }, [sessionAttempt]);
 
   /**
    * Đăng nhập người dùng
    */
   const login = useCallback(async ({ email, password }) => {
-    setIsLoading(true);
+    setIsSubmittingAuth(true);
     try {
       const res = await authApi.login({ email, password });
       const { user: userData, accessToken, refreshToken } = res.data;
 
+      profileRequest.current?.abort();
+      invalidateAuthRequests();
       localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken);
       localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
       storage.set(STORAGE_KEYS.USER_INFO, userData);
 
       setToken(accessToken);
       setUser(userData);
+      setSessionStatus('ready');
       return userData;
     } finally {
-      setIsLoading(false);
+      setIsSubmittingAuth(false);
     }
   }, []);
 
@@ -74,12 +122,12 @@ export const AuthProvider = ({ children }) => {
    * Đăng ký tài khoản khách hàng mới
    */
   const register = useCallback(async ({ name, email, password }) => {
-    setIsLoading(true);
+    setIsSubmittingAuth(true);
     try {
       const res = await authApi.register({ name, email, password });
       return res.data;
     } finally {
-      setIsLoading(false);
+      setIsSubmittingAuth(false);
     }
   }, []);
 
@@ -87,13 +135,17 @@ export const AuthProvider = ({ children }) => {
    * Đăng xuất khỏi hệ thống
    */
   const clearSession = useCallback(() => {
+    profileRequest.current?.abort();
+    invalidateAuthRequests();
     storage.clearAuth();
     setUser(null);
     setToken(null);
+    setSessionStatus('ready');
   }, []);
 
   const logout = useCallback(async () => {
     const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+    clearSession();
     if (refreshToken) {
       try {
         await authApi.logout(refreshToken);
@@ -102,7 +154,6 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    clearSession();
   }, [clearSession]);
 
   /**
@@ -140,15 +191,19 @@ export const AuthProvider = ({ children }) => {
   const isAdmin = user?.role === ROLES.ADMIN;
   const isStaff = user?.role === ROLES.STAFF;
   const isCustomer = user?.role === ROLES.CUSTOMER;
+  const canAccessAdminPortal = isAuthenticated && sessionStatus === 'ready' && ADMIN_PORTAL_ROLES.includes(user.role);
 
   const value = {
     user,
     token,
     isAuthenticated,
     isLoading,
+    sessionStatus,
+    retrySessionCheck,
     isAdmin,
     isStaff,
     isCustomer,
+    canAccessAdminPortal,
     login,
     register,
     logout,

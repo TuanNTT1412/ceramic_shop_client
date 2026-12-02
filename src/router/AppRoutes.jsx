@@ -5,7 +5,7 @@ import { HomePage } from '../pages/customer/HomePage';
 import { CollectionPage } from '../pages/customer/CollectionPage';
 import { CartPage } from '../pages/customer/CartPage';
 import { ProtectedRoute } from './ProtectedRoute';
-import { ROUTES } from '../constants';
+import { ADMIN_PORTAL_ROLES, ROLES, ROUTES } from '../constants';
 import { AccountActionPage } from '../pages/auth/AccountActionPage';
 
 // Code-splitting tối ưu hiệu năng: Tải lười (Lazy load)
@@ -59,6 +59,8 @@ const AdminReviewsPage = React.lazy(() =>
 const AdminNewsletterPage = React.lazy(() =>
   import('../pages/admin/AdminNewsletterPage').then((m) => ({ default: m.AdminNewsletterPage }))
 );
+
+const ADMIN_ONLY_ROLES = [ROLES.ADMIN];
 
 /**
  * Quản lý tập trung toàn bộ hệ thống định tuyến (Routing) của ứng dụng
@@ -167,10 +169,8 @@ export const AppRoutes = () => {
       <Route
         path={ROUTES.CHECKOUT}
         element={
-          <ProtectedRoute>
-            <CustomerLayout>
-              <CheckoutPage />
-            </CustomerLayout>
+          <ProtectedRoute layout={CustomerLayout}>
+            <CheckoutPage />
           </ProtectedRoute>
         }
       />
@@ -179,30 +179,24 @@ export const AppRoutes = () => {
       <Route
         path={ROUTES.MY_ORDERS}
         element={
-          <ProtectedRoute>
-            <CustomerLayout>
-              <MyOrdersPage />
-            </CustomerLayout>
+          <ProtectedRoute layout={CustomerLayout}>
+            <MyOrdersPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/orders"
         element={
-          <ProtectedRoute>
-            <CustomerLayout>
-              <MyOrdersPage />
-            </CustomerLayout>
+          <ProtectedRoute layout={CustomerLayout}>
+            <MyOrdersPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.RETURN_REQUEST}
         element={
-          <ProtectedRoute>
-            <CustomerLayout>
-              <ReturnRequestPage />
-            </CustomerLayout>
+          <ProtectedRoute layout={CustomerLayout}>
+            <ReturnRequestPage />
           </ProtectedRoute>
         }
       />
@@ -212,134 +206,108 @@ export const AppRoutes = () => {
       <Route
         path={ROUTES.PROFILE}
         element={
-          <ProtectedRoute>
-            <CustomerLayout>
-              <ProfilePage />
-            </CustomerLayout>
+          <ProtectedRoute layout={CustomerLayout}>
+            <ProfilePage />
           </ProtectedRoute>
         }
       />
 
       {/* ======================================================== */}
-      {/* 3. PROTECTED ADMIN ROUTES (BẮT BUỘC ĐĂNG NHẬP + ROLE ADMIN)*/}
+      {/* 3. PROTECTED ADMIN PORTAL ROUTES (BẮT BUỘC ĐĂNG NHẬP + ROLE)*/}
       {/* ======================================================== */}
       <Route
         path={ROUTES.ADMIN.DASHBOARD}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminDashboardPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminDashboardPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/admin"
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminDashboardPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminDashboardPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/admin/dashboard"
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminDashboardPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminDashboardPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.CATEGORIES}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminCategoriesPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminCategoriesPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.PRODUCTS}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminProductsPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminProductsPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.ORDERS}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminOrdersPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminOrdersPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.RETURNS}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminReturnsPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminReturnsPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.USERS}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminUsersPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_ONLY_ROLES} layout={AdminLayout}>
+            <AdminUsersPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.REVIEWS}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminReviewsPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminReviewsPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/admin/reviews"
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminReviewsPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminReviewsPage />
           </ProtectedRoute>
         }
       />
       <Route
         path="/admin/danh-gia"
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminReviewsPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminReviewsPage />
           </ProtectedRoute>
         }
       />
       <Route
         path={ROUTES.ADMIN.NEWSLETTER}
         element={
-          <ProtectedRoute requireAdmin>
-            <AdminLayout>
-              <AdminNewsletterPage />
-            </AdminLayout>
+          <ProtectedRoute allowedRoles={ADMIN_ONLY_ROLES} layout={AdminLayout}>
+            <AdminNewsletterPage />
           </ProtectedRoute>
         }
       />

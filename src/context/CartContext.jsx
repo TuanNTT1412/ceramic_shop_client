@@ -5,6 +5,7 @@ import { useToast } from './ToastContext';
 import { getErrorMessage } from '../utils/format';
 
 const CartContext = createContext(null);
+const AddToCartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
@@ -203,7 +204,19 @@ export const CartProvider = ({ children }) => {
     ]
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <AddToCartContext.Provider value={addToCart}>
+      <CartContext.Provider value={value}>{children}</CartContext.Provider>
+    </AddToCartContext.Provider>
+  );
+};
+
+export const useAddToCart = () => {
+  const addToCart = useContext(AddToCartContext);
+  if (!addToCart) {
+    throw new Error('useAddToCart must be used within a CartProvider');
+  }
+  return addToCart;
 };
 
 export const useCart = () => {

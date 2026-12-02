@@ -1,12 +1,14 @@
 import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { ROUTES } from '../../constants';
+import { useAuth } from '../../context';
 
 export const AdminSidebar = ({
   isCollapsed = false,
   isMobileOpen = false,
   onCloseMobile,
 }) => {
+  const { isAdmin } = useAuth();
   const navItems = [
     {
       to: ROUTES.ADMIN.DASHBOARD,
@@ -44,6 +46,7 @@ export const AdminSidebar = ({
       label: 'Khách Hàng & Tài Khoản',
       icon: 'group',
       badge: null,
+      adminOnly: true,
     },
     {
       to: ROUTES.ADMIN.REVIEWS,
@@ -56,6 +59,7 @@ export const AdminSidebar = ({
       label: 'Sổ Mở Mẻ Lò',
       icon: 'mail',
       badge: null,
+      adminOnly: true,
     },
   ];
 
@@ -122,7 +126,7 @@ export const AdminSidebar = ({
 
           {/* Navigation Links */}
           <nav className={`flex flex-col ${isCollapsed ? 'px-2 items-center' : 'px-3'} space-y-1.5`}>
-            {navItems.map((item) => (
+            {navItems.filter((item) => isAdmin || !item.adminOnly).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
