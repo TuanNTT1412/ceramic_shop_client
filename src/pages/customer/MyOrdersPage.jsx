@@ -1,18 +1,26 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth, useCart, useToast } from '../../context';
-import { ROUTES, PAYMENT_METHOD } from '../../constants';
-import { orderApi, paymentApi, reviewApi, returnApi } from '../../api';
-import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth, useCart, useToast } from "../../context";
+import { ROUTES, PAYMENT_METHOD } from "../../constants";
+import { orderApi, paymentApi, reviewApi, returnApi } from "../../api";
+import {
+  formatCurrency,
+  formatDate,
+  getErrorMessage,
+} from "../../utils/format";
 
 function formatCountdownMMSS(remainingMs) {
   const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
-  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
   return `${minutes}:${seconds}`;
 }
-
-
 
 export const MyOrdersPage = () => {
   const { isAuthenticated } = useAuth();
@@ -22,17 +30,19 @@ export const MyOrdersPage = () => {
   const refreshedExpiredIdsRef = useRef(new Set());
   const [refreshingOrderId, setRefreshingOrderId] = useState(null);
   const [isReordering, setIsReordering] = useState(false);
-  const [activeStatus, setActiveStatus] = useState('all'); // all, pending, processing, shipping, ready_for_pickup, completed, canceled
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeStatus, setActiveStatus] = useState("all"); // all, pending, processing, shipping, ready_for_pickup, completed, canceled
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Modals state
   const [reviewModalData, setReviewModalData] = useState(null); // { title }
   const [reviewStars, setReviewStars] = useState(5);
-  const [reviewContent, setReviewContent] = useState('');
+  const [reviewContent, setReviewContent] = useState("");
   const [reviewImages, setReviewImages] = useState([]);
 
   const [cancelModalOrder, setCancelModalOrder] = useState(null); // { code, id }
-  const [cancelReason, setCancelReason] = useState('Tôi muốn thay đổi mẫu sản phẩm khác');
+  const [cancelReason, setCancelReason] = useState(
+    "Tôi muốn thay đổi mẫu sản phẩm khác",
+  );
   const [returnDetailModalData, setReturnDetailModalData] = useState(null);
 
   const { addToCart } = useCart();
@@ -52,25 +62,55 @@ export const MyOrdersPage = () => {
       const returnsByOrderId = {};
       if (Array.isArray(returnsList)) {
         returnsList.forEach((ret) => {
-          if (ret.status === 'CANCELLED_BY_CUSTOMER') return;
+          if (ret.status === "CANCELLED_BY_CUSTOMER") return;
           if (!returnsByOrderId[ret.orderId]) {
             returnsByOrderId[ret.orderId] = ret;
           }
         });
       }
 
-      if (res?.data?.orders && Array.isArray(res.data.orders) && res.data.orders.length > 0) {
+      if (
+        res?.data?.orders &&
+        Array.isArray(res.data.orders) &&
+        res.data.orders.length > 0
+      ) {
         const statusMap = {
-          PENDING: { label: 'Chờ xác nhận', color: 'bg-amber-50 text-amber-800', icon: 'hourglass_empty' },
-          PROCESSING: { label: 'Đang chuẩn bị', color: 'bg-blue-50 text-blue-800', icon: 'sync' },
-          SHIPPING: { label: 'Đang giao hàng', color: 'bg-indigo-50 text-indigo-800', icon: 'local_shipping' },
-          READY_FOR_PICKUP: { label: 'Chờ nhận tại xưởng', color: 'bg-purple-50 text-purple-800', icon: 'storefront' },
-          COMPLETED: { label: 'Đã hoàn thành', color: 'bg-emerald-50 text-emerald-800', icon: 'check_circle' },
-          CANCELED: { label: 'Đã hủy đơn', color: 'bg-rose-50 text-rose-800', icon: 'cancel' },
+          PENDING: {
+            label: "Chờ xác nhận",
+            color: "bg-amber-50 text-amber-800",
+            icon: "hourglass_empty",
+          },
+          PROCESSING: {
+            label: "Đang chuẩn bị",
+            color: "bg-blue-50 text-blue-800",
+            icon: "sync",
+          },
+          SHIPPING: {
+            label: "Đang giao hàng",
+            color: "bg-indigo-50 text-indigo-800",
+            icon: "local_shipping",
+          },
+          READY_FOR_PICKUP: {
+            label: "Chờ nhận tại xưởng",
+            color: "bg-purple-50 text-purple-800",
+            icon: "storefront",
+          },
+          COMPLETED: {
+            label: "Đã hoàn thành",
+            color: "bg-emerald-50 text-emerald-800",
+            icon: "check_circle",
+          },
+          CANCELED: {
+            label: "Đã hủy đơn",
+            color: "bg-rose-50 text-rose-800",
+            icon: "cancel",
+          },
         };
 
         const vnpayStates = {};
-        const vnpayOrders = res.data.orders.filter((o) => o.paymentMethod === PAYMENT_METHOD.VNPAY);
+        const vnpayOrders = res.data.orders.filter(
+          (o) => o.paymentMethod === PAYMENT_METHOD.VNPAY,
+        );
         if (vnpayOrders.length > 0) {
           await Promise.all(
             vnpayOrders.map(async (o) => {
@@ -82,7 +122,7 @@ export const MyOrdersPage = () => {
               } catch {
                 // Bỏ qua nếu không lấy được chi tiết giao dịch VNPay
               }
-            })
+            }),
           );
         }
 
@@ -90,38 +130,46 @@ export const MyOrdersPage = () => {
         const formatted = res.data.orders.map((o) => {
           const currentStatus = statusMap[o.orderStatus] || statusMap.PENDING;
           const vnpState = vnpayStates[o.id];
-          const effectivePaymentStatus = vnpState?.paymentStatus || o.paymentStatus;
+          const effectivePaymentStatus =
+            vnpState?.paymentStatus || o.paymentStatus;
           const effectiveOrderStatus = vnpState?.orderStatus || o.orderStatus;
-          const effectiveExpiresAt = vnpState?.paymentExpiresAt || o.paymentExpiresAt;
+          const effectiveExpiresAt =
+            vnpState?.paymentExpiresAt || o.paymentExpiresAt;
           const effectivePaidAt = vnpState?.paidAt || o.paidAt;
           const isVnpay = o.paymentMethod === PAYMENT_METHOD.VNPAY;
           const isVnpayExpired =
-            isVnpay && effectiveExpiresAt ? new Date(effectiveExpiresAt).getTime() <= now.getTime() : false;
+            isVnpay && effectiveExpiresAt
+              ? new Date(effectiveExpiresAt).getTime() <= now.getTime()
+              : false;
 
           let paymentMethodText;
           if (isVnpay) {
             paymentMethodText =
-              effectivePaymentStatus === 'PAID'
-                ? 'VNPay: Đã thanh toán'
+              effectivePaymentStatus === "PAID"
+                ? "VNPay: Đã thanh toán"
                 : isVnpayExpired
-                ? 'VNPay: Hết hạn thanh toán'
-                : 'VNPay: Chưa thanh toán';
+                  ? "VNPay: Hết hạn thanh toán"
+                  : "VNPay: Chưa thanh toán";
           } else if (o.paymentMethod === PAYMENT_METHOD.PAYOS) {
             paymentMethodText =
-              effectivePaymentStatus === 'PAID' ? 'PayOS: Đã thanh toán' : 'PayOS: Chờ thanh toán';
+              effectivePaymentStatus === "PAID"
+                ? "PayOS: Đã thanh toán"
+                : "PayOS: Chờ thanh toán";
           } else {
             paymentMethodText =
-              effectivePaymentStatus === 'PAID'
-                ? 'COD: Đã thanh toán'
-                : 'COD: Thanh toán khi nhận hàng';
+              effectivePaymentStatus === "PAID"
+                ? "COD: Đã thanh toán"
+                : "COD: Thanh toán khi nhận hàng";
           }
 
           return {
             id: o.id,
             code: o.orderCode,
             returnRequest: returnsByOrderId[o.id] || null,
-            date: new Date(o.createdAt).toLocaleDateString('vi-VN'),
-            time: formatDate(o.createdAt, true) || new Date(o.createdAt).toLocaleString('vi-VN'),
+            date: new Date(o.createdAt).toLocaleDateString("vi-VN"),
+            time:
+              formatDate(o.createdAt, true) ||
+              new Date(o.createdAt).toLocaleString("vi-VN"),
             status: effectiveOrderStatus,
             statusLabel: currentStatus.label,
             statusColor: currentStatus.color,
@@ -135,33 +183,51 @@ export const MyOrdersPage = () => {
             isVnpayExpired,
             paymentMethodText,
             paymentBadgeColor:
-              effectivePaymentStatus === 'PAID'
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'bg-amber-50 text-amber-800',
-            deliveryType: o.deliveryType === 'PICKUP' ? 'Nhận tại cửa hàng' : 'Giao hàng tận nơi',
-            pickupAddress: o.deliveryType === 'PICKUP' ? {
-              title: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật',
-              desc: 'Đào Xá, Phú Thọ, Việt Nam (08:30 – 18:00)',
-              hotline: '09874.555.46',
-            } : null,
+              effectivePaymentStatus === "PAID"
+                ? "bg-emerald-50 text-emerald-800"
+                : "bg-amber-50 text-amber-800",
+            deliveryType:
+              o.deliveryType === "PICKUP"
+                ? "Nhận tại cửa hàng"
+                : "Giao hàng tận nơi",
+            pickupAddress:
+              o.deliveryType === "PICKUP"
+                ? {
+                    title: "Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật",
+                    desc: "Đào Xá, Phú Thọ, Việt Nam (08:30 – 18:00)",
+                    hotline: "09874.555.46",
+                  }
+                : null,
             canCancel:
-              ['PENDING', 'PROCESSING'].includes(effectiveOrderStatus) &&
-              effectivePaymentStatus === 'UNPAID',
+              ["PENDING", "PROCESSING"].includes(effectiveOrderStatus) &&
+              effectivePaymentStatus === "UNPAID",
             canPay:
               isVnpay &&
-              effectiveOrderStatus === 'PENDING' &&
-              effectivePaymentStatus === 'UNPAID' &&
+              effectiveOrderStatus === "PENDING" &&
+              effectivePaymentStatus === "UNPAID" &&
               Boolean(effectiveExpiresAt) &&
               !isVnpayExpired,
-            hasReviewedAll: (o.orderDetails || []).length > 0 && (o.orderDetails || []).every((d) => Boolean(d.review)),
-            hasReviewedAny: (o.orderDetails || []).some((d) => Boolean(d.review)),
-            hasReturnableItems: (o.orderDetails || []).some((d) => d.product?.isReturnable === true),
+            hasReviewedAll:
+              (o.orderDetails || []).length > 0 &&
+              (o.orderDetails || []).every((d) => Boolean(d.review)),
+            hasReviewedAny: (o.orderDetails || []).some((d) =>
+              Boolean(d.review),
+            ),
+            hasReturnableItems: (o.orderDetails || []).some(
+              (d) => d.product?.isReturnable === true,
+            ),
             items: (o.orderDetails || []).map((d) => ({
               id: d.id,
               variantId: d.variantId,
               title: d.productName,
-              variant: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
-              spec: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
+              variant:
+                d.classification ||
+                d.variantName ||
+                "Tác phẩm gốm sứ nghệ thuật",
+              spec:
+                d.classification ||
+                d.variantName ||
+                "Tác phẩm gốm sứ nghệ thuật",
               price: d.unitPrice ?? d.price ?? 0,
               quantity: d.quantity,
               isReturnable: d.product?.isReturnable === true,
@@ -170,13 +236,15 @@ export const MyOrdersPage = () => {
                 d.variant?.images?.[0]?.imageUrl ||
                 d.variant?.images?.[0]?.url ||
                 d.imageUrl ||
-                '/images/product-1.jpg',
-              review: d.review ? {
-                id: d.review.id,
-                rating: d.review.rating,
-                comment: d.review.comment,
-                images: d.review.images || [],
-              } : null,
+                "/images/product-1.jpg",
+              review: d.review
+                ? {
+                    id: d.review.id,
+                    rating: d.review.rating,
+                    comment: d.review.comment,
+                    images: d.review.images || [],
+                  }
+                : null,
             })),
           };
         });
@@ -185,7 +253,7 @@ export const MyOrdersPage = () => {
         setOrders([]);
       }
     } catch (err) {
-      console.warn('Lỗi tải danh sách đơn hàng:', err?.message);
+      console.warn("Lỗi tải danh sách đơn hàng:", err?.message);
       setOrders([]);
     } finally {
       setIsLoading(false);
@@ -200,10 +268,10 @@ export const MyOrdersPage = () => {
     const hasActiveCountdown = orders.some(
       (o) =>
         o.paymentMethod === PAYMENT_METHOD.VNPAY &&
-        o.status === 'PENDING' &&
-        o.paymentStatus === 'UNPAID' &&
+        o.status === "PENDING" &&
+        o.paymentStatus === "UNPAID" &&
         o.paymentExpiresAt &&
-        new Date(o.paymentExpiresAt).getTime() > nowMs
+        new Date(o.paymentExpiresAt).getTime() > nowMs,
     );
     if (!hasActiveCountdown) return;
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -214,11 +282,11 @@ export const MyOrdersPage = () => {
     const newlyExpired = orders.filter(
       (o) =>
         o.paymentMethod === PAYMENT_METHOD.VNPAY &&
-        o.status === 'PENDING' &&
-        o.paymentStatus === 'UNPAID' &&
+        o.status === "PENDING" &&
+        o.paymentStatus === "UNPAID" &&
         o.paymentExpiresAt &&
         new Date(o.paymentExpiresAt).getTime() <= nowMs &&
-        !refreshedExpiredIdsRef.current.has(o.id)
+        !refreshedExpiredIdsRef.current.has(o.id),
     );
     if (newlyExpired.length > 0) {
       newlyExpired.forEach((o) => refreshedExpiredIdsRef.current.add(o.id));
@@ -230,10 +298,10 @@ export const MyOrdersPage = () => {
     const hasExpiredPendingVnpay = orders.some(
       (o) =>
         o.paymentMethod === PAYMENT_METHOD.VNPAY &&
-        o.status === 'PENDING' &&
-        o.paymentStatus === 'UNPAID' &&
+        o.status === "PENDING" &&
+        o.paymentStatus === "UNPAID" &&
         o.paymentExpiresAt &&
-        new Date(o.paymentExpiresAt).getTime() <= nowMs
+        new Date(o.paymentExpiresAt).getTime() <= nowMs,
     );
     if (!hasExpiredPendingVnpay) return;
     const pollTimer = setInterval(() => {
@@ -255,7 +323,7 @@ export const MyOrdersPage = () => {
     };
     orders.forEach((o) => {
       let key = o.status.toLowerCase();
-      if (key === 'cancelled') key = 'canceled';
+      if (key === "cancelled") key = "canceled";
       if (res[key] !== undefined) {
         res[key] += 1;
       }
@@ -264,25 +332,30 @@ export const MyOrdersPage = () => {
   }, [orders]);
 
   // Chuẩn hóa chuỗi tìm kiếm (không phân biệt hoa/thường, có dấu/không dấu)
-  const normalizeSearchText = (value = '') =>
+  const normalizeSearchText = (value = "") =>
     String(value)
       .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/\s+/g, ' ')
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/\s+/g, " ")
       .trim();
 
   // Lọc đơn hàng
   const filteredOrders = useMemo(() => {
     const normalizedQuery = normalizeSearchText(searchQuery);
-    const queryTokens = normalizedQuery ? normalizedQuery.split(' ') : [];
+    const queryTokens = normalizedQuery ? normalizedQuery.split(" ") : [];
 
     return orders.filter((o) => {
-      const oStatus = o.status.toLowerCase() === 'cancelled' ? 'canceled' : o.status.toLowerCase();
-      const statusMatch = activeStatus === 'all' || oStatus === activeStatus;
+      const oStatus =
+        o.status.toLowerCase() === "cancelled"
+          ? "canceled"
+          : o.status.toLowerCase();
+      const statusMatch = activeStatus === "all" || oStatus === activeStatus;
+      const normalizedCode = normalizeSearchText(o.code);
       const searchMatch =
         queryTokens.length === 0 ||
+        queryTokens.every((token) => normalizedCode.includes(token)) ||
         o.items.some((it) => {
           const normalizedTitle = normalizeSearchText(it.title);
           return queryTokens.every((token) => normalizedTitle.includes(token));
@@ -304,22 +377,25 @@ export const MyOrdersPage = () => {
           if (o.code === cancelModalOrder.code) {
             return {
               ...o,
-              status: 'CANCELED',
-              statusLabel: 'Đã hủy đơn',
-              statusColor: 'bg-[#fee2e2] text-[#b91c1c]',
-              statusIcon: 'cancel',
+              status: "CANCELED",
+              statusLabel: "Đã hủy đơn",
+              statusColor: "bg-[#fee2e2] text-[#b91c1c]",
+              statusIcon: "cancel",
               cancelReason: cancelReason,
               canCancel: false,
               canPay: false,
             };
           }
           return o;
-        })
+        }),
       );
       toast.success(`Đã hủy đơn ${cancelModalOrder.code} thành công.`);
     } catch (apiErr) {
       toast.error(
-        getErrorMessage(apiErr, 'Không thể hủy đơn hàng lúc này. Vui lòng kiểm tra lại.')
+        getErrorMessage(
+          apiErr,
+          "Không thể hủy đơn hàng lúc này. Vui lòng kiểm tra lại.",
+        ),
       );
       fetchOrders();
     } finally {
@@ -332,17 +408,17 @@ export const MyOrdersPage = () => {
       const res = await paymentApi.startVnpayCheckout(order.id);
       const checkoutUrl = res?.data?.checkoutUrl;
       if (!checkoutUrl) {
-        throw new Error('Không nhận được liên kết thanh toán VNPay.');
+        throw new Error("Không nhận được liên kết thanh toán VNPay.");
       }
       if (res?.data?.reference) {
         sessionStorage.setItem(
-          'vnpay_pending_order',
-          JSON.stringify({ orderId: order.id, reference: res.data.reference })
+          "vnpay_pending_order",
+          JSON.stringify({ orderId: order.id, reference: res.data.reference }),
         );
       }
       window.location.assign(checkoutUrl);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Không thể khởi tạo thanh toán VNPay.'));
+      toast.error(getErrorMessage(err, "Không thể khởi tạo thanh toán VNPay."));
       void fetchOrders();
     }
   };
@@ -355,7 +431,9 @@ export const MyOrdersPage = () => {
       await fetchOrders();
       toast.info(`Đã cập nhật trạng thái đơn ${order.code}.`);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Chưa thể cập nhật trạng thái đơn hàng lúc này.'));
+      toast.error(
+        getErrorMessage(err, "Chưa thể cập nhật trạng thái đơn hàng lúc này."),
+      );
     } finally {
       setRefreshingOrderId(null);
     }
@@ -381,7 +459,9 @@ export const MyOrdersPage = () => {
 
       if (addedItems === 0) return;
       if (addedItems < order.items.length) {
-        toast.warning(`Chỉ thêm được ${addedItems}/${order.items.length} mục của đơn ${order.code} vào giỏ hàng.`);
+        toast.warning(
+          `Chỉ thêm được ${addedItems}/${order.items.length} mục của đơn ${order.code} vào giỏ hàng.`,
+        );
       }
       navigate(ROUTES.CART);
     } finally {
@@ -395,7 +475,7 @@ export const MyOrdersPage = () => {
     if (!files.length) return;
 
     if (reviewImages.length + files.length > 5) {
-      toast.warning('Tối đa 5 hình ảnh feedback.');
+      toast.warning("Tối đa 5 hình ảnh feedback.");
     }
 
     const slots = Math.max(0, 5 - reviewImages.length);
@@ -408,24 +488,28 @@ export const MyOrdersPage = () => {
       };
       reader.readAsDataURL(file);
     });
-    e.target.value = '';
+    e.target.value = "";
   };
 
   // Gửi hoặc cập nhật đánh giá
   const handleSubmitReview = async () => {
     if (reviewContent.trim().length < 10) {
-      toast.warning('Vui lòng chia sẻ cảm nhận từ 10 ký tự trở lên.');
+      toast.warning("Vui lòng chia sẻ cảm nhận từ 10 ký tự trở lên.");
       return;
     }
     const orderDetailId = reviewModalData?.orderDetailId;
     if (!orderDetailId) {
-      toast.warning('Không tìm thấy thông tin sản phẩm để đánh giá.');
+      toast.warning("Không tìm thấy thông tin sản phẩm để đánh giá.");
       return;
     }
 
     try {
       // Chỉ gửi ảnh nếu là URL hợp lệ (backend validate z.string().url())
-      const validUrls = reviewImages.filter((img) => typeof img === 'string' && (img.startsWith('http://') || img.startsWith('https://')));
+      const validUrls = reviewImages.filter(
+        (img) =>
+          typeof img === "string" &&
+          (img.startsWith("http://") || img.startsWith("https://")),
+      );
 
       if (reviewModalData?.reviewId) {
         // Cập nhật đánh giá đã có
@@ -434,7 +518,7 @@ export const MyOrdersPage = () => {
           comment: reviewContent.trim(),
           images: validUrls,
         });
-        toast.success('Cập nhật đánh giá tác phẩm thành công!');
+        toast.success("Cập nhật đánh giá tác phẩm thành công!");
       } else {
         // Gửi mới đánh giá
         await reviewApi.createReview({
@@ -443,16 +527,21 @@ export const MyOrdersPage = () => {
           comment: reviewContent.trim(),
           images: validUrls,
         });
-        toast.success('Đã gửi đánh giá thành công! Cảm ơn quý khách đã chia sẻ trải nghiệm.');
+        toast.success(
+          "Đã gửi đánh giá thành công! Cảm ơn quý khách đã chia sẻ trải nghiệm.",
+        );
       }
 
       setReviewModalData(null);
-      setReviewContent('');
+      setReviewContent("");
       setReviewImages([]);
       setReviewStars(5);
       fetchOrders();
     } catch (err) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể lưu đánh giá, vui lòng thử lại';
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Không thể lưu đánh giá, vui lòng thử lại";
       toast.error(msg);
     }
   };
@@ -464,7 +553,6 @@ export const MyOrdersPage = () => {
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[320px] bg-gradient-to-b from-primary-fixed/40 via-surface-container/20 to-transparent dark:from-primary/10 dark:via-transparent blur-3xl pointer-events-none -z-10" />
 
         <div className="max-w-6xl mx-auto px-6 sm:px-8 lg:px-12 pt-8 pb-16">
-          
           {/* ========================================================= */}
           {/* PAGE HEADER WITH WARM EDITORIAL ACCENT */}
           {/* ========================================================= */}
@@ -474,14 +562,15 @@ export const MyOrdersPage = () => {
                 Đơn Hàng &amp; Đánh Giá Của Tôi
               </h1>
               <p className="text-sm sm:text-base text-on-surface-variant dark:text-[#FAF3EA] mt-2 font-body max-w-xl leading-relaxed">
-                Theo dõi hành trình từng kiện tác phẩm gốm sứ nghệ thuật và chia sẻ cảm nhận thưởng lãm cùng Hữu Nhật.
+                Theo dõi hành trình từng kiện tác phẩm gốm sứ nghệ thuật và chia
+                sẻ cảm nhận thưởng lãm cùng Hữu Nhật.
               </p>
             </div>
 
             {/* Search Bar with warm surface */}
             <div className="w-full md:w-80 relative">
               <label className="sr-only" htmlFor="order-search">
-                Tìm theo tên sản phẩm
+                Tìm kiếm theo tên sản phẩm hoặc mã đơn hàng
               </label>
               <div className="relative flex items-center">
                 <span className="material-symbols-outlined absolute left-3.5 text-on-surface-variant dark:text-[#FAF3EA] text-[20px] pointer-events-none">
@@ -492,7 +581,7 @@ export const MyOrdersPage = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm theo tên sản phẩm..."
+                  placeholder="Tìm kiếm theo tên sản phẩm, mã đơn"
                   className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] placeholder:text-outline text-sm rounded-lg shadow-sm focus:outline-none focus:bg-surface-container-low dark:focus:bg-[#181411] transition-all font-body"
                 />
               </div>
@@ -505,13 +594,13 @@ export const MyOrdersPage = () => {
           <div className="w-full overflow-x-auto pb-3 mb-8 scrollbar-none">
             <div className="inline-flex items-center gap-2 p-1.5 bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-xl">
               {[
-                { key: 'all', label: 'Tất cả' },
-                { key: 'pending', label: 'Chờ xác nhận' },
-                { key: 'processing', label: 'Đang xử lý' },
-                { key: 'shipping', label: 'Đang giao hàng' },
-                { key: 'ready_for_pickup', label: 'Chờ nhận tại cửa hàng' },
-                { key: 'completed', label: 'Hoàn thành' },
-                { key: 'canceled', label: 'Đã hủy' },
+                { key: "all", label: "Tất cả" },
+                { key: "pending", label: "Chờ xác nhận" },
+                { key: "processing", label: "Đang xử lý" },
+                { key: "shipping", label: "Đang giao hàng" },
+                { key: "ready_for_pickup", label: "Chờ nhận tại cửa hàng" },
+                { key: "completed", label: "Hoàn thành" },
+                { key: "canceled", label: "Đã hủy" },
               ].map((tab) => {
                 const isActive = activeStatus === tab.key;
                 const count = counts[tab.key] || 0;
@@ -522,16 +611,16 @@ export const MyOrdersPage = () => {
                     type="button"
                     className={`status-tab px-4 py-2 rounded-lg text-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? 'font-semibold bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-primary shadow-sm'
-                        : 'font-medium text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA]'
+                        ? "font-semibold bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-primary shadow-sm"
+                        : "font-medium text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA]"
                     }`}
                   >
                     <span>{tab.label}</span>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full ${
                         isActive
-                          ? 'bg-primary/10 text-primary font-bold'
-                          : 'bg-surface-variant dark:bg-[var(--dark-bg-card-elevated)] text-on-surface-variant dark:text-[#FAF3EA]'
+                          ? "bg-primary/10 text-primary font-bold"
+                          : "bg-surface-variant dark:bg-[var(--dark-bg-card-elevated)] text-on-surface-variant dark:text-[#FAF3EA]"
                       }`}
                     >
                       {count}
@@ -555,7 +644,8 @@ export const MyOrdersPage = () => {
                   Không tìm thấy đơn hàng nào
                 </h3>
                 <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA]">
-                  Quý khách có thể chọn danh mục khác hoặc thưởng lãm thêm các tác phẩm mẻ lò mới.
+                  Quý khách có thể chọn danh mục khác hoặc thưởng lãm thêm các
+                  tác phẩm mẻ lò mới.
                 </p>
                 <Link
                   to={ROUTES.COLLECTION}
@@ -580,7 +670,9 @@ export const MyOrdersPage = () => {
                       <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-label">
                         {order.time}
                       </span>
-                      <span className="text-xs text-on-surface-variant/40 dark:text-[#FAF3EA]">•</span>
+                      <span className="text-xs text-on-surface-variant/40 dark:text-[#FAF3EA]">
+                        •
+                      </span>
                       <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-medium">
                         {order.deliveryType}
                       </span>
@@ -612,7 +704,9 @@ export const MyOrdersPage = () => {
                   {order.workshopNote && (
                     <div className="bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-4 flex items-center gap-3 text-xs text-on-surface dark:text-[#FAF3EA]">
                       <p className="leading-relaxed">
-                        <strong>Quy trình tuyển gốm:</strong> Nghệ nhân đang kiểm tra men và bọc đệm rơm 5 lớp để bảo vệ cốt gốm khi luân chuyển.
+                        <strong>Quy trình tuyển gốm:</strong> Nghệ nhân đang
+                        kiểm tra men và bọc đệm rơm 5 lớp để bảo vệ cốt gốm khi
+                        luân chuyển.
                       </p>
                     </div>
                   )}
@@ -621,7 +715,9 @@ export const MyOrdersPage = () => {
                     <div className="bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-on-surface-variant dark:text-[#FAF3EA]">
                       <div className="flex items-start gap-3.5">
                         <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
-                          <span className="material-symbols-outlined text-[20px]">pin_drop</span>
+                          <span className="material-symbols-outlined text-[20px]">
+                            pin_drop
+                          </span>
                         </div>
                         <div>
                           <span className="font-semibold text-on-surface dark:text-[#FAF3EA] text-sm block">
@@ -660,63 +756,77 @@ export const MyOrdersPage = () => {
                     </div>
                   )}
 
-                  {order.paymentMethod === PAYMENT_METHOD.VNPAY && ((order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && order.paymentExpiresAt) || order.paidAt) && (() => {
-                    const showCountdown =
-                      order.status === 'PENDING' &&
-                      order.paymentStatus === 'UNPAID' &&
-                      Boolean(order.paymentExpiresAt);
-                    const remainingMs = showCountdown
-                      ? new Date(order.paymentExpiresAt).getTime() - nowMs
-                      : 0;
-                    const isExpiredNow = showCountdown && remainingMs <= 0;
+                  {order.paymentMethod === PAYMENT_METHOD.VNPAY &&
+                    ((order.status === "PENDING" &&
+                      order.paymentStatus === "UNPAID" &&
+                      order.paymentExpiresAt) ||
+                      order.paidAt) &&
+                    (() => {
+                      const showCountdown =
+                        order.status === "PENDING" &&
+                        order.paymentStatus === "UNPAID" &&
+                        Boolean(order.paymentExpiresAt);
+                      const remainingMs = showCountdown
+                        ? new Date(order.paymentExpiresAt).getTime() - nowMs
+                        : 0;
+                      const isExpiredNow = showCountdown && remainingMs <= 0;
 
-                    return (
-                      <div
-                        className={`rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
-                          isExpiredNow
-                            ? 'bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200'
-                            : 'bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] text-on-surface-variant dark:text-[#FAF3EA]'
-                        }`}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5 text-primary">
-                            schedule
-                          </span>
-                          <div className="space-y-1">
-                            {order.paymentStatus === 'PAID' && order.paidAt && (
-                              <p>Đã thanh toán VNPay lúc: <strong>{formatDate(order.paidAt, true)}</strong></p>
-                            )}
-                            {showCountdown && (
-                              <p>
-                                {isExpiredNow ? (
-                                  <span className="font-semibold text-rose-700 dark:text-rose-300">
-                                    Đã hết thời gian thanh toán — đang chờ hệ thống cập nhật trạng thái đơn...
-                                  </span>
-                                ) : (
-                                  <>
-                                    Thời gian thanh toán còn lại:{' '}
-                                    <span className="font-mono font-bold text-primary text-sm">
-                                      {formatCountdownMMSS(remainingMs)}
-                                    </span>
-                                  </>
+                      return (
+                        <div
+                          className={`rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                            isExpiredNow
+                              ? "bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200"
+                              : "bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] text-on-surface-variant dark:text-[#FAF3EA]"
+                          }`}
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5 text-primary">
+                              schedule
+                            </span>
+                            <div className="space-y-1">
+                              {order.paymentStatus === "PAID" &&
+                                order.paidAt && (
+                                  <p>
+                                    Đã thanh toán VNPay lúc:{" "}
+                                    <strong>
+                                      {formatDate(order.paidAt, true)}
+                                    </strong>
+                                  </p>
                                 )}
-                              </p>
-                            )}
+                              {showCountdown && (
+                                <p>
+                                  {isExpiredNow ? (
+                                    <span className="font-semibold text-rose-700 dark:text-rose-300">
+                                      Đã hết thời gian thanh toán — đang chờ hệ
+                                      thống cập nhật trạng thái đơn...
+                                    </span>
+                                  ) : (
+                                    <>
+                                      Thời gian thanh toán còn lại:{" "}
+                                      <span className="font-mono font-bold text-primary text-sm">
+                                        {formatCountdownMMSS(remainingMs)}
+                                      </span>
+                                    </>
+                                  )}
+                                </p>
+                              )}
+                            </div>
                           </div>
+                          {isExpiredNow && order.status === "PENDING" && (
+                            <button
+                              type="button"
+                              disabled={refreshingOrderId === order.id}
+                              onClick={() => handleRefreshVnpayOrder(order)}
+                              className="shrink-0 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              {refreshingOrderId === order.id
+                                ? "Đang cập nhật..."
+                                : "Cập nhật trạng thái"}
+                            </button>
+                          )}
                         </div>
-                        {isExpiredNow && order.status === 'PENDING' && (
-                          <button
-                            type="button"
-                            disabled={refreshingOrderId === order.id}
-                            onClick={() => handleRefreshVnpayOrder(order)}
-                            className="shrink-0 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            {refreshingOrderId === order.id ? 'Đang cập nhật...' : 'Cập nhật trạng thái'}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })()}
+                      );
+                    })()}
 
                   {order.cancelReason && (
                     <div className="bg-surface-container-low/80 dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-4 text-xs text-[#b91c1c]">
@@ -747,7 +857,9 @@ export const MyOrdersPage = () => {
                               {item.title}
                             </h3>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body">{item.spec}</p>
+                              <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body">
+                                {item.spec}
+                              </p>
                               {!item.isReturnable && (
                                 <span className="text-[10px] text-stone-500 dark:text-stone-400 font-sans italic bg-stone-100 dark:bg-stone-800/60 px-1.5 py-0.5 rounded">
                                   Độc bản • Không áp dụng đổi trả
@@ -755,8 +867,12 @@ export const MyOrdersPage = () => {
                               )}
                             </div>
                             <div className="flex items-center gap-2 text-xs text-on-surface dark:text-[#FAF3EA] mt-0.5">
-                              <span className="font-semibold">{formatCurrency(item.price)}</span>
-                              <span className="text-on-surface-variant/70 dark:text-[#FAF3EA]">× {item.quantity}</span>
+                              <span className="font-semibold">
+                                {formatCurrency(item.price)}
+                              </span>
+                              <span className="text-on-surface-variant/70 dark:text-[#FAF3EA]">
+                                × {item.quantity}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -764,20 +880,23 @@ export const MyOrdersPage = () => {
                         {order.items.length === 1 && (
                           <div className="text-right shrink-0 self-end sm:self-center">
                             <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] block">
-                              {(order.status === 'CANCELED' || order.status === 'CANCELLED')
-                                ? 'Giá trị đơn hủy'
-                                : order.status === 'READY_FOR_PICKUP'
-                                ? 'Tổng cần thanh toán'
-                                : 'Tổng thanh toán'}
+                              {order.status === "CANCELED" ||
+                              order.status === "CANCELLED"
+                                ? "Giá trị đơn hủy"
+                                : order.status === "READY_FOR_PICKUP"
+                                  ? "Tổng cần thanh toán"
+                                  : "Tổng thanh toán"}
                             </span>
                             <span
                               className={`text-base font-semibold ${
-                                (order.status === 'CANCELED' || order.status === 'CANCELLED')
-                                  ? 'text-on-surface-variant/80 dark:text-[#FAF3EA]'
-                                  : 'text-primary'
+                                order.status === "CANCELED" ||
+                                order.status === "CANCELLED"
+                                  ? "text-on-surface-variant/80 dark:text-[#FAF3EA]"
+                                  : "text-primary"
                               }`}
                             >
-                              {order.totalPrice || formatCurrency(order.totalAmount)}
+                              {order.totalPrice ||
+                                formatCurrency(order.totalAmount)}
                             </span>
                           </div>
                         )}
@@ -793,26 +912,29 @@ export const MyOrdersPage = () => {
                       </span>
                       <div className="text-right">
                         <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA] block">
-                          {(order.status === 'CANCELED' || order.status === 'CANCELLED')
-                            ? 'Giá trị đơn hủy'
-                            : order.status === 'READY_FOR_PICKUP'
-                            ? 'Tổng cần thanh toán'
-                            : 'Tổng thanh toán'}
+                          {order.status === "CANCELED" ||
+                          order.status === "CANCELLED"
+                            ? "Giá trị đơn hủy"
+                            : order.status === "READY_FOR_PICKUP"
+                              ? "Tổng cần thanh toán"
+                              : "Tổng thanh toán"}
                         </span>
                         <span className="text-base font-semibold text-primary">
-                          {order.totalPrice || formatCurrency(order.totalAmount)}
+                          {order.totalPrice ||
+                            formatCurrency(order.totalAmount)}
                         </span>
                       </div>
                     </div>
                   )}
 
                   {/* Thông tin vận chuyển tinh gọn & thực tế (Cho đơn SHIPPING) */}
-                  {order.status === 'SHIPPING' && (
+                  {order.status === "SHIPPING" && (
                     <div className="bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">
-                            Đơn vị vận chuyển: {order.shippingProvider || 'Đang bàn giao'}
+                            Đơn vị vận chuyển:{" "}
+                            {order.shippingProvider || "Đang bàn giao"}
                           </span>
                           {order.trackingCode && (
                             <span className="text-xs font-mono bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] px-2 py-0.5 rounded border border-outline-variant dark:border-[var(--dark-border)] font-semibold text-primary">
@@ -821,7 +943,8 @@ export const MyOrdersPage = () => {
                           )}
                         </div>
                         <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA]">
-                          {order.shippingNote || 'Kiện gốm đang trên đường vận chuyển, bọc chống sốc đa tầng.'}
+                          {order.shippingNote ||
+                            "Kiện gốm đang trên đường vận chuyển, bọc chống sốc đa tầng."}
                         </p>
                       </div>
 
@@ -831,8 +954,12 @@ export const MyOrdersPage = () => {
                             type="button"
                             onClick={() => {
                               if (order.trackingCode) {
-                                navigator.clipboard?.writeText(order.trackingCode);
-                                toast.success(`Đã sao chép mã vận đơn: ${order.trackingCode}`);
+                                navigator.clipboard?.writeText(
+                                  order.trackingCode,
+                                );
+                                toast.success(
+                                  `Đã sao chép mã vận đơn: ${order.trackingCode}`,
+                                );
                               }
                             }}
                             className="px-3.5 py-2 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface dark:text-[#FAF3EA] text-xs font-medium rounded-lg transition-all border border-outline-variant dark:border-[var(--dark-border)] cursor-pointer"
@@ -841,7 +968,10 @@ export const MyOrdersPage = () => {
                           </button>
                         )}
                         <a
-                          href={order.trackingUrl || `https://i.ghtk.vn/${order.trackingCode || ''}`}
+                          href={
+                            order.trackingUrl ||
+                            `https://i.ghtk.vn/${order.trackingCode || ""}`
+                          }
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
@@ -853,43 +983,46 @@ export const MyOrdersPage = () => {
                   )}
 
                   {/* Card Bottom / Action Row */}
-                  {order.status === 'PENDING' && (() => {
-                    const isExpiredNow =
-                      order.paymentMethod === PAYMENT_METHOD.VNPAY &&
-                      order.paymentStatus === 'UNPAID' &&
-                      Boolean(order.paymentExpiresAt) &&
-                      new Date(order.paymentExpiresAt).getTime() <= nowMs;
-                    const canPayNow = order.canPay && !isExpiredNow;
+                  {order.status === "PENDING" &&
+                    (() => {
+                      const isExpiredNow =
+                        order.paymentMethod === PAYMENT_METHOD.VNPAY &&
+                        order.paymentStatus === "UNPAID" &&
+                        Boolean(order.paymentExpiresAt) &&
+                        new Date(order.paymentExpiresAt).getTime() <= nowMs;
+                      const canPayNow = order.canPay && !isExpiredNow;
 
-                    return (
-                      <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-surface-container-high/60">
-                        {order.canCancel && (
-                          <button
-                            type="button"
-                            onClick={() => setCancelModalOrder(order)}
-                            className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] cursor-pointer"
-                          >
-                            Hủy đơn
-                          </button>
-                        )}
-                        {canPayNow && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              order.paymentMethod === PAYMENT_METHOD.VNPAY
-                                ? handleRetryVnpay(order)
-                                : toast.info('Đang chuyển hướng sang cổng thanh toán...')
-                            }
-                            className="px-5 py-2 rounded-lg text-xs font-semibold text-on-primary bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer"
-                          >
-                            Thanh toán lại VNPay
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })()}
+                      return (
+                        <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-surface-container-high/60">
+                          {order.canCancel && (
+                            <button
+                              type="button"
+                              onClick={() => setCancelModalOrder(order)}
+                              className="px-4 py-2 rounded-lg text-xs font-medium text-error hover:bg-error-container/40 active:scale-95 transition-all bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] cursor-pointer"
+                            >
+                              Hủy đơn
+                            </button>
+                          )}
+                          {canPayNow && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                order.paymentMethod === PAYMENT_METHOD.VNPAY
+                                  ? handleRetryVnpay(order)
+                                  : toast.info(
+                                      "Đang chuyển hướng sang cổng thanh toán...",
+                                    )
+                              }
+                              className="px-5 py-2 rounded-lg text-xs font-semibold text-on-primary bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer"
+                            >
+                              Thanh toán lại VNPay
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
 
-                  {order.status === 'PROCESSING' && (
+                  {order.status === "PROCESSING" && (
                     <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-surface-container-high/60">
                       {order.canCancel && (
                         <button
@@ -911,7 +1044,7 @@ export const MyOrdersPage = () => {
                     </div>
                   )}
 
-                  {order.status === 'COMPLETED' && (
+                  {order.status === "COMPLETED" && (
                     <div className="pt-4 flex items-center justify-end gap-3 border-t border-surface-container-high/60">
                       <button
                         type="button"
@@ -925,39 +1058,51 @@ export const MyOrdersPage = () => {
                         <>
                           <button
                             type="button"
-                            onClick={() => setReturnDetailModalData({ order, ret: order.returnRequest })}
+                            onClick={() =>
+                              setReturnDetailModalData({
+                                order,
+                                ret: order.returnRequest,
+                              })
+                            }
                             className={`px-3.5 py-2 border text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                              order.returnRequest.status === 'APPROVED'
-                                ? 'border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
-                                : order.returnRequest.status === 'REJECTED'
-                                ? 'border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50'
-                                : order.returnRequest.status === 'TICKET_SUBMITTED'
-                                ? 'border-blue-300 dark:border-blue-700/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50'
-                                : 'border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                              order.returnRequest.status === "APPROVED"
+                                ? "border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                                : order.returnRequest.status === "REJECTED"
+                                  ? "border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50"
+                                  : order.returnRequest.status ===
+                                      "TICKET_SUBMITTED"
+                                    ? "border-blue-300 dark:border-blue-700/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                                    : "border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
                             }`}
                           >
-                            {order.returnRequest.status === 'APPROVED'
-                              ? 'Đã duyệt hoàn tiền'
-                              : order.returnRequest.status === 'REJECTED'
-                              ? 'Từ chối trả hàng'
-                              : order.returnRequest.status === 'TICKET_SUBMITTED'
-                              ? 'Đã gửi AI • Chờ duyệt'
-                              : 'Đang quét QR AI'}
+                            {order.returnRequest.status === "APPROVED"
+                              ? "Đã duyệt hoàn tiền"
+                              : order.returnRequest.status === "REJECTED"
+                                ? "Từ chối trả hàng"
+                                : order.returnRequest.status ===
+                                    "TICKET_SUBMITTED"
+                                  ? "Đã gửi AI • Chờ duyệt"
+                                  : "Đang quét QR AI"}
                           </button>
-                          {order.returnRequest.status === 'REJECTED' && order.hasReturnableItems && (
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/return-request/${order.id}`)}
-                              className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
-                            >
-                              Giám định lại
-                            </button>
-                          )}
+                          {order.returnRequest.status === "REJECTED" &&
+                            order.hasReturnableItems && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(`/return-request/${order.id}`)
+                                }
+                                className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                              >
+                                Giám định lại
+                              </button>
+                            )}
                         </>
                       ) : order.hasReturnableItems ? (
                         <button
                           type="button"
-                          onClick={() => navigate(`/return-request/${order.id}`)}
+                          onClick={() =>
+                            navigate(`/return-request/${order.id}`)
+                          }
                           className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
                         >
                           Yêu cầu trả hàng
@@ -973,30 +1118,33 @@ export const MyOrdersPage = () => {
                             orderDetailId: firstItem?.id,
                             reviewId: existingReview?.id || null,
                             items: order.items || [],
-                            title: order.items.map((i) => i.title).join(' & '),
+                            title: order.items.map((i) => i.title).join(" & "),
                           });
                           if (existingReview) {
                             setReviewStars(existingReview.rating || 5);
-                            setReviewContent(existingReview.comment || '');
+                            setReviewContent(existingReview.comment || "");
                             setReviewImages(existingReview.images || []);
                           } else {
                             setReviewStars(5);
-                            setReviewContent('');
+                            setReviewContent("");
                             setReviewImages([]);
                           }
                         }}
                         className={`px-5 py-2.5 text-xs font-semibold rounded-lg shadow-sm active:scale-95 transition-all cursor-pointer ${
                           order.hasReviewedAny
-                            ? 'bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] hover:bg-surface-container-highest dark:hover:bg-[var(--dark-bg-card-elevated)] text-on-surface dark:text-[#FAF3EA] border border-outline-variant/50 dark:border-[var(--dark-border)]'
-                            : 'bg-primary hover:bg-primary/90 text-on-primary'
+                            ? "bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)] hover:bg-surface-container-highest dark:hover:bg-[var(--dark-bg-card-elevated)] text-on-surface dark:text-[#FAF3EA] border border-outline-variant/50 dark:border-[var(--dark-border)]"
+                            : "bg-primary hover:bg-primary/90 text-on-primary"
                         }`}
                       >
-                        {order.hasReviewedAny ? 'Chỉnh sửa đánh giá' : 'Viết đánh giá kèm ảnh'}
+                        {order.hasReviewedAny
+                          ? "Chỉnh sửa đánh giá"
+                          : "Viết đánh giá kèm ảnh"}
                       </button>
                     </div>
                   )}
 
-                  {(order.status === 'CANCELED' || order.status === 'CANCELLED') && (
+                  {(order.status === "CANCELED" ||
+                    order.status === "CANCELLED") && (
                     <div className="pt-4 flex items-center justify-end border-t border-surface-container-high/60">
                       <button
                         type="button"
@@ -1030,10 +1178,14 @@ export const MyOrdersPage = () => {
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-xs font-semibold tracking-wider text-primary uppercase font-label">
-                  {reviewModalData.reviewId ? 'Cập nhật cảm nhận' : 'Chia sẻ cảm nhận'}
+                  {reviewModalData.reviewId
+                    ? "Cập nhật cảm nhận"
+                    : "Chia sẻ cảm nhận"}
                 </span>
                 <h3 className="font-headline text-2xl font-semibold text-on-surface dark:text-[#FAF3EA] mt-1 truncate max-w-xs sm:max-w-md">
-                  {reviewModalData.reviewId ? 'Chỉnh Sửa Đánh Giá' : (reviewModalData.title || 'Đánh Giá Sản Phẩm')}
+                  {reviewModalData.reviewId
+                    ? "Chỉnh Sửa Đánh Giá"
+                    : reviewModalData.title || "Đánh Giá Sản Phẩm"}
                 </h3>
               </div>
               <button
@@ -1041,19 +1193,25 @@ export const MyOrdersPage = () => {
                 className="w-8 h-8 rounded-full bg-surface-container dark:bg-[var(--dark-bg-card)] flex items-center justify-center text-on-surface-variant dark:text-[#FAF3EA] hover:text-on-surface dark:hover:text-[#FAF3EA] cursor-pointer"
                 onClick={() => setReviewModalData(null)}
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
               </button>
             </div>
 
             {/* Selector nếu đơn có nhiều món */}
             {reviewModalData.items && reviewModalData.items.length > 1 && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">Chọn món gốm cần đánh giá:</label>
+                <label className="text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">
+                  Chọn món gốm cần đánh giá:
+                </label>
                 <select
                   value={reviewModalData.orderDetailId}
                   onChange={(e) => {
                     const selId = e.target.value;
-                    const selItem = reviewModalData.items.find((it) => it.id === selId);
+                    const selItem = reviewModalData.items.find(
+                      (it) => it.id === selId,
+                    );
                     const rev = selItem?.review;
                     setReviewModalData((prev) => ({
                       ...prev,
@@ -1063,11 +1221,11 @@ export const MyOrdersPage = () => {
                     }));
                     if (rev) {
                       setReviewStars(rev.rating || 5);
-                      setReviewContent(rev.comment || '');
+                      setReviewContent(rev.comment || "");
                       setReviewImages(rev.images || []);
                     } else {
                       setReviewStars(5);
-                      setReviewContent('');
+                      setReviewContent("");
                       setReviewImages([]);
                     }
                   }}
@@ -1075,7 +1233,8 @@ export const MyOrdersPage = () => {
                 >
                   {reviewModalData.items.map((it) => (
                     <option key={it.id} value={it.id}>
-                      {it.title} ({it.variant}) {it.review ? '• (Đã đánh giá)' : ''}
+                      {it.title} ({it.variant}){" "}
+                      {it.review ? "• (Đã đánh giá)" : ""}
                     </option>
                   ))}
                 </select>
@@ -1093,7 +1252,9 @@ export const MyOrdersPage = () => {
                     key={star}
                     onClick={() => setReviewStars(star)}
                     className={`material-symbols-outlined text-[32px] cursor-pointer transition-colors ${
-                      reviewStars >= star ? 'text-primary' : 'text-outline-variant'
+                      reviewStars >= star
+                        ? "text-primary"
+                        : "text-outline-variant"
                     }`}
                     style={{ fontVariationSettings: '"FILL" 1' }}
                   >
@@ -1102,12 +1263,12 @@ export const MyOrdersPage = () => {
                 ))}
               </div>
               <span className="text-xs font-semibold text-primary">
-                {reviewStars}/5 -{' '}
+                {reviewStars}/5 -{" "}
                 {reviewStars === 5
-                  ? 'Rất ưng ý và tinh tế'
+                  ? "Rất ưng ý và tinh tế"
                   : reviewStars === 4
-                  ? 'Hài lòng về chất men'
-                  : `${reviewStars} sao`}
+                    ? "Hài lòng về chất men"
+                    : `${reviewStars} sao`}
               </span>
             </div>
 
@@ -1117,7 +1278,8 @@ export const MyOrdersPage = () => {
                 className="text-xs font-semibold text-on-surface dark:text-[#FAF3EA]"
                 htmlFor="modal-review-content"
               >
-                Cảm nhận chi tiết (Chất men, độ đầm tay, âm gõ, vân nứt hỏa biến...)
+                Cảm nhận chi tiết (Chất men, độ đầm tay, âm gõ, vân nứt hỏa
+                biến...)
               </label>
               <textarea
                 id="modal-review-content"
@@ -1134,7 +1296,9 @@ export const MyOrdersPage = () => {
 
             {/* Photo Upload Box */}
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">Thêm ảnh thực tế</span>
+              <span className="text-xs font-semibold text-on-surface dark:text-[#FAF3EA]">
+                Thêm ảnh thực tế
+              </span>
               <div className="flex items-center gap-3 flex-wrap">
                 <input
                   type="file"
@@ -1148,17 +1312,30 @@ export const MyOrdersPage = () => {
                   htmlFor="modal-photo-upload"
                   className="w-16 h-16 rounded-xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-hover)] flex flex-col items-center justify-center text-on-surface-variant dark:text-[#FAF3EA] gap-1 transition-all cursor-pointer border border-dashed border-outline-variant dark:border-[var(--dark-border)]"
                 >
-                  <span className="material-symbols-outlined text-[20px]">add_a_photo</span>
+                  <span className="material-symbols-outlined text-[20px]">
+                    add_a_photo
+                  </span>
                   <span className="text-[9px]">Tải ảnh</span>
                 </label>
 
                 {/* Previews */}
                 {reviewImages.map((src, i) => (
-                  <div key={i} className="relative w-16 h-16 rounded-xl overflow-hidden border border-outline-variant dark:border-[var(--dark-border)]">
-                    <img src={src} alt="Feedback" className="w-full h-full object-cover" />
+                  <div
+                    key={i}
+                    className="relative w-16 h-16 rounded-xl overflow-hidden border border-outline-variant dark:border-[var(--dark-border)]"
+                  >
+                    <img
+                      src={src}
+                      alt="Feedback"
+                      className="w-full h-full object-cover"
+                    />
                     <button
                       type="button"
-                      onClick={() => setReviewImages((prev) => prev.filter((_, idx) => idx !== i))}
+                      onClick={() =>
+                        setReviewImages((prev) =>
+                          prev.filter((_, idx) => idx !== i),
+                        )
+                      }
                       className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/60 text-white flex items-center justify-center text-[10px]"
                     >
                       ✕
@@ -1167,7 +1344,8 @@ export const MyOrdersPage = () => {
                 ))}
 
                 <div className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed max-w-xs">
-                  Khuyến khích góc chụp tự nhiên với ánh sáng ngày để cộng đồng thưởng lãm rõ nhất chất gốm.
+                  Khuyến khích góc chụp tự nhiên với ánh sáng ngày để cộng đồng
+                  thưởng lãm rõ nhất chất gốm.
                 </div>
               </div>
             </div>
@@ -1186,8 +1364,14 @@ export const MyOrdersPage = () => {
                 onClick={handleSubmitReview}
                 className="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition-all flex items-center gap-2 cursor-pointer"
               >
-                <span>{reviewModalData.reviewId ? 'Lưu Cập Nhật Đánh Giá' : 'Gửi Đánh Giá Tác Phẩm'}</span>
-                <span className="material-symbols-outlined text-[15px]">send</span>
+                <span>
+                  {reviewModalData.reviewId
+                    ? "Lưu Cập Nhật Đánh Giá"
+                    : "Gửi Đánh Giá Tác Phẩm"}
+                </span>
+                <span className="material-symbols-outlined text-[15px]">
+                  send
+                </span>
               </button>
             </div>
           </div>
@@ -1207,17 +1391,19 @@ export const MyOrdersPage = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center">
-              <span className="material-symbols-outlined text-[22px]">warning</span>
+              <span className="material-symbols-outlined text-[22px]">
+                warning
+              </span>
             </div>
             <div>
               <h3 className="font-headline text-xl font-bold text-on-surface dark:text-[#FAF3EA]">
                 Xác Nhận Hủy Đơn Hàng?
               </h3>
               <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] mt-1.5 leading-relaxed">
-                Đơn hàng{' '}
+                Đơn hàng{" "}
                 <span className="font-mono font-bold text-on-surface dark:text-[#FAF3EA]">
                   {cancelModalOrder.code}
-                </span>{' '}
+                </span>{" "}
                 sẽ bị hủy ngay lập tức trên hệ thống xưởng nung.
               </p>
             </div>
@@ -1240,7 +1426,9 @@ export const MyOrdersPage = () => {
                 <option value="Tôi muốn cập nhật lại địa chỉ nhận hàng">
                   Tôi muốn cập nhật lại địa chỉ nhận hàng
                 </option>
-                <option value="Đặt trùng lặp đơn hàng">Đặt trùng lặp đơn hàng</option>
+                <option value="Đặt trùng lặp đơn hàng">
+                  Đặt trùng lặp đơn hàng
+                </option>
                 <option value="Thay đổi kế hoạch tài chính cá nhân">
                   Thay đổi kế hoạch tài chính cá nhân
                 </option>
@@ -1290,22 +1478,27 @@ export const MyOrdersPage = () => {
                 onClick={() => setReturnDetailModalData(null)}
                 className="w-8 h-8 rounded-md hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-hover)] text-on-surface-variant dark:text-[#FAF3EA] flex items-center justify-center cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined text-[20px]">
+                  close
+                </span>
               </button>
             </div>
 
             <div className="p-6 space-y-5 overflow-y-auto flex-1 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-lg bg-surface-container-low dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)]">
                 <div>
-                  <span className="text-on-surface-variant dark:text-[#FAF3EA]/70">Trạng thái phiếu: </span>
+                  <span className="text-on-surface-variant dark:text-[#FAF3EA]/70">
+                    Trạng thái phiếu:{" "}
+                  </span>
                   <strong className="text-on-surface dark:text-[#FAF3EA]">
-                    {returnDetailModalData.ret.status === 'APPROVED'
-                      ? 'Đã duyệt hoàn tiền'
-                      : returnDetailModalData.ret.status === 'REJECTED'
-                      ? 'Từ chối hoàn tiền'
-                      : returnDetailModalData.ret.status === 'TICKET_SUBMITTED'
-                      ? 'Đã gửi kết quả AI • Chờ xưởng duyệt'
-                      : 'Đang chờ quét ảnh QR AI'}
+                    {returnDetailModalData.ret.status === "APPROVED"
+                      ? "Đã duyệt hoàn tiền"
+                      : returnDetailModalData.ret.status === "REJECTED"
+                        ? "Từ chối hoàn tiền"
+                        : returnDetailModalData.ret.status ===
+                            "TICKET_SUBMITTED"
+                          ? "Đã gửi kết quả AI • Chờ xưởng duyệt"
+                          : "Đang chờ quét ảnh QR AI"}
                   </strong>
                 </div>
                 <span className="font-mono text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70">
@@ -1315,8 +1508,12 @@ export const MyOrdersPage = () => {
 
               {returnDetailModalData.ret.adminNote && (
                 <div className="p-3.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 space-y-1">
-                  <div className="font-semibold text-amber-900 dark:text-amber-300">Phản hồi từ Xưởng Hữu Nhật:</div>
-                  <p className="text-amber-800 dark:text-[#FAF3EA] leading-relaxed">{returnDetailModalData.ret.adminNote}</p>
+                  <div className="font-semibold text-amber-900 dark:text-amber-300">
+                    Phản hồi từ Xưởng Hữu Nhật:
+                  </div>
+                  <p className="text-amber-800 dark:text-[#FAF3EA] leading-relaxed">
+                    {returnDetailModalData.ret.adminNote}
+                  </p>
                 </div>
               )}
 
@@ -1324,60 +1521,99 @@ export const MyOrdersPage = () => {
                 <div className="space-y-4">
                   <div className="p-4 rounded-lg bg-surface-container-low dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)] grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">Kết luận AI</span>
-                      <strong className={returnDetailModalData.ret.aiInspection.aiDetectedDamage ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
-                        {returnDetailModalData.ret.aiInspection.aiDetectedDamage ? 'Phát hiện hư hại' : 'Nguyên vẹn'}
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                        Kết luận AI
+                      </span>
+                      <strong
+                        className={
+                          returnDetailModalData.ret.aiInspection
+                            .aiDetectedDamage
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }
+                      >
+                        {returnDetailModalData.ret.aiInspection.aiDetectedDamage
+                          ? "Phát hiện hư hại"
+                          : "Nguyên vẹn"}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">Mức hư hại</span>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                        Mức hư hại
+                      </span>
                       <strong className="font-mono text-on-surface dark:text-[#FAF3EA]">
-                        {Math.round((returnDetailModalData.ret.aiInspection.aiDamageScore || 0) * 100)}%
+                        {Math.round(
+                          (returnDetailModalData.ret.aiInspection
+                            .aiDamageScore || 0) * 100,
+                        )}
+                        %
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">Loại khuyết tật</span>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                        Loại khuyết tật
+                      </span>
                       <strong className="text-on-surface dark:text-[#FAF3EA]">
-                        {returnDetailModalData.ret.aiInspection.aiDefectType || 'Không có'}
+                        {returnDetailModalData.ret.aiInspection.aiDefectType ||
+                          "Không có"}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">AI đề xuất hoàn</span>
+                      <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                        AI đề xuất hoàn
+                      </span>
                       <strong className="font-mono text-primary">
-                        {formatCurrency(returnDetailModalData.ret.aiInspection.estimatedRefundAmount || 0)}
+                        {formatCurrency(
+                          returnDetailModalData.ret.aiInspection
+                            .estimatedRefundAmount || 0,
+                        )}
                       </strong>
                     </div>
                   </div>
 
                   {(() => {
-                    const captured = returnDetailModalData.ret.aiInspection.capturedImages || {};
-                    const result = returnDetailModalData.ret.aiInspection.resultImages || {};
+                    const captured =
+                      returnDetailModalData.ret.aiInspection.capturedImages ||
+                      {};
+                    const result =
+                      returnDetailModalData.ret.aiInspection.resultImages || {};
                     const slots = [
-                      { key: 'truoc', altKey: 'front', label: 'Trước' },
-                      { key: 'sau', altKey: 'back', label: 'Sau' },
-                      { key: 'trai', altKey: 'left', label: 'Trái' },
-                      { key: 'phai', altKey: 'right', label: 'Phải' },
+                      { key: "truoc", altKey: "front", label: "Trước" },
+                      { key: "sau", altKey: "back", label: "Sau" },
+                      { key: "trai", altKey: "left", label: "Trái" },
+                      { key: "phai", altKey: "right", label: "Phải" },
                     ]
                       .map((s) => {
                         const resUrl = result[s.altKey];
                         const capUrl = captured[s.key] || captured[s.altKey];
                         const url =
-                          typeof resUrl === 'string' && resUrl.startsWith('http')
+                          typeof resUrl === "string" &&
+                          resUrl.startsWith("http")
                             ? resUrl
-                            : typeof capUrl === 'string' && capUrl.startsWith('http')
-                            ? capUrl
-                            : null;
+                            : typeof capUrl === "string" &&
+                                capUrl.startsWith("http")
+                              ? capUrl
+                              : null;
                         return { ...s, url };
                       })
                       .filter((s) => Boolean(s.url));
                     if (slots.length === 0) return null;
                     return (
                       <div>
-                        <div className="font-semibold text-on-surface dark:text-[#FAF3EA] mb-2">Ảnh giám định AI 4 góc:</div>
+                        <div className="font-semibold text-on-surface dark:text-[#FAF3EA] mb-2">
+                          Ảnh giám định AI 4 góc:
+                        </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                           {slots.map((s) => (
-                            <div key={s.key} className="rounded-lg overflow-hidden border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-page)]">
-                              <img src={s.url} alt={s.label} className="w-full aspect-square object-cover" />
+                            <div
+                              key={s.key}
+                              className="rounded-lg overflow-hidden border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-page)]"
+                            >
+                              <img
+                                src={s.url}
+                                alt={s.label}
+                                className="w-full aspect-square object-cover"
+                              />
                               <div className="px-2 py-1 text-center text-[11px] font-medium text-on-surface-variant dark:text-[#FAF3EA]">
                                 {s.label}
                               </div>
@@ -1390,25 +1626,27 @@ export const MyOrdersPage = () => {
                 </div>
               ) : (
                 <div className="p-6 text-center rounded-lg bg-surface-container-low dark:bg-[var(--dark-bg-page)] border border-outline-variant/40 dark:border-[var(--dark-border)] text-on-surface-variant dark:text-[#FAF3EA]/80">
-                  Phiếu đổi trả chưa có kết quả quét AI. Vui lòng hoàn tất chụp ảnh 4 góc qua mã QR để hệ thống phân tích.
+                  Phiếu đổi trả chưa có kết quả quét AI. Vui lòng hoàn tất chụp
+                  ảnh 4 góc qua mã QR để hệ thống phân tích.
                 </div>
               )}
             </div>
 
             <div className="px-6 py-4 bg-surface-container dark:bg-[var(--dark-bg-section-alt)] border-t border-outline-variant/30 dark:border-[var(--dark-border)] flex justify-end gap-2">
-              {returnDetailModalData.ret.status === 'REJECTED' && returnDetailModalData.order.hasReturnableItems && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const ordId = returnDetailModalData.order.id;
-                    setReturnDetailModalData(null);
-                    navigate(`/return-request/${ordId}`);
-                  }}
-                  className="px-4 py-2 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold cursor-pointer"
-                >
-                  Giám định lại
-                </button>
-              )}
+              {returnDetailModalData.ret.status === "REJECTED" &&
+                returnDetailModalData.order.hasReturnableItems && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ordId = returnDetailModalData.order.id;
+                      setReturnDetailModalData(null);
+                      navigate(`/return-request/${ordId}`);
+                    }}
+                    className="px-4 py-2 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold cursor-pointer"
+                  >
+                    Giám định lại
+                  </button>
+                )}
               <button
                 type="button"
                 onClick={() => setReturnDetailModalData(null)}

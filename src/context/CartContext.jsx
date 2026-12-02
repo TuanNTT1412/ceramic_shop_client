@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { cartApi } from '../api';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
@@ -18,12 +18,20 @@ export const CartProvider = ({ children }) => {
     totalPrice: 0,
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const cartStateRef = useRef(cartState);
+  const qtyRequestSeqRef = useRef({});
+
+  useEffect(() => {
+    cartStateRef.current = cartState;
+  }, [cartState]);
 
   /**
    * Tải lại toàn bộ giỏ hàng từ máy chủ
    */
   const fetchCart = useCallback(async () => {
     if (!isAuthenticated) {
+      setHasLoaded(false);
       setCartState({
         cartId: null,
         items: [],
@@ -50,6 +58,7 @@ export const CartProvider = ({ children }) => {
       console.warn('Lỗi tải giỏ hàng:', err?.message);
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, [isAuthenticated]);
 
@@ -87,7 +96,7 @@ export const CartProvider = ({ children }) => {
   );
 
   /**
-   * Cập nhật số lượng của một mục trong giỏ
+   * Cập nhật số lượng của một mục trong giỏ (Optimistic UI Update)
    * @param {string} itemId
    * @param {number} quantity
    */
@@ -97,19 +106,56 @@ export const CartProvider = ({ children }) => {
         return removeItem(itemId);
       }
 
-      setIsLoading(true);
+      const targetItem = cartStateRef.current.items.find((item) => item.id === itemId);
+      if (!targetItem) return false;
+
+      const previousQuantity = targetItem.quantity;
+      const reqId = (qtyRequestSeqRef.current[itemId] || 0) + 1;
+      qtyRequestSeqRef.current[itemId] = reqId;
+
+      setCartState((prev) => {
+        const nextItems = prev.items.map((item) =>
+          item.id === itemId ? { ...item, quantity } : item
+        );
+        const nextTotalPrice = nextItems.reduce(
+          (sum, item) =>
+            sum + (item.isAvailable ? (Number(item.price) || 0) * (Number(item.quantity) || 0) : 0),
+          0
+        );
+        return {
+          ...prev,
+          items: nextItems,
+          totalPrice: nextTotalPrice,
+        };
+      });
+
       try {
         await cartApi.updateCartItem(itemId, quantity);
-        await fetchCart();
         return true;
       } catch (err) {
+        if (qtyRequestSeqRef.current[itemId] === reqId) {
+          setCartState((prev) => {
+            const revertedItems = prev.items.map((item) =>
+              item.id === itemId ? { ...item, quantity: previousQuantity } : item
+            );
+            const revertedTotalPrice = revertedItems.reduce(
+              (sum, item) =>
+                sum +
+                (item.isAvailable ? (Number(item.price) || 0) * (Number(item.quantity) || 0) : 0),
+              0
+            );
+            return {
+              ...prev,
+              items: revertedItems,
+              totalPrice: revertedTotalPrice,
+            };
+          });
+        }
         toast.error(getErrorMessage(err, 'Lỗi cập nhật số lượng'));
         return false;
-      } finally {
-        setIsLoading(false);
       }
     },
-    [fetchCart, toast]
+    [toast]
   );
 
   /**
@@ -175,15 +221,21 @@ export const CartProvider = ({ children }) => {
     }
   }, [toast]);
 
+  const totalItemsCount = useMemo(
+    () => (cartState.items || []).reduce((total, item) => total + (Number(item.quantity) || 0), 0),
+    [cartState.items]
+  );
+
   const value = useMemo(
     () => ({
       cartState,
       cartId: cartState.cartId,
       items: cartState.items,
-      totalItems: cartState.totalItems,
+      totalItems: totalItemsCount,
       totalAvailableItems: cartState.totalAvailableItems,
       totalPrice: cartState.totalPrice,
       isLoading,
+      hasLoaded,
       fetchCart,
       addToCart,
       updateQuantity,
@@ -193,7 +245,9 @@ export const CartProvider = ({ children }) => {
     }),
     [
       cartState,
+      totalItemsCount,
       isLoading,
+      hasLoaded,
       fetchCart,
       addToCart,
       updateQuantity,

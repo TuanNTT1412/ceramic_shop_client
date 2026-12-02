@@ -5,12 +5,26 @@ import { Modal } from '../../components/ui';
 import { formatCurrency } from '../../utils/format';
 import { ROUTES } from '../../constants';
 
+const CART_SELECTED_IDS_KEY = 'cart_selected_ids';
+
+const readStoredSelectedIds = () => {
+  try {
+    const raw = localStorage.getItem(CART_SELECTED_IDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export const CartPage = () => {
   const {
     items,
     totalItems,
     totalPrice,
     isLoading,
+    hasLoaded,
     updateQuantity,
     removeItem,
     clearCart,
@@ -19,22 +33,27 @@ export const CartPage = () => {
   const { isAuthenticated } = useAuth();
   const toast = useToast();
 
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(readStoredSelectedIds);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
-  // Tự động đồng bộ danh sách món được chọn khi giỏ hàng cập nhật
+  // Chỉ giữ lại các ID còn khả dụng trong giỏ sau khi API tải xong, không tự động tick sản phẩm mới
   useEffect(() => {
-    if (items && items.length > 0) {
-      const availIds = items.filter((i) => i.isAvailable).map((i) => i.id);
-      setSelectedIds((prev) => {
-        if (prev.length === 0) return availIds;
-        const preserved = availIds.filter((id) => prev.includes(id));
-        return preserved.length > 0 ? preserved : availIds;
-      });
-    } else {
-      setSelectedIds([]);
+    if (!hasLoaded || isLoading) return;
+    const availIds = (items || []).filter((i) => i.isAvailable).map((i) => i.id);
+    setSelectedIds((prev) => {
+      const next = prev.filter((id) => availIds.includes(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [items, isLoading, hasLoaded]);
+
+  // Lưu trạng thái các sản phẩm đã tick vào localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_SELECTED_IDS_KEY, JSON.stringify(selectedIds));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
     }
-  }, [items]);
+  }, [selectedIds]);
 
   // Nhóm 1: Sản phẩm có sẵn (Khả dụng)
   const availableItems = useMemo(() => {
@@ -105,6 +124,18 @@ export const CartPage = () => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]
     );
+  };
+
+  const isAllSelected =
+    availableItems.length > 0 && availableItems.every((item) => item.selected);
+
+  // Chọn / bỏ chọn tất cả món khả dụng
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(availableItems.map((item) => item.id));
+    }
   };
 
   // Xóa từng món khả dụng
@@ -261,6 +292,18 @@ export const CartPage = () => {
                     {totalAvailableQuantity}
                   </span>
                 </div>
+                {availableItems.length > 0 && (
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-on-surface-variant dark:text-[#FAF3EA] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isAllSelected}
+                      onChange={handleToggleSelectAll}
+                      aria-label="Chọn tất cả sản phẩm khả dụng"
+                      className="w-4 h-4 accent-primary rounded cursor-pointer"
+                    />
+                    <span>Chọn tất cả</span>
+                  </label>
+                )}
               </div>
 
               {availableItems.length === 0 ? (
@@ -314,9 +357,14 @@ export const CartPage = () => {
                       </div>
 
                       <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-2 sm:pt-0 border-t border-outline-variant/30 dark:border-[var(--dark-border)] sm:border-0">
-                        <span className="hidden sm:block font-body text-sm font-semibold text-on-surface dark:text-[#FAF3EA] text-right min-w-[100px]">
-                          {formatCurrency(item.price * item.quantity)}
-                        </span>
+                        <div className="hidden sm:flex flex-col items-end text-right min-w-[110px]">
+                          <span className="font-body text-sm font-semibold text-on-surface dark:text-[#FAF3EA]">
+                            {formatCurrency(item.price * item.quantity)}
+                          </span>
+                          <span className="text-xs text-stone-500 dark:text-[#C6B5A7]">
+                            {formatCurrency(item.price)} / sp
+                          </span>
+                        </div>
 
                         {/* Bộ điều khiển số lượng */}
                         <div className="inline-flex items-center rounded-lg bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)] px-1 py-0.5">
@@ -533,6 +581,7 @@ export const CartPage = () => {
                 {selectedItems.length > 0 ? (
                   <Link
                     to={ROUTES.CHECKOUT}
+                    state={{ selectedIds }}
                     className="group relative w-full flex items-center justify-center gap-3 py-4 px-6 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm uppercase tracking-wider transition-all shadow-md active:scale-[0.99] text-center"
                   >
                     <span>TIẾN HÀNH ĐẶT HÀNG</span>
@@ -558,8 +607,8 @@ export const CartPage = () => {
       <Modal
         isOpen={isClearModalOpen}
         onClose={() => setIsClearModalOpen(false)}
-        title="Làm Rỗng Giỏ Hàng"
-        subtitle="Xác nhận gỡ bỏ toàn bộ tác phẩm khỏi phiên mua sắm"
+        title="Làm Trống Giỏ Hàng"
+        subtitle="Xác nhận gỡ bỏ toàn bộ tác phẩm khỏi giỏ hàng"
         maxWidth="sm"
       >
         <div className="flex flex-col gap-5">
