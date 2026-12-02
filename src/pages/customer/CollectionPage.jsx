@@ -234,7 +234,7 @@ export const CollectionPage = () => {
                 type="text"
                 value={searchKeywords}
                 onChange={(e) => setSearchKeywords(e.target.value)}
-                placeholder="Tìm theo kiểu dáng (bình tỳ bà, tinh bình, chung trà), chất men tro..."
+                aria-label="Tìm kiếm tác phẩm"
                 className="w-full text-xs text-[#26201b] dark:text-[#FAF3EA] placeholder-[#a69280] dark:placeholder-[var(--dark-text-muted)] outline-none bg-transparent py-2"
               />
             </div>
@@ -242,7 +242,7 @@ export const CollectionPage = () => {
               type="submit"
               className="w-full sm:w-auto px-7 py-2.5 bg-[#c2652a] hover:bg-[#a8521d] text-white dark:bg-[var(--dark-primary)] dark:text-[var(--dark-on-primary)] dark:hover:bg-[var(--dark-primary-hover)] text-xs font-semibold rounded-xl transition-all duration-200 shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
-              <span>Truy Tìm</span>
+              <span>Tìm Kiếm</span>
               <svg
                 className="w-4 h-4"
                 fill="none"
@@ -454,29 +454,6 @@ export const CollectionPage = () => {
                   </div>
                 </label>
               </div>
-            </div>
-
-            {/* 6. Card Cam Kết Bảo Hành Bể Vỡ */}
-            <div className="bg-[#fcf8f3] dark:bg-[var(--dark-bg-card)] p-4 rounded-xl border border-[#eedecf] dark:border-[var(--dark-border-subtle)] space-y-1.5 transition-colors duration-300 ease-in-out">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#c2652a] dark:text-[#E9AD75]">
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                  />
-                </svg>
-                <span>BẢO HÀNH VỠ NỨT</span>
-              </div>
-              <p className="text-[11px] text-[#735e4d] dark:text-[#FAF3EA] leading-relaxed">
-                Mọi tác phẩm gốm sứ được bao bọc 5 lớp chuyên dụng và nẹp góc chống va đập. Mở hộp tại nhà an tâm 100%.
-              </p>
             </div>
           </aside>
 

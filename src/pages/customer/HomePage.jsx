@@ -110,6 +110,7 @@ const TESTIMONIALS = [
 export const HomePage = () => {
   const { addToCart } = useCart();
   const toast = useToast();
+  const currentYear = new Date().getFullYear();
 
   const [categoriesList, setCategoriesList] = useState([]);
   const [featuredProductsList, setFeaturedProductsList] = useState([]);
@@ -218,7 +219,7 @@ export const HomePage = () => {
           <div className="lg:col-span-7 flex flex-col items-start z-10">
             <div className="mb-6">
               <Badge variant="sand" shape="pill" dot size="sm">
-                Khai Hỏa Mùa Lò Sa Thạch 2026
+                Khai Hỏa Mùa Lò Sa Thạch {currentYear}
               </Badge>
             </div>
 
@@ -246,17 +247,6 @@ export const HomePage = () => {
                 </Button>
               </a>
             </div>
-
-            {/* Chỉ số bảo chứng di sản */}
-            <div className="mt-10 flex items-center gap-6 text-xs text-on-surface-variant dark:text-[#a89e92]">
-              <div className="flex -space-x-2">
-                <span className="w-7 h-7 rounded-full bg-primary/20 dark:bg-primary/30 flex items-center justify-center text-primary dark:text-[#d97736] text-[10px] font-bold border border-white dark:border-[var(--dark-border)]">VN</span>
-                <span className="w-7 h-7 rounded-full bg-secondary-container dark:bg-[var(--dark-bg-card-elevated)] flex items-center justify-center text-on-secondary-container dark:text-[#f6f0e8] text-[10px] font-bold border border-white dark:border-[var(--dark-border)]">13C</span>
-                <span className="w-7 h-7 rounded-full bg-surface-container-highest dark:bg-[var(--dark-bg-card-hover)] flex items-center justify-center text-on-surface dark:text-[#f6f0e8] text-[10px] font-bold border border-white dark:border-[var(--dark-border)]">★</span>
-              </div>
-              <span>Được giám tuyển bởi hơn 420+ không gian trà đạo & trà thất thiền định.</span>
-            </div>
-
           </div>
 
           {/* Cột Phải: Bức Tranh Mosaic Tác Phẩm */}
@@ -277,9 +267,6 @@ export const HomePage = () => {
                     Mộc bản số #08 • Nung củi 72 giờ
                   </p>
                 </div>
-                <span className="font-headline text-base font-semibold text-primary dark:text-[#d97736]">
-                  3.850.000 đ
-                </span>
               </div>
             </div>
 
@@ -318,9 +305,6 @@ export const HomePage = () => {
                 Nghệ Thuật Cho Từng Không Gian
               </h2>
             </div>
-            <p className="font-body text-sm text-on-surface-variant dark:text-[#ded5c8] max-w-md">
-              Mỗi dòng tác phẩm phản ánh một trạng thái của tĩnh lặng: từ hơi ấm của chén trà mai sương đến đường nét tôn nghiêm của bình gốm phong thủy.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

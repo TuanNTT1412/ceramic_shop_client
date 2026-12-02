@@ -393,16 +393,6 @@ export const AuthPage = ({ initialTab = 'login' }) => {
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-surface-container dark:bg-[var(--dark-bg-section-alt)] border border-transparent dark:border-[var(--dark-border)] rounded-xl flex items-center space-x-3 text-xs font-label text-on-surface-variant dark:text-[#FAF3EA]">
-                    <span className="material-symbols-outlined text-primary dark:text-[#E9AD75] text-xl shrink-0">
-                      add_shopping_cart
-                    </span>
-                    <span>
-                      Đăng ký sẽ tự động khởi tạo hồ sơ và{' '}
-                      <strong className="text-on-surface dark:text-[#FAF3EA]">Giỏ hàng cá nhân</strong> với cấu trúc
-                      phân quyền tương ứng.
-                    </span>
-                  </div>
 
                   <button
                     type="submit"
