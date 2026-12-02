@@ -1,24 +1,16 @@
-import React, {
-  useState,
-  useMemo,
-  useEffect,
-  useRef,
-  useCallback,
-} from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth, useCart, useToast } from "../../context";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth, useAddToCart, useToast } from '../../context';
 import {
   ROUTES,
   PAYMENT_METHOD,
   RETURN_STATUS_MAP,
   RETURN_REASONS,
-} from "../../constants";
-import { orderApi, paymentApi, reviewApi, returnApi } from "../../api";
-import {
-  formatCurrency,
-  formatDate,
-  getErrorMessage,
-} from "../../utils/format";
+} from '../../constants';
+import { orderApi, paymentApi, reviewApi, returnApi } from '../../api';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { Pagination } from '../../components/shared';
+import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
 
 const RETURN_REASON_LABELS = Object.fromEntries(RETURN_REASONS.map((r) => [r.value, r.label]));
 const RETURN_WINDOW_DAYS = 7;
@@ -35,18 +27,34 @@ function formatCountdownMMSS(remainingMs) {
   const seconds = String(totalSeconds % 60).padStart(2, "0");
   return `${minutes}:${seconds}`;
 }
+const ordersByAccount = new WeakMap();
+const EMPTY_ORDERS = [];
 
 export const MyOrdersPage = () => {
-  const { isAuthenticated } = useAuth();
-  const [orders, setOrders] = useState([]);
+  const { isAuthenticated, user } = useAuth();
+  return isAuthenticated && user ? <MyOrdersContent key={user.id} account={user} /> : null;
+};
+
+const MyOrdersContent = ({ account }) => {
+  const [orderResult, setOrderResult] = useState(null);
   const [returnRequests, setReturnRequests] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [failedQuery, setFailedQuery] = useState(null);
+  const isMounted = useRef(false);
+  const latestRequest = useRef(0);
+  const activeQuery = useRef(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const refreshedExpiredIdsRef = useRef(new Set());
   const [refreshingOrderId, setRefreshingOrderId] = useState(null);
   const [isReordering, setIsReordering] = useState(false);
-  const [activeStatus, setActiveStatus] = useState("all"); // all, pending, processing, shipping, ready_for_pickup, completed, canceled
-  const [searchQuery, setSearchQuery] = useState("");
+  const [activeStatus, setActiveStatus] = useState('all'); // all, pending, processing, shipping, ready_for_pickup, completed, canceled, returns
+  const [searchQuery, setSearchQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const queryKey = JSON.stringify([activeStatus, search, currentPage]);
+  const result = orderResult?.key === queryKey ? orderResult.data : ordersByAccount.get(account)?.get(queryKey);
+  const orderList = result?.orders ?? null;
+  const orders = orderList ?? EMPTY_ORDERS;
+  const totalPages = result?.totalPages ?? 0;
 
   // Modals state
   const [reviewModalData, setReviewModalData] = useState(null); // { title }
@@ -60,22 +68,42 @@ export const MyOrdersPage = () => {
   );
   const [returnDetailModalData, setReturnDetailModalData] = useState(null);
 
-  const { addToCart } = useCart();
+  const addToCart = useAddToCart();
   const toast = useToast();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const keyword = searchQuery.trim();
+      if (keyword === search) return;
+      setCurrentPage(1);
+      setSearch(keyword);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery, search]);
+
   // Tải danh sách đơn hàng thực tế từ Backend
   const fetchOrders = useCallback(async () => {
-    if (!isAuthenticated) return;
-    setIsLoading(true);
+    if (activeQuery.current !== queryKey) return false;
+    const requestId = ++latestRequest.current;
     try {
       const [res, returnsRes] = await Promise.all([
-        orderApi.getMyOrders(),
+        orderApi.getMyOrders({
+          page: currentPage,
+          search: search || undefined,
+          orderStatus:
+            activeStatus === 'all' || activeStatus === 'returns'
+              ? undefined
+              : activeStatus.toUpperCase(),
+        }),
         returnApi.getMyReturns().catch(() => null),
       ]);
+      if (requestId !== latestRequest.current) return false;
+      if (!Array.isArray(res?.data?.orders)) throw new Error('Dữ liệu đơn hàng không hợp lệ');
+
       const returnsList = returnsRes?.data || [];
       const activeReturns = Array.isArray(returnsList)
-        ? returnsList.filter((ret) => ret.status !== "CANCELLED_BY_CUSTOMER")
+        ? returnsList.filter((ret) => ret.status !== 'CANCELLED_BY_CUSTOMER')
         : [];
       setReturnRequests(activeReturns);
       const returnsByOrderDetailId = {};
@@ -85,100 +113,114 @@ export const MyOrdersPage = () => {
         }
       });
 
-      if (
-        res?.data?.orders &&
-        Array.isArray(res.data.orders) &&
-        res.data.orders.length > 0
-      ) {
-        const statusMap = {
-          PENDING: {
-            label: "Chờ xác nhận",
-            color: "bg-amber-50 text-amber-800",
-            icon: "hourglass_empty",
-          },
-          PROCESSING: {
-            label: "Đang chuẩn bị",
-            color: "bg-blue-50 text-blue-800",
-            icon: "sync",
-          },
-          SHIPPING: {
-            label: "Đang giao hàng",
-            color: "bg-indigo-50 text-indigo-800",
-            icon: "local_shipping",
-          },
-          READY_FOR_PICKUP: {
-            label: "Chờ nhận tại xưởng",
-            color: "bg-purple-50 text-purple-800",
-            icon: "storefront",
-          },
-          COMPLETED: {
-            label: "Đã hoàn thành",
-            color: "bg-emerald-50 text-emerald-800",
-            icon: "check_circle",
-          },
-          CANCELED: {
-            label: "Đã hủy đơn",
-            color: "bg-rose-50 text-rose-800",
-            icon: "cancel",
-          },
-        };
+      const statusMap = {
+        PENDING: { label: 'Chờ xác nhận', color: 'bg-amber-50 text-amber-800', icon: 'hourglass_empty' },
+        PROCESSING: { label: 'Đang chuẩn bị', color: 'bg-blue-50 text-blue-800', icon: 'sync' },
+        SHIPPING: { label: 'Đang giao hàng', color: 'bg-indigo-50 text-indigo-800', icon: 'local_shipping' },
+        READY_FOR_PICKUP: { label: 'Chờ nhận tại xưởng', color: 'bg-purple-50 text-purple-800', icon: 'storefront' },
+        COMPLETED: { label: 'Đã hoàn thành', color: 'bg-emerald-50 text-emerald-800', icon: 'check_circle' },
+        CANCELED: { label: 'Đã hủy đơn', color: 'bg-rose-50 text-rose-800', icon: 'cancel' },
+      };
 
-        const vnpayStates = {};
-        const vnpayOrders = res.data.orders.filter(
-          (o) => o.paymentMethod === PAYMENT_METHOD.VNPAY,
-        );
-        if (vnpayOrders.length > 0) {
-          await Promise.all(
-            vnpayOrders.map(async (o) => {
-              try {
-                const payRes = await paymentApi.getVnpayOrderPayment(o.id);
-                if (payRes?.data) {
-                  vnpayStates[o.id] = payRes.data;
-                }
-              } catch {
-                // Bỏ qua nếu không lấy được chi tiết giao dịch VNPay
+      const vnpayStates = {};
+      const vnpayOrders = res.data.orders.filter(
+        (o) => o.paymentMethod === PAYMENT_METHOD.VNPAY
+      );
+      if (vnpayOrders.length > 0) {
+        await Promise.all(
+          vnpayOrders.map(async (o) => {
+            try {
+              const payRes = await paymentApi.getVnpayOrderPayment(o.id);
+              if (payRes?.data) {
+                vnpayStates[o.id] = payRes.data;
               }
-            }),
-          );
+            } catch {
+              // Bỏ qua nếu không lấy được chi tiết giao dịch VNPay
+            }
+          })
+        );
+      }
+      if (requestId !== latestRequest.current) return false;
+
+      const now = new Date();
+      const formatted = res.data.orders.map((o) => {
+        const vnpState = vnpayStates[o.id];
+        const effectivePaymentStatus = vnpState?.paymentStatus || o.paymentStatus;
+        const effectiveOrderStatus = vnpState?.orderStatus || o.orderStatus;
+        const effectiveExpiresAt = vnpState?.paymentExpiresAt || o.paymentExpiresAt;
+        const effectivePaidAt = vnpState?.paidAt || o.paidAt;
+        const currentStatus = statusMap[effectiveOrderStatus] || statusMap.PENDING;
+        const isVnpay = o.paymentMethod === PAYMENT_METHOD.VNPAY;
+        const isVnpayExpired =
+          isVnpay && effectiveExpiresAt ? new Date(effectiveExpiresAt).getTime() <= now.getTime() : false;
+
+        let paymentMethodText;
+        if (isVnpay) {
+          paymentMethodText =
+            effectivePaymentStatus === 'PAID'
+              ? 'VNPay: Đã thanh toán'
+              : isVnpayExpired
+              ? 'VNPay: Hết hạn thanh toán'
+              : 'VNPay: Chưa thanh toán';
+        } else if (o.paymentMethod === PAYMENT_METHOD.PAYOS) {
+          paymentMethodText =
+            effectivePaymentStatus === 'PAID' ? 'PayOS: Đã thanh toán' : 'PayOS: Chờ thanh toán';
+        } else {
+          paymentMethodText =
+            effectivePaymentStatus === 'PAID'
+              ? 'COD: Đã thanh toán'
+              : 'COD: Thanh toán khi nhận hàng';
         }
 
-        const now = new Date();
-        const formatted = res.data.orders.map((o) => {
-          const currentStatus = statusMap[o.orderStatus] || statusMap.PENDING;
-          const vnpState = vnpayStates[o.id];
-          const effectivePaymentStatus =
-            vnpState?.paymentStatus || o.paymentStatus;
-          const effectiveOrderStatus = vnpState?.orderStatus || o.orderStatus;
-          const effectiveExpiresAt =
-            vnpState?.paymentExpiresAt || o.paymentExpiresAt;
-          const effectivePaidAt = vnpState?.paidAt || o.paidAt;
-          const isVnpay = o.paymentMethod === PAYMENT_METHOD.VNPAY;
-          const isVnpayExpired =
-            isVnpay && effectiveExpiresAt
-              ? new Date(effectiveExpiresAt).getTime() <= now.getTime()
-              : false;
-
-          let paymentMethodText;
-          if (isVnpay) {
-            paymentMethodText =
-              effectivePaymentStatus === "PAID"
-                ? "VNPay: Đã thanh toán"
-                : isVnpayExpired
-                  ? "VNPay: Hết hạn thanh toán"
-                  : "VNPay: Chưa thanh toán";
-          } else if (o.paymentMethod === PAYMENT_METHOD.PAYOS) {
-            paymentMethodText =
-              effectivePaymentStatus === "PAID"
-                ? "PayOS: Đã thanh toán"
-                : "PayOS: Chờ thanh toán";
-          } else {
-            paymentMethodText =
-              effectivePaymentStatus === "PAID"
-                ? "COD: Đã thanh toán"
-                : "COD: Thanh toán khi nhận hàng";
-          }
-
-          const mappedItems = (o.orderDetails || []).map((d) => ({
+        return {
+          id: o.id,
+          code: o.orderCode,
+          date: new Date(o.createdAt).toLocaleDateString('vi-VN'),
+          time: formatDate(o.createdAt, true) || new Date(o.createdAt).toLocaleString('vi-VN'),
+          status: effectiveOrderStatus,
+          cancelReason: o.cancelReason,
+          statusLabel: currentStatus.label,
+          statusColor: currentStatus.color,
+          statusIcon: currentStatus.icon,
+          totalAmount: o.totalAmount,
+          totalPrice: formatCurrency(o.totalAmount),
+          paymentMethod: o.paymentMethod,
+          paymentStatus: effectivePaymentStatus,
+          paymentExpiresAt: effectiveExpiresAt,
+          paidAt: effectivePaidAt,
+          isVnpayExpired,
+          paymentMethodText,
+          paymentBadgeColor:
+            effectivePaymentStatus === 'PAID'
+              ? 'bg-emerald-50 text-emerald-800'
+              : 'bg-amber-50 text-amber-800',
+          deliveryType: o.deliveryType === 'PICKUP' ? 'Nhận tại cửa hàng' : 'Giao hàng tận nơi',
+          pickupAddress: o.deliveryType === 'PICKUP' ? {
+            title: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật',
+            desc: 'Đào Xá, Phú Thọ, Việt Nam (08:30 – 18:00)',
+            hotline: '09874.555.46',
+          } : null,
+          canCancel:
+            ['PENDING', 'PROCESSING'].includes(effectiveOrderStatus) &&
+            effectivePaymentStatus === 'UNPAID',
+          canPay:
+            isVnpay &&
+            effectiveOrderStatus === 'PENDING' &&
+            effectivePaymentStatus === 'UNPAID' &&
+            Boolean(effectiveExpiresAt) &&
+            !isVnpayExpired,
+          hasReviewedAll: (o.orderDetails || []).length > 0 && (o.orderDetails || []).every((d) => Boolean(d.review)),
+          hasReviewedAny: (o.orderDetails || []).some((d) => Boolean(d.review)),
+          hasReturnableItems: (o.orderDetails || []).some((d) => d.product?.isReturnable === true),
+          isWithinReturnWindow: (() => {
+            const completedRef = o.completedAt || o.updatedAt;
+            if (!completedRef) return true;
+            return (
+              Date.now() <=
+              new Date(completedRef).getTime() + RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000
+            );
+          })(),
+          items: (o.orderDetails || []).map((d) => ({
             id: d.id,
             variantId: d.variantId,
             title: d.productName,
@@ -200,88 +242,40 @@ export const MyOrdersPage = () => {
               comment: d.review.comment,
               images: d.review.images || [],
             } : null,
-          }));
-
-          return {
-            id: o.id,
-            code: o.orderCode,
-            date: new Date(o.createdAt).toLocaleDateString("vi-VN"),
-            time:
-              formatDate(o.createdAt, true) ||
-              new Date(o.createdAt).toLocaleString("vi-VN"),
-            status: effectiveOrderStatus,
-            statusLabel: currentStatus.label,
-            statusColor: currentStatus.color,
-            statusIcon: currentStatus.icon,
-            totalAmount: o.totalAmount,
-            totalPrice: formatCurrency(o.totalAmount),
-            paymentMethod: o.paymentMethod,
-            paymentStatus: effectivePaymentStatus,
-            paymentExpiresAt: effectiveExpiresAt,
-            paidAt: effectivePaidAt,
-            isVnpayExpired,
-            paymentMethodText,
-            paymentBadgeColor:
-              effectivePaymentStatus === "PAID"
-                ? "bg-emerald-50 text-emerald-800"
-                : "bg-amber-50 text-amber-800",
-            deliveryType:
-              o.deliveryType === "PICKUP"
-                ? "Nhận tại cửa hàng"
-                : "Giao hàng tận nơi",
-            pickupAddress:
-              o.deliveryType === "PICKUP"
-                ? {
-                    title: "Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật",
-                    desc: "Đào Xá, Phú Thọ, Việt Nam (08:30 – 18:00)",
-                    hotline: "09874.555.46",
-                  }
-                : null,
-            canCancel:
-              ["PENDING", "PROCESSING"].includes(effectiveOrderStatus) &&
-              effectivePaymentStatus === "UNPAID",
-            canPay:
-              isVnpay &&
-              effectiveOrderStatus === "PENDING" &&
-              effectivePaymentStatus === "UNPAID" &&
-              Boolean(effectiveExpiresAt) &&
-              !isVnpayExpired,
-            hasReviewedAll:
-              (o.orderDetails || []).length > 0 &&
-              (o.orderDetails || []).every((d) => Boolean(d.review)),
-            hasReviewedAny: (o.orderDetails || []).some((d) =>
-              Boolean(d.review),
-            ),
-            hasReturnableItems: (o.orderDetails || []).some(
-              (d) => d.product?.isReturnable === true,
-            ),
-            isWithinReturnWindow: (() => {
-              const completedRef = o.completedAt || o.updatedAt;
-              if (!completedRef) return true;
-              return (
-                Date.now() <=
-                new Date(completedRef).getTime() +
-                  RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000
-              );
-            })(),
-            items: mappedItems,
-          };
-        });
-        setOrders(formatted);
-      } else {
-        setOrders([]);
+          })),
+        };
+      });
+      const totalPages = res.data.pagination?.totalPages ?? 0;
+      const lastPage = Math.max(totalPages, 1);
+      if (currentPage > lastPage) {
+        setCurrentPage(lastPage);
+        return true;
       }
+      const snapshot = { orders: formatted, totalPages, total: res.data.pagination?.total ?? null };
+      const pages = ordersByAccount.get(account) ?? new Map();
+      if (!pages.has(queryKey) && pages.size >= 20) pages.delete(pages.keys().next().value);
+      pages.set(queryKey, snapshot);
+      ordersByAccount.set(account, pages);
+      setOrderResult({ key: queryKey, data: snapshot });
+      setFailedQuery(null);
+      return true;
     } catch (err) {
-      console.warn("Lỗi tải danh sách đơn hàng:", err?.message);
-      setOrders([]);
-    } finally {
-      setIsLoading(false);
+      console.warn('Lỗi tải danh sách đơn hàng:', err?.message);
+      if (requestId === latestRequest.current) setFailedQuery(queryKey);
+      return false;
     }
-  }, [isAuthenticated]);
+  }, [account, activeStatus, currentPage, queryKey, search]);
 
   useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
+    isMounted.current = true;
+    activeQuery.current = queryKey;
+    void fetchOrders();
+    return () => {
+      isMounted.current = false;
+      activeQuery.current = null;
+      latestRequest.current += 1;
+    };
+  }, [fetchOrders, queryKey]);
 
   useEffect(() => {
     const hasActiveCountdown = orders.some(
@@ -329,28 +323,6 @@ export const MyOrdersPage = () => {
     return () => clearInterval(pollTimer);
   }, [orders, nowMs, fetchOrders]);
 
-  // Đếm số lượng đơn cho từng trạng thái (chuẩn hóa CANCELED/CANCELLED) & phiếu trả hàng
-  const counts = useMemo(() => {
-    const res = {
-      all: orders.length,
-      pending: 0,
-      processing: 0,
-      shipping: 0,
-      ready_for_pickup: 0,
-      completed: 0,
-      canceled: 0,
-      returns: returnRequests.length,
-    };
-    orders.forEach((o) => {
-      let key = o.status.toLowerCase();
-      if (key === "cancelled") key = "canceled";
-      if (res[key] !== undefined) {
-        res[key] += 1;
-      }
-    });
-    return res;
-  }, [orders, returnRequests.length]);
-
   const latestReturnByDetailId = useMemo(() => {
     const map = {};
     returnRequests.forEach((ret) => {
@@ -372,65 +344,41 @@ export const MyOrdersPage = () => {
       );
     });
   }, [returnRequests, searchQuery]);
-
-  // Chuẩn hóa chuỗi tìm kiếm (không phân biệt hoa/thường, có dấu/không dấu)
-  const normalizeSearchText = (value = "") =>
-    String(value)
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/\s+/g, " ")
-      .trim();
-
-  // Lọc đơn hàng
-  const filteredOrders = useMemo(() => {
-    const normalizedQuery = normalizeSearchText(searchQuery);
-    const queryTokens = normalizedQuery ? normalizedQuery.split(" ") : [];
-
-    return orders.filter((o) => {
-      const oStatus =
-        o.status.toLowerCase() === "cancelled"
-          ? "canceled"
-          : o.status.toLowerCase();
-      const statusMatch = activeStatus === "all" || oStatus === activeStatus;
-      const normalizedCode = normalizeSearchText(o.code);
-      const searchMatch =
-        queryTokens.length === 0 ||
-        queryTokens.every((token) => normalizedCode.includes(token)) ||
-        o.items.some((it) => {
-          const normalizedTitle = normalizeSearchText(it.title);
-          return queryTokens.every((token) => normalizedTitle.includes(token));
-        });
-      return statusMatch && searchMatch;
-    });
-  }, [orders, activeStatus, searchQuery]);
-
   // Xử lý Hủy đơn (Khớp Prisma enum CANCELED & quy tắc VNPay)
   const handleConfirmCancel = async () => {
     if (!cancelModalOrder) return;
     try {
-      if (isAuthenticated && cancelModalOrder.id) {
-        await orderApi.cancelMyOrder(cancelModalOrder.id, { cancelReason });
+      await orderApi.cancelMyOrder(cancelModalOrder.id, { cancelReason });
+      if (!isMounted.current) return;
+      latestRequest.current += 1;
+      const updatedOrders = (ordersByAccount.get(account)?.get(queryKey)?.orders ?? orders).map((o) => {
+        if (o.id !== cancelModalOrder.id) return o;
+        return {
+          ...o,
+          status: 'CANCELED',
+          statusLabel: 'Đã hủy đơn',
+          statusColor: 'bg-[#fee2e2] text-[#b91c1c]',
+          statusIcon: 'cancel',
+          cancelReason,
+          canCancel: false,
+          canPay: false,
+        };
+      });
+      const pages = ordersByAccount.get(account);
+      pages?.clear();
+      if (activeQuery.current === queryKey && result) {
+        const visibleOrders = activeStatus === 'all'
+          ? updatedOrders
+          : updatedOrders.filter((o) => o.id !== cancelModalOrder.id);
+        const snapshot = {
+          ...result,
+          orders: visibleOrders,
+          total: result.total === null ? null : Math.max(0, result.total - (updatedOrders.length - visibleOrders.length)),
+        };
+        pages?.set(queryKey, snapshot);
+        setOrderResult({ key: queryKey, data: snapshot });
+        void fetchOrders();
       }
-
-      setOrders((prev) =>
-        prev.map((o) => {
-          if (o.code === cancelModalOrder.code) {
-            return {
-              ...o,
-              status: "CANCELED",
-              statusLabel: "Đã hủy đơn",
-              statusColor: "bg-[#fee2e2] text-[#b91c1c]",
-              statusIcon: "cancel",
-              cancelReason: cancelReason,
-              canCancel: false,
-              canPay: false,
-            };
-          }
-          return o;
-        }),
-      );
       toast.success(`Đã hủy đơn ${cancelModalOrder.code} thành công.`);
     } catch (apiErr) {
       toast.error(
@@ -470,11 +418,14 @@ export const MyOrdersPage = () => {
     setRefreshingOrderId(order.id);
     try {
       await paymentApi.getVnpayOrderPayment(order.id);
-      await fetchOrders();
-      toast.info(`Đã cập nhật trạng thái đơn ${order.code}.`);
+      if (await fetchOrders()) {
+        toast.info(`Đã cập nhật trạng thái đơn ${order.code}.`);
+      } else {
+        toast.error('Chưa thể cập nhật trạng thái đơn hàng lúc này.');
+      }
     } catch (err) {
       toast.error(
-        getErrorMessage(err, "Chưa thể cập nhật trạng thái đơn hàng lúc này."),
+        getErrorMessage(err, 'Chưa thể cập nhật trạng thái đơn hàng lúc này.'),
       );
     } finally {
       setRefreshingOrderId(null);
@@ -646,11 +597,14 @@ export const MyOrdersPage = () => {
                 { key: "returns", label: "Trả hàng / Hoàn tiền" },
               ].map((tab) => {
                 const isActive = activeStatus === tab.key;
-                const count = counts[tab.key] || 0;
+                const count = isActive ? result?.total : null;
                 return (
                   <button
                     key={tab.key}
-                    onClick={() => setActiveStatus(tab.key)}
+                    onClick={() => {
+                      setActiveStatus(tab.key);
+                      setCurrentPage(1);
+                    }}
                     type="button"
                     className={`status-tab px-4 py-2 rounded-lg text-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                       isActive
@@ -659,7 +613,7 @@ export const MyOrdersPage = () => {
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span
+                    {count != null && <span
                       className={`text-[10px] px-2 py-0.5 rounded-full ${
                         isActive
                           ? "bg-primary/10 text-primary font-bold"
@@ -667,7 +621,7 @@ export const MyOrdersPage = () => {
                       }`}
                     >
                       {count}
-                    </span>
+                    </span>}
                   </button>
                 );
               })}
@@ -678,7 +632,39 @@ export const MyOrdersPage = () => {
           {/* ORDERS & RETURNS FEED */}
           {/* ========================================================= */}
           <div className="flex flex-col gap-8">
-            {activeStatus === 'returns' ? (
+            {orderList === null && failedQuery === queryKey ? (
+              <div role="status" className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
+                <p className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-semibold">
+                  Chưa thể tải lịch sử đơn hàng.
+                </p>
+                <button
+                  type="button"
+                  className="text-primary font-semibold text-sm hover:underline cursor-pointer"
+                  onClick={() => {
+                    setFailedQuery(null);
+                    void fetchOrders();
+                  }}
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : orderList === null ? (
+              <div role="status" className="space-y-8">
+                <span className="sr-only">Đang tải lịch sử đơn hàng</span>
+                {[0, 1].map((slot) => (
+                  <div key={slot} className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 space-y-4 border border-outline-variant/30 dark:border-[var(--dark-border)]">
+                    <Skeleton className="h-5 w-36" />
+                    <div className="flex items-center gap-4">
+                      <Skeleton className="h-16 w-16 rounded-lg dark:bg-[var(--dark-bg-section-alt)]" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-2/3 dark:bg-[var(--dark-bg-section-alt)]" />
+                        <Skeleton className="h-3 w-1/3 dark:bg-[var(--dark-bg-section-alt)]" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : activeStatus === 'returns' ? (
               filteredReturns.length === 0 ? (
                 <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
                   <span className="material-symbols-outlined text-4xl text-outline">
@@ -893,7 +879,7 @@ export const MyOrdersPage = () => {
                   );
                 })
               )
-            ) : filteredOrders.length === 0 ? (
+            ) : orders.length === 0 ? (
               <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
                 <span className="material-symbols-outlined text-4xl text-outline">
                   inventory_2
@@ -913,7 +899,7 @@ export const MyOrdersPage = () => {
                 </Link>
               </div>
             ) : (
-              filteredOrders.map((order) => (
+              orders.map((order) => (
                 <article
                   key={order.id}
                   data-order-status={order.status}
@@ -1414,6 +1400,14 @@ export const MyOrdersPage = () => {
               ))
             )}
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={(page) => {
+              setCurrentPage(page);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         </div>
       </div>
 

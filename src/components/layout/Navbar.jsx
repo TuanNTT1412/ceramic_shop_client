@@ -9,7 +9,7 @@ export const Navbar = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, isAdmin } = useAuth();
+  const { isAuthenticated, logout, canAccessAdminPortal } = useAuth();
   const { totalItems } = useCart();
   const { isDark, isAuto, toggleTheme, resetToAuto } = useTheme();
 
@@ -267,13 +267,13 @@ export const Navbar = () => {
                 >
                   Đơn Mua Của Tôi
                 </Link>
-                {isAdmin && (
+                {canAccessAdminPortal && (
                   <Link
                     to={ROUTES.ADMIN.DASHBOARD}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block px-3.5 py-2 rounded-md font-semibold text-[#c2652a] dark:text-[#E9AD75] bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)]"
                   >
-                    Trang Quản Trị Admin
+                    Cổng Quản Trị Xưởng
                   </Link>
                 )}
                 <button

@@ -6,8 +6,8 @@ export const reviewApi = {
    * @param {string} productId
    * @param {{ page?, limit? }} params
    */
-  getReviewsByProduct: (productId, params) =>
-    client.get(`/products/${productId}/reviews`, { params }),
+  getReviewsByProduct: (productId, params, config) =>
+    client.get(`/products/${productId}/reviews`, { ...config, params }),
 
   /**
    * Lấy danh sách tất cả đánh giá dành cho Admin/Staff

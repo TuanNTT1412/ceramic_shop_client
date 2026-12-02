@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants';
+import { useAuth } from '../../context';
 import { orderApi, productApi, categoryApi, reviewApi, userApi } from '../../api';
 import { formatCurrency, formatDate } from '../../utils/format';
 
 export const AdminDashboardPage = () => {
+  const { isAdmin } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
 
   // Dữ liệu tổng hợp từ các API Backend thực tế
@@ -50,6 +52,7 @@ export const AdminDashboardPage = () => {
         // 1. Gọi API thống kê chuyên biệt từ Backend (GET /orders/admin/stats)
         try {
           const statsRes = await orderApi.adminGetDashboardStats();
+          if (!isMounted) return;
           if (statsRes?.data?.data) {
             const d = statsRes.data.data;
             setStats({
@@ -88,7 +91,7 @@ export const AdminDashboardPage = () => {
           productApi.adminGetProducts({ limit: 100 }),
           categoryApi.getCategories(),
           reviewApi.getAllReviews({ limit: 100 }),
-          userApi.adminGetUsers(),
+          isAdmin ? userApi.adminGetUsers() : null,
         ]);
 
         if (!isMounted) return;
@@ -240,7 +243,7 @@ export const AdminDashboardPage = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isAdmin]);
 
   return (
     <div className="flex flex-col gap-8 animate-fadeIn pb-16">
@@ -557,7 +560,7 @@ export const AdminDashboardPage = () => {
       {/* ========================================================= */}
       {/* 3. KHU VỰC: DANH MỤC & ĐÁNH GIÁ & KHÁCH HÀNG              */}
       {/* ========================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className={`grid grid-cols-1 gap-6 ${isAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
         {/* Nhóm Danh Mục */}
         <div className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/30 shadow-xs flex flex-col justify-between">
           <div>
@@ -630,42 +633,44 @@ export const AdminDashboardPage = () => {
         </div>
 
         {/* Nhóm Khách Hàng & Nhân Sự */}
-        <div className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/30 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[19px]">group</span>
-                <h3 className="font-headline font-bold text-sm text-on-surface">Khách Hàng &amp; Nhân Sự</h3>
+        {isAdmin && (
+          <div className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/30 shadow-xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary text-[19px]">group</span>
+                  <h3 className="font-headline font-bold text-sm text-on-surface">Khách Hàng &amp; Nhân Sự</h3>
+                </div>
+                <Link to={ROUTES.ADMIN.USERS} className="text-xs text-primary font-semibold hover:underline">
+                  Xem tài khoản
+                </Link>
               </div>
-              <Link to={ROUTES.ADMIN.USERS} className="text-xs text-primary font-semibold hover:underline">
-                Xem tài khoản
-              </Link>
+              <div className="mt-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-on-surface-variant">Tổng tài khoản hệ thống:</span>
+                  <span className="font-bold text-on-surface text-base">
+                    {stats.totalUsers !== null ? `${stats.totalUsers} người` : 'null'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-on-surface-variant">Khách hàng (Customer):</span>
+                  <span className="font-bold text-emerald-800">
+                    {stats.totalCustomers !== null ? `${stats.totalCustomers} tài khoản` : 'null'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-on-surface-variant">Ban quản trị &amp; Nhân viên:</span>
+                  <span className="font-semibold text-on-surface">
+                    {stats.totalStaff !== null ? `${stats.totalStaff} tài khoản` : 'null'}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-on-surface-variant">Tổng tài khoản hệ thống:</span>
-                <span className="font-bold text-on-surface text-base">
-                  {stats.totalUsers !== null ? `${stats.totalUsers} người` : 'null'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-on-surface-variant">Khách hàng (Customer):</span>
-                <span className="font-bold text-emerald-800">
-                  {stats.totalCustomers !== null ? `${stats.totalCustomers} tài khoản` : 'null'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-on-surface-variant">Ban quản trị &amp; Nhân viên:</span>
-                <span className="font-semibold text-on-surface">
-                  {stats.totalStaff !== null ? `${stats.totalStaff} tài khoản` : 'null'}
-                </span>
-              </div>
+            <div className="mt-4 pt-3 border-t border-outline-variant/20 text-[11px] text-on-surface-variant">
+              Dữ liệu phân quyền thực tế theo JWT &amp; DB
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-outline-variant/20 text-[11px] text-on-surface-variant">
-            Dữ liệu phân quyền thực tế theo JWT &amp; DB
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

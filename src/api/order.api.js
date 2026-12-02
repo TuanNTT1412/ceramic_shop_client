@@ -1,4 +1,5 @@
 import client from './client';
+import { afterCatalogChange } from './catalogCache';
 
 export const orderApi = {
   // ==========================================
@@ -8,7 +9,7 @@ export const orderApi = {
    * Tạo đơn hàng mới
    * @param {{ receiverName, receiverPhone, deliveryType, deliveryAddress?, paymentMethod, items }} data
    */
-  createOrder: (data) => client.post('/orders', data),
+  createOrder: (data) => afterCatalogChange(client.post('/orders', data)),
 
   /**
    * Danh sách đơn hàng của tôi
@@ -27,7 +28,7 @@ export const orderApi = {
    * @param {string} id
    * @param {{ cancelReason: string }} data
    */
-  cancelMyOrder: (id, data) => client.patch(`/orders/${id}/cancel`, data),
+  cancelMyOrder: (id, data) => afterCatalogChange(client.patch(`/orders/${id}/cancel`, data)),
 
   // ==========================================
   // ADMIN & STAFF - QUẢN LÝ ĐƠN TOÀN HỆ THỐNG
@@ -35,6 +36,6 @@ export const orderApi = {
   adminGetDashboardStats: () => client.get('/orders/admin/stats'),
   adminGetAllOrders: (params) => client.get('/orders/admin', { params }),
   adminGetOrderDetail: (id) => client.get(`/orders/admin/${id}`),
-  adminUpdateOrderStatus: (id, data) => client.patch(`/orders/admin/${id}/status`, data),
+  adminUpdateOrderStatus: (id, data) => afterCatalogChange(client.patch(`/orders/admin/${id}/status`, data)),
   adminUpdatePaymentStatus: (id, data) => client.patch(`/orders/admin/${id}/payment`, data),
 };

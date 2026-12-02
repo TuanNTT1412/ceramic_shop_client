@@ -34,6 +34,7 @@ export const ToastProvider = ({ children }) => {
     }),
     [addToast]
   );
+  const value = useMemo(() => ({ toast, addToast, removeToast }), [toast, addToast, removeToast]);
 
   const getToastStyles = (type) => {
     switch (type) {
@@ -98,7 +99,7 @@ export const ToastProvider = ({ children }) => {
   };
 
   return (
-    <ToastContext.Provider value={{ toast, addToast, removeToast }}>
+    <ToastContext.Provider value={value}>
       {children}
 
       {/* Toast Notification Container (Góc trên bên phải) */}

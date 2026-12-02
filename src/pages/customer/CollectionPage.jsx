@@ -1,199 +1,168 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { useCart, useToast } from '../../context';
+import { useAddToCart, useToast } from '../../context';
 import { Pagination } from '../../components/shared';
+import { ProductCardSkeleton } from '../../components/ui/Skeleton';
 import { ROUTES } from '../../constants';
 import { categoryApi, productApi } from '../../api';
 
+function formatCollectionPage(res) {
+  if (!Array.isArray(res?.data?.products) || !Number.isInteger(res.data.totalPages)) {
+    return null;
+  }
+  const fallbackImages = [
+    '/images/product-1.jpg',
+    '/images/hero-vase-800.webp',
+    '/images/cat-tra-dao.jpg',
+    '/images/cat-bat-dia.jpg',
+    '/images/product-2.jpg',
+  ];
+
+  const products = res.data.products.map((p, idx) => {
+    const primaryVariant = p.variants?.[0] || {};
+    const imgFromDb =
+      primaryVariant.images?.find((img) => img.isPrimary)?.imageUrl ||
+      primaryVariant.images?.[0]?.imageUrl;
+    const validImage =
+      imgFromDb && !imgFromDb.includes('example.com')
+        ? imgFromDb
+        : fallbackImages[idx % fallbackImages.length];
+    const priceNum = primaryVariant.price || 0;
+
+    return {
+      id: p.id,
+      tag:
+        primaryVariant.stockQuantity > 0
+          ? `CÒN ${primaryVariant.stockQuantity} TÁC PHẨM`
+          : 'HẾT HÀNG TẠI XƯỞNG',
+      category1: p.category?.name?.toUpperCase() || 'GỐM SỨ NGHỆ THUẬT',
+      category2: primaryVariant.variantName?.toUpperCase() || 'TIÊU CHUẨN',
+      title: p.name,
+      desc:
+        p.description ||
+        'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Gốm Sứ Nghệ Thuật Hữu Nhật.',
+      price: `${priceNum.toLocaleString('vi-VN')}₫`,
+      image: validImage,
+      has3D: Boolean(p.has3D ?? p.glbUrl),
+      variantId: primaryVariant.id,
+    };
+  });
+  return { products, totalPages: res.data.totalPages };
+}
+
 export const CollectionPage = () => {
-  const [products, setProducts] = useState([]);
-  const [dbCategories, setDbCategories] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
+  const [catalogResult, setCatalogResult] = useState(null);
+  const [dbCategories, setDbCategories] = useState(() => categoryApi.getCachedCategories()?.data ?? []);
+  const [failedQuery, setFailedQuery] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [searchKeywords, setSearchKeywords] = useState('');
-  const [priceRange, setPriceRange] = useState(2600000);
-  const [selectedForm, setSelectedForm] = useState('all');
-  const [selectedGlazes, setSelectedGlazes] = useState([]);
-  const [selectedTechniques, setSelectedTechniques] = useState([]);
-  const [isCertifiedOnly, setIsCertifiedOnly] = useState(false);
-  const [artisanFilter, setArtisanFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const resultsRef = useRef(null);
+  const scrollToPage = useRef(null);
+  const categoryId = selectedCategory?.id;
+  const hasFilters = Boolean(searchKeywords.trim() || categoryId);
+  const filterKey = JSON.stringify([search, categoryId]);
 
-  const { addToCart } = useCart();
+  const addToCart = useAddToCart();
   const toast = useToast();
+  const params = useMemo(() => ({
+    page: currentPage,
+    limit: 9,
+    search: search || undefined,
+    categoryId,
+  }), [currentPage, search, categoryId]);
+  const queryKey = JSON.stringify(params);
+  const requestedResponse = catalogResult?.key === queryKey ? catalogResult.data : productApi.getCachedProducts(params);
+  const previousPage = catalogResult?.filterKey === filterKey ? catalogResult : null;
+  const catalogResponse = requestedResponse ?? previousPage?.data;
+  const catalog = useMemo(() => formatCollectionPage(catalogResponse), [catalogResponse]);
+  const displayedPage = requestedResponse ? currentPage : previousPage?.page ?? currentPage;
+  const isChangingPage = catalog !== null && displayedPage !== currentPage;
+  const hasLoadError = failedQuery === queryKey;
+  const paginatedProducts = catalog?.products ?? [];
+  const totalPages = catalog?.totalPages ?? 0;
 
-  // Tải danh mục và sản phẩm thật từ Backend
+  useLayoutEffect(() => {
+    if (!catalog || isChangingPage || scrollToPage.current !== currentPage) return;
+    scrollToPage.current = null;
+    resultsRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, [catalog, currentPage, isChangingPage]);
+
   useEffect(() => {
-    let isMounted = true;
-    const fetchCatalog = async () => {
-      setIsLoading(true);
-      try {
-        // 1. Tải danh mục thật
-        const catRes = await categoryApi.getCategories();
-        if (isMounted && catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0) {
-          setDbCategories(catRes.data);
+    const timer = setTimeout(() => {
+      const nextSearch = searchKeywords.trim();
+      if (search === nextSearch) return;
+      scrollToPage.current = null;
+      setCurrentPage(1);
+      setSearch(nextSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchKeywords, search]);
+
+  useEffect(() => {
+    let active = true;
+    categoryApi.getCategories()
+      .then((res) => {
+        if (active && Array.isArray(res?.data)) setDbCategories(res.data);
+      })
+      .catch((err) => console.warn('Lỗi tải danh mục:', err?.message));
+    return () => { active = false; };
+  }, [retryCount]);
+
+  useEffect(() => {
+    let active = true;
+    productApi.getProducts(params)
+      .then((res) => {
+        if (!active) return;
+        if (!Array.isArray(res?.data?.products) || !Number.isInteger(res.data.totalPages)) {
+          throw new Error('Dữ liệu sản phẩm không hợp lệ');
         }
-
-        // 2. Tải sản phẩm thật từ Backend
-        const prodRes = await productApi.getProducts({ limit: 50 });
-        if (
-          isMounted &&
-          prodRes?.data?.products &&
-          Array.isArray(prodRes.data.products) &&
-          prodRes.data.products.length > 0
-        ) {
-          const fallbackImages = [
-            '/images/product-1.jpg',
-            '/images/hero-vase.jpg',
-            '/images/cat-tra-dao.jpg',
-            '/images/cat-bat-dia.jpg',
-            '/images/product-2.jpg',
-          ];
-
-          const mapped = prodRes.data.products.map((p, idx) => {
-            const primaryVariant = p.variants?.[0] || {};
-            const imgFromDb =
-              primaryVariant.images?.find((img) => img.isPrimary)?.imageUrl ||
-              primaryVariant.images?.[0]?.imageUrl;
-
-            // Nếu ảnh DB là example.com hoặc không khả dụng, dùng ảnh sản phẩm mặc định Hữu Nhật
-            const validImage =
-              imgFromDb && !imgFromDb.includes('example.com')
-                ? imgFromDb
-                : fallbackImages[idx % fallbackImages.length];
-
-            const priceNum = primaryVariant.price || 0;
-
-            return {
-              id: p.id,
-              tag:
-                primaryVariant.stockQuantity > 0
-                  ? `CÒN ${primaryVariant.stockQuantity} TÁC PHẨM`
-                  : 'HẾT HÀNG TẠI XƯỞNG',
-              category1: p.category?.name?.toUpperCase() || 'GỐM SỨ NGHỆ THUẬT',
-              category2: primaryVariant.variantName?.toUpperCase() || 'TIÊU CHUẨN',
-              categoryGroup: p.category?.name || 'Tác Phẩm Gốm',
-              glaze: p.category?.name || 'Men Tro Tự Nhiên',
-              artisan: 'all',
-              title: p.name,
-              desc:
-                p.description ||
-                'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Gốm Sứ Nghệ Thuật Hữu Nhật.',
-              price: `${priceNum.toLocaleString('vi-VN')}₫`,
-              priceNumber: priceNum,
-              image: validImage,
-              has3D: Boolean(p.has3D ?? p.glbUrl),
-              raw: p,
-            };
-          });
-
-          setProducts(mapped);
+        const lastPage = Math.max(res.data.totalPages, 1);
+        if (currentPage > lastPage) {
+          if (scrollToPage.current === currentPage) scrollToPage.current = lastPage;
+          setCurrentPage(lastPage);
+          return;
         }
-      } catch (err) {
-        console.warn('Lỗi kết nối máy chủ, hiển thị danh sách dự phòng:', err?.message);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
+        setCatalogResult({ key: queryKey, filterKey, page: currentPage, data: res });
+        setFailedQuery(null);
+      })
+      .catch(() => { if (active) setFailedQuery(queryKey); });
+    return () => { active = false; };
+  }, [currentPage, filterKey, params, queryKey, retryCount]);
 
-    fetchCatalog();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Xử lý nút Thêm vào giỏ hàng
   const handleAddToCart = async (product) => {
-    const variantId = product.raw?.variants?.[0]?.id;
-    if (variantId) {
-      await addToCart(variantId, 1);
-    } else {
-      toast.success(`Đã thêm "${product.title}" vào giỏ hàng!`);
+    if (product.variantId) await addToCart(product.variantId, 1);
+  };
+
+  const selectCategory = (category) => {
+    scrollToPage.current = null;
+    setSelectedCategory(category);
+    setCurrentPage(1);
+  };
+
+  const retryCatalog = () => {
+    setFailedQuery(null);
+    setRetryCount((count) => count + 1);
+  };
+
+  const handlePageChange = (page) => {
+    if (page === currentPage) {
+      if (hasLoadError) retryCatalog();
+      return;
     }
+    scrollToPage.current = page === displayedPage ? null : page;
+    setFailedQuery(null);
+    setCurrentPage(page);
   };
 
-  // Toggle bộ lọc men
-  const toggleGlaze = (glazeName) => {
-    setSelectedGlazes((prev) =>
-      prev.includes(glazeName) ? prev.filter((g) => g !== glazeName) : [...prev, glazeName]
-    );
-  };
-
-  // Toggle kỹ thuật lò
-  const toggleTechnique = (tech) => {
-    setSelectedTechniques((prev) =>
-      prev.includes(tech) ? prev.filter((t) => t !== tech) : [...prev, tech]
-    );
-  };
-
-  // Reset toàn bộ bộ lọc
   const handleResetFilters = () => {
     setSearchKeywords('');
-    setPriceRange(2600000);
-    setSelectedForm('all');
-    setSelectedGlazes([]);
-    setSelectedTechniques([]);
-    setIsCertifiedOnly(false);
-    setArtisanFilter('all');
-    setCurrentPage(1);
+    setSearch('');
+    selectCategory(null);
     toast.info('Đã thiết lập lại toàn bộ bộ lọc.');
   };
-
-  // Lọc sản phẩm
-  const filteredProducts = useMemo(() => {
-    return products.filter((item) => {
-      // 1. Lọc theo từ khóa tìm kiếm
-      if (searchKeywords.trim()) {
-        const query = searchKeywords.toLowerCase();
-        const matchTitle = item.title.toLowerCase().includes(query);
-        const matchDesc = item.desc.toLowerCase().includes(query);
-        const matchCat =
-          (item.category1 && item.category1.toLowerCase().includes(query)) ||
-          (item.category2 && item.category2.toLowerCase().includes(query));
-        if (!matchTitle && !matchDesc && !matchCat) return false;
-      }
-
-      // 2. Lọc theo dáng gốm
-      if (selectedForm !== 'all' && item.categoryGroup !== selectedForm) {
-        return false;
-      }
-
-      // 3. Lọc theo dòng men (nếu có chọn)
-      if (selectedGlazes.length > 0 && !selectedGlazes.includes(item.glaze)) {
-        return false;
-      }
-
-      // 4. Lọc theo khoảng giá
-      if (item.priceNumber > priceRange) {
-        return false;
-      }
-
-      // 5. Lọc theo nghệ nhân
-      if (artisanFilter !== 'all' && item.artisan !== artisanFilter) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [products, searchKeywords, selectedForm, selectedGlazes, priceRange, artisanFilter]);
-
-  // Quy chuẩn phân trang: 9 sản phẩm / trang
-  // <= 9: Không hiển thị | > 9 (đến 18): Hiện trang 1, 2 | > 18 (đến 27): Hiện trang 1, 2, 3
-  const ITEMS_PER_PAGE = 9;
-  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
-
-  // Reset về trang 1 nếu bộ lọc làm giảm số trang
-  useEffect(() => {
-    if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(1);
-    }
-  }, [totalPages, currentPage]);
-
-  // Danh sách tác phẩm cắt theo trang hiện tại
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, currentPage]);
 
   return (
     <div className="w-full bg-[#faf6f0] dark:bg-[var(--dark-bg-page)] text-[#2b241e] dark:text-[#FAF3EA] font-sans antialiased flex flex-col selection:bg-[#c2652a]/20 selection:text-[#c2652a] transition-colors duration-300 ease-in-out">
@@ -299,32 +268,6 @@ export const CollectionPage = () => {
               </button>
             </div>
 
-            {/* 1. Dòng Men Tự Nhiên */}
-            <div className="bg-white dark:bg-[var(--dark-bg-card)] p-4 rounded-xl border border-[#ebe1d5] dark:border-[var(--dark-border)] shadow-xs space-y-3 transition-colors duration-300 ease-in-out">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#26201b] dark:text-[#FAF3EA]">
-                <span>Dòng Men Tự Nhiên</span>
-              </div>
-              <div className="space-y-2 text-xs text-[#524337] dark:text-[#FAF3EA]">
-                {[
-                  'Men Tro Củi Tự Nhiên',
-                  'Men Sa Thạch Sa Mạc',
-                  'Men Hỏa Biến Đất Nung',
-                  'Men Cốt Rạn Mộc',
-                  'Men Vàng Cát Cổ',
-                ].map((glazeName) => (
-                  <label key={glazeName} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={selectedGlazes.includes(glazeName)}
-                      onChange={() => toggleGlaze(glazeName)}
-                      className="accent-[#c2652a] dark:accent-[var(--dark-primary)] rounded-sm"
-                    />
-                    <span>{glazeName}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
             {/* 2. Phân Loại Dáng Gốm */}
             <div className="bg-white dark:bg-[var(--dark-bg-card)] p-4 rounded-xl border border-[#ebe1d5] dark:border-[var(--dark-border)] shadow-xs space-y-2 transition-colors duration-300 ease-in-out">
               <h4 className="text-xs font-semibold text-[#26201b] dark:text-[#FAF3EA] pb-1">
@@ -332,30 +275,22 @@ export const CollectionPage = () => {
               </h4>
               <button
                 type="button"
-                onClick={() => setSelectedForm('all')}
+                onClick={() => selectCategory(null)}
                 className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-all cursor-pointer ${
-                  selectedForm === 'all'
+                  !categoryId
                     ? 'bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] font-semibold'
                     : 'text-[#524337] dark:text-[#FAF3EA] hover:bg-[#faf6f0] dark:hover:bg-[var(--dark-bg-card-hover)]'
                 }`}
               >
                 <span>Tất cả dáng gốm</span>
               </button>
-              {(dbCategories.length > 0
-                ? dbCategories
-                : [
-                    { id: 'cat-1', name: 'Ấm Chén Trà Đạo' },
-                    { id: 'cat-2', name: 'Bình Hoa Điêu Khắc' },
-                    { id: 'cat-3', name: 'Bát Đĩa Bàn Tiệc Mộc' },
-                    { id: 'cat-4', name: 'Tượng Thiền & Cảnh Gốm' },
-                  ]
-              ).map((item) => (
+              {dbCategories.map((item) => (
                 <button
-                  key={item.id || item.name}
+                  key={item.id}
                   type="button"
-                  onClick={() => setSelectedForm(item.name)}
+                  onClick={() => selectCategory(item)}
                   className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-all cursor-pointer ${
-                    selectedForm === item.name
+                    categoryId === item.id
                       ? 'bg-[#faefe4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] font-semibold'
                       : 'text-[#524337] dark:text-[#FAF3EA] hover:bg-[#faf6f0] dark:hover:bg-[var(--dark-bg-card-hover)]'
                   }`}
@@ -365,114 +300,17 @@ export const CollectionPage = () => {
               ))}
             </div>
 
-            {/* 3. Kỹ Thuật Lò & Cốt Đất */}
-            <div className="bg-white dark:bg-[var(--dark-bg-card)] p-4 rounded-xl border border-[#ebe1d5] dark:border-[var(--dark-border)] shadow-xs space-y-3 transition-colors duration-300 ease-in-out">
-              <h4 className="text-xs font-semibold text-[#26201b] dark:text-[#FAF3EA]">
-                Kỹ Thuật Lò & Cốt Đất
-              </h4>
-              <div className="space-y-2 text-xs text-[#524337] dark:text-[#FAF3EA]">
-                {[
-                  'Lò củi truyền thống khử oxy 1300°C',
-                  'Đất sa thạch ủ ẩm trên 6 tháng',
-                  'Vuốt tay thủ công bàn xoay gỗ',
-                ].map((tech) => (
-                  <label key={tech} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={selectedTechniques.includes(tech)}
-                      onChange={() => toggleTechnique(tech)}
-                      className="accent-[#c2652a] dark:accent-[var(--dark-primary)] rounded-sm"
-                    />
-                    <span>{tech}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* 4. Dấu Ấn Nghệ Nhân */}
-            <div className="bg-white dark:bg-[var(--dark-bg-card)] p-4 rounded-xl border border-[#ebe1d5] dark:border-[var(--dark-border)] shadow-xs space-y-2.5 transition-colors duration-300 ease-in-out">
-              <h4 className="text-xs font-semibold text-[#26201b] dark:text-[#FAF3EA]">
-                Dấu Ấn Nghệ Nhân
-              </h4>
-              <div className="space-y-2 text-xs text-[#524337] dark:text-[#FAF3EA]">
-                {[
-                  { id: 'all', label: 'Tất cả nghệ nhân xưởng' },
-                  { id: 'nnut', label: 'NNƯT. Trần Hữu Trọng' },
-                  { id: 'tuan', label: 'Nghệ nhân Nguyễn Viết Tuấn' },
-                  { id: 'chudau', label: 'Xưởng phục dựng cổ Chu Đậu' },
-                ].map((art) => (
-                  <label key={art.id} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="artisan"
-                      checked={artisanFilter === art.id}
-                      onChange={() => setArtisanFilter(art.id)}
-                      className="accent-[#c2652a] dark:accent-[var(--dark-primary)]"
-                    />
-                    <span>{art.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* 5. Khoảng Giá Sưu Tầm */}
-            <div className="bg-white dark:bg-[var(--dark-bg-card)] p-4 rounded-xl border border-[#ebe1d5] dark:border-[var(--dark-border)] shadow-xs space-y-3 transition-colors duration-300 ease-in-out">
-              <div className="flex items-center justify-between text-xs font-semibold text-[#26201b] dark:text-[#FAF3EA]">
-                <span>Khoảng Giá Sưu Tầm</span>
-                <span className="text-[#c2652a] dark:text-[#E9AD75]">
-                  ≤ {priceRange.toLocaleString('vi-VN')}đ
-                </span>
-              </div>
-              <input
-                type="range"
-                min="380000"
-                max="2600000"
-                step="50000"
-                value={priceRange}
-                onChange={(e) => setPriceRange(Number(e.target.value))}
-                className="w-full accent-[#c2652a] dark:accent-[var(--dark-primary)] cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] text-[#9e8774] dark:text-[#C6B5A7]">
-                <span>380.000đ</span>
-                <span>2.600.000đ</span>
-              </div>
-              <div className="pt-2 border-t border-[#f0e7dd] dark:border-[var(--dark-border)]">
-                <label className="flex items-start gap-2 text-xs text-[#524337] dark:text-[#FAF3EA] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isCertifiedOnly}
-                    onChange={(e) => setIsCertifiedOnly(e.target.checked)}
-                    className="accent-[#c2652a] dark:accent-[var(--dark-primary)] rounded-sm mt-0.5"
-                  />
-                  <div>
-                    <span className="font-medium text-[#26201b] dark:text-[#FAF3EA] block">
-                      Độc bản duy nhất kèm chứng thư
-                    </span>
-                    <span className="text-[10px] text-[#8a7260] dark:text-[#C6B5A7]">
-                      Có ấn triện khắc đáy lò nung
-                    </span>
-                  </div>
-                </label>
-              </div>
-            </div>
           </aside>
 
           {/* ======================================================= */}
           {/* CỘT PHẢI: LƯỚI TÁC PHẨM (PRODUCT GRID - 3 CỘT)           */}
           {/* ======================================================= */}
-          <section className="lg:col-span-3 space-y-6">
+          <section ref={resultsRef} className="lg:col-span-3 space-y-6 scroll-mt-32">
             {/* Header Lưới: Active Tags Filter & Đếm số lượng */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[var(--dark-bg-card)] p-3 rounded-xl border border-[#ebe1d5] dark:border-[var(--dark-border)] transition-colors duration-300 ease-in-out">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs text-[#8a7260] dark:text-[#C6B5A7] font-medium">Lọc theo:</span>
-                {!(
-                  searchKeywords.trim() !== '' ||
-                  selectedForm !== 'all' ||
-                  selectedGlazes.length > 0 ||
-                  selectedTechniques.length > 0 ||
-                  artisanFilter !== 'all' ||
-                  priceRange < 2600000
-                ) && (
+                {!hasFilters && (
                   <span className="text-xs text-[#a08975] dark:text-[#C6B5A7] italic">Tất cả tác phẩm</span>
                 )}
 
@@ -492,12 +330,12 @@ export const CollectionPage = () => {
                 )}
 
                 {/* Tag dáng gốm */}
-                {selectedForm !== 'all' && (
+                {selectedCategory && (
                   <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[var(--dark-border)]">
-                    <span>Dáng: {selectedForm}</span>
+                    <span>Dáng: {selectedCategory.name}</span>
                     <button
                       type="button"
-                      onClick={() => setSelectedForm('all')}
+                      onClick={() => selectCategory(null)}
                       className="hover:text-black dark:hover:text-[#FAF3EA] font-bold cursor-pointer text-sm leading-none"
                       title="Bỏ chọn dáng"
                     >
@@ -506,89 +344,9 @@ export const CollectionPage = () => {
                   </span>
                 )}
 
-                {/* Tag các dòng men đã chọn */}
-                {selectedGlazes.map((glaze) => (
-                  <span
-                    key={glaze}
-                    className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[var(--dark-border)]"
-                  >
-                    <span>{glaze}</span>
-                    <button
-                      type="button"
-                      onClick={() => toggleGlaze(glaze)}
-                      className="hover:text-black dark:hover:text-[#FAF3EA] font-bold cursor-pointer text-sm leading-none"
-                      title={`Bỏ lọc ${glaze}`}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-
-                {/* Tag các kỹ thuật lò đã chọn */}
-                {selectedTechniques.map((tech) => (
-                  <span
-                    key={tech}
-                    className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[var(--dark-border)]"
-                  >
-                    <span>{tech}</span>
-                    <button
-                      type="button"
-                      onClick={() => toggleTechnique(tech)}
-                      className="hover:text-black dark:hover:text-[#FAF3EA] font-bold cursor-pointer text-sm leading-none"
-                      title={`Bỏ lọc ${tech}`}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-
-                {/* Tag nghệ nhân */}
-                {artisanFilter !== 'all' && (
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[var(--dark-border)]">
-                    <span>
-                      Nghệ nhân: {
-                        artisanFilter === 'nnut'
-                          ? 'NNƯT. Trần Hữu Trọng'
-                          : artisanFilter === 'tuan'
-                          ? 'Nguyễn Viết Tuấn'
-                          : artisanFilter === 'chudau'
-                          ? 'Xưởng Chu Đậu'
-                          : artisanFilter
-                      }
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setArtisanFilter('all')}
-                      className="hover:text-black dark:hover:text-[#FAF3EA] font-bold cursor-pointer text-sm leading-none"
-                      title="Bỏ chọn nghệ nhân"
-                    >
-                      ×
-                    </button>
-                  </span>
-                )}
-
-                {/* Tag khoảng giá */}
-                {priceRange < 2600000 && (
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-[#f6eee4] dark:bg-[var(--dark-bg-card-elevated)] text-[#c2652a] dark:text-[#E9AD75] px-2.5 py-1 rounded-full border border-[#eddccc] dark:border-[var(--dark-border)]">
-                    <span>Giá ≤ {priceRange.toLocaleString('vi-VN')}₫</span>
-                    <button
-                      type="button"
-                      onClick={() => setPriceRange(2600000)}
-                      className="hover:text-black dark:hover:text-[#FAF3EA] font-bold cursor-pointer text-sm leading-none"
-                      title="Bỏ lọc giá"
-                    >
-                      ×
-                    </button>
-                  </span>
-                )}
               </div>
 
-              {(searchKeywords.trim() !== '' ||
-                selectedForm !== 'all' ||
-                selectedGlazes.length > 0 ||
-                selectedTechniques.length > 0 ||
-                artisanFilter !== 'all' ||
-                priceRange < 2600000) && (
+              {hasFilters && (
                 <button
                   type="button"
                   onClick={handleResetFilters}
@@ -600,18 +358,29 @@ export const CollectionPage = () => {
             </div>
 
             {/* LƯỚI SẢN PHẨM (3 Cột) */}
-            {isLoading ? (
-              <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] p-16 text-center space-y-4 transition-colors duration-300 ease-in-out">
-                <div className="w-10 h-10 border-3 border-[#c2652a]/20 border-t-[#c2652a] dark:border-t-[#d47a3e] rounded-full animate-spin mx-auto"></div>
-                <p className="font-serif text-base text-[#26201b] dark:text-[#FAF3EA]">Đang tải danh sách tác phẩm gốm sứ nghệ thuật...</p>
+            {catalog === null && hasLoadError ? (
+              <div role="status" className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] p-12 text-center space-y-3">
+                <p className="font-serif text-lg text-[#26201b] dark:text-[#FAF3EA]">Chưa thể tải bộ sưu tập.</p>
+                <button
+                  type="button"
+                  className="px-4 py-2 bg-[#c2652a] hover:bg-[#a8521d] text-white dark:bg-[var(--dark-accent)] rounded-xl text-xs font-semibold cursor-pointer"
+                  onClick={retryCatalog}
+                >
+                  Thử lại
+                </button>
               </div>
-            ) : filteredProducts.length === 0 ? (
+            ) : catalog === null ? (
+              <div role="status" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <span className="sr-only">Đang tải bộ sưu tập</span>
+                {[0, 1, 2].map((slot) => <ProductCardSkeleton key={slot} />)}
+              </div>
+            ) : paginatedProducts.length === 0 ? (
               <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] p-12 text-center space-y-3 transition-colors duration-300 ease-in-out">
                 <p className="font-serif text-lg text-[#26201b] dark:text-[#FAF3EA]">
                   Không tìm thấy tác phẩm phù hợp với bộ lọc
                 </p>
                 <p className="text-xs text-[#8a7260] dark:text-[#FAF3EA]">
-                  Vui lòng thử điều chỉnh lại mức giá hoặc từ khóa tìm kiếm.
+                  Vui lòng thử đổi danh mục hoặc từ khóa tìm kiếm.
                 </p>
                 <button
                   type="button"
@@ -749,14 +518,23 @@ export const CollectionPage = () => {
 
             {/* THANH PHÂN TRANG (Chỉ hiển thị khi tổng sản phẩm vượt quá 9) */}
             {totalPages > 1 && (
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={(page) => {
-                  setCurrentPage(page);
-                  window.scrollTo({ top: 350, behavior: 'smooth' });
-                }}
-              />
+              <div className="relative">
+                {isChangingPage && (
+                  <div role="status" className="absolute inset-x-0 top-0 flex items-center justify-center gap-2 text-xs text-[#735e4d] dark:text-[#C6B5A7]">
+                    <span>{hasLoadError ? `Chưa tải được trang ${currentPage}.` : `Đang tải trang ${currentPage}…`}</span>
+                    {hasLoadError && (
+                      <button type="button" onClick={retryCatalog} className="font-semibold underline cursor-pointer">
+                        Thử lại
+                      </button>
+                    )}
+                  </div>
+                )}
+                <Pagination
+                  currentPage={displayedPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+              </div>
             )}
           </section>
         </div>

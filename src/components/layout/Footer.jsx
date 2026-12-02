@@ -11,7 +11,10 @@ const MAX_FOOTER_CATEGORIES = 5;
 export const Footer = () => {
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(() => {
+    const cached = categoryApi.getCachedCategories()?.data;
+    return Array.isArray(cached) ? cached.slice(0, MAX_FOOTER_CATEGORIES) : [];
+  });
   const toast = useToast();
   const { isDark } = useTheme();
   const currentYear = new Date().getFullYear();
