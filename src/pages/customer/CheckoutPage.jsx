@@ -285,8 +285,9 @@ export const CheckoutPage = () => {
       return;
     }
 
-    const { valid: isPhoneValid, error: phoneError } =
-      validateVietnamesePhone(effectiveReceiverPhone);
+    const { valid: isPhoneValid, error: phoneError } = validateVietnamesePhone(
+      effectiveReceiverPhone,
+    );
     if (!isPhoneValid) {
       toast.warning(phoneError);
       return;
@@ -936,7 +937,9 @@ export const CheckoutPage = () => {
                                   type="text"
                                   required
                                   value={receiverName}
-                                  onChange={(e) => setReceiverName(e.target.value)}
+                                  onChange={(e) =>
+                                    setReceiverName(e.target.value)
+                                  }
                                   placeholder="Nhập tên người tiếp nhận tác phẩm"
                                   className="w-full pl-11 pr-4 py-3 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] font-body text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]"
                                 />
@@ -992,7 +995,8 @@ export const CheckoutPage = () => {
                             />
                           </div>
                           <p className="text-[11px] text-on-surface-variant dark:text-[#C6B5A7]">
-                            Thông báo đơn hàng sẽ được gửi về email tài khoản của bạn
+                            Thông báo đơn hàng sẽ được gửi về email tài khoản
+                            của bạn
                           </p>
                         </div>
                       </div>
@@ -1029,7 +1033,11 @@ export const CheckoutPage = () => {
                                   </span>
                                   {effectiveReceiverPhone && (
                                     <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-mono">
-                                      ({formatPhoneNumber(effectiveReceiverPhone)})
+                                      (
+                                      {formatPhoneNumber(
+                                        effectiveReceiverPhone,
+                                      )}
+                                      )
                                     </span>
                                   )}
                                   {selectedAddress?.isDefault && (
@@ -1068,13 +1076,18 @@ export const CheckoutPage = () => {
                                   Chưa có địa chỉ nhận hàng
                                 </p>
                                 <p className="text-xs text-on-surface-variant dark:text-[#C6B5A7] mt-0.5">
-                                  Vui lòng thêm hoặc chọn địa chỉ từ sổ địa chỉ của bạn.
+                                  Vui lòng thêm hoặc chọn địa chỉ từ sổ địa chỉ
+                                  của bạn.
                                 </p>
                               </div>
                             </div>
                             <button
                               type="button"
-                              onClick={() => handleOpenAddressModal(savedAddresses.length === 0)}
+                              onClick={() =>
+                                handleOpenAddressModal(
+                                  savedAddresses.length === 0,
+                                )
+                              }
                               className="px-4 py-2.5 rounded-lg bg-primary hover:bg-[#a8531e] text-on-primary text-xs font-semibold transition-colors cursor-pointer shrink-0"
                             >
                               {savedAddresses.length === 0
@@ -1490,7 +1503,10 @@ export const CheckoutPage = () => {
             </div>
 
             {isAddingAddressInModal ? (
-              <form onSubmit={handleSaveNewAddress} className="flex flex-col gap-4">
+              <form
+                onSubmit={handleSaveNewAddress}
+                className="flex flex-col gap-4"
+              >
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-label uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA] font-semibold">
                     Họ và tên người nhận <span className="text-primary">*</span>
@@ -1563,7 +1579,8 @@ export const CheckoutPage = () => {
                         Chưa có địa chỉ trong sổ
                       </p>
                       <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA]">
-                        Bấm "+ Thêm địa chỉ mới" bên dưới để lưu địa chỉ nhận hàng.
+                        Bấm "+ Thêm địa chỉ mới" bên dưới để lưu địa chỉ nhận
+                        hàng.
                       </p>
                     </div>
                   ) : (
