@@ -38,6 +38,7 @@ export const MyOrdersPage = () => {
 const MyOrdersContent = ({ account }) => {
   const [orderResult, setOrderResult] = useState(null);
   const [returnRequests, setReturnRequests] = useState([]);
+  const [returnsLoaded, setReturnsLoaded] = useState(false);
   const [failedQuery, setFailedQuery] = useState(null);
   const isMounted = useRef(false);
   const latestRequest = useRef(0);
@@ -50,7 +51,10 @@ const MyOrdersContent = ({ account }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const queryKey = JSON.stringify([activeStatus, search, currentPage]);
+  const effectiveStatus = activeStatus === 'returns' ? 'all' : activeStatus;
+  const effectiveSearch = activeStatus === 'returns' ? '' : search;
+  const effectivePage = activeStatus === 'returns' ? 1 : currentPage;
+  const queryKey = JSON.stringify([effectiveStatus, effectiveSearch, effectivePage]);
   const result = orderResult?.key === queryKey ? orderResult.data : ordersByAccount.get(account)?.get(queryKey);
   const orderList = result?.orders ?? null;
   const orders = orderList ?? EMPTY_ORDERS;
@@ -89,12 +93,12 @@ const MyOrdersContent = ({ account }) => {
     try {
       const [res, returnsRes] = await Promise.all([
         orderApi.getMyOrders({
-          page: currentPage,
-          search: search || undefined,
+          page: effectivePage,
+          search: effectiveSearch || undefined,
           orderStatus:
-            activeStatus === 'all' || activeStatus === 'returns'
+            effectiveStatus === 'all'
               ? undefined
-              : activeStatus.toUpperCase(),
+              : effectiveStatus.toUpperCase(),
         }),
         returnApi.getMyReturns().catch(() => null),
       ]);
@@ -106,6 +110,7 @@ const MyOrdersContent = ({ account }) => {
         ? returnsList.filter((ret) => ret.status !== 'CANCELLED_BY_CUSTOMER')
         : [];
       setReturnRequests(activeReturns);
+      setReturnsLoaded(true);
       const returnsByOrderDetailId = {};
       activeReturns.forEach((ret) => {
         if (ret.orderDetailId && !returnsByOrderDetailId[ret.orderDetailId]) {
@@ -264,7 +269,7 @@ const MyOrdersContent = ({ account }) => {
       if (requestId === latestRequest.current) setFailedQuery(queryKey);
       return false;
     }
-  }, [account, activeStatus, currentPage, queryKey, search]);
+  }, [account, effectivePage, effectiveSearch, effectiveStatus, queryKey]);
 
   useEffect(() => {
     isMounted.current = true;
@@ -323,6 +328,22 @@ const MyOrdersContent = ({ account }) => {
     return () => clearInterval(pollTimer);
   }, [orders, nowMs, fetchOrders]);
 
+  const cachedOrdersById = useMemo(() => {
+    const map = new Map();
+    const pages = ordersByAccount.get(account);
+    if (pages) {
+      pages.forEach((snap) => {
+        snap?.orders?.forEach((o) => {
+          if (o?.id) map.set(o.id, o);
+        });
+      });
+    }
+    orders.forEach((o) => {
+      if (o?.id) map.set(o.id, o);
+    });
+    return map;
+  }, [account, orders]);
+
   const latestReturnByDetailId = useMemo(() => {
     const map = {};
     returnRequests.forEach((ret) => {
@@ -337,13 +358,17 @@ const MyOrdersContent = ({ account }) => {
     const query = searchQuery.trim().toLowerCase();
     return returnRequests.filter((ret) => {
       if (!query) return true;
+      const matchedOrder = cachedOrdersById.get(ret.orderId);
+      const matchedItem = matchedOrder?.items?.find((it) => it.id === ret.orderDetailId);
       return (
         ret.returnCode?.toLowerCase().includes(query) ||
         ret.order?.orderCode?.toLowerCase().includes(query) ||
-        ret.orderDetail?.productName?.toLowerCase().includes(query)
+        ret.orderDetail?.productName?.toLowerCase().includes(query) ||
+        matchedOrder?.code?.toLowerCase().includes(query) ||
+        matchedItem?.title?.toLowerCase().includes(query)
       );
     });
-  }, [returnRequests, searchQuery]);
+  }, [returnRequests, searchQuery, cachedOrdersById]);
   // Xử lý Hủy đơn (Khớp Prisma enum CANCELED & quy tắc VNPay)
   const handleConfirmCancel = async () => {
     if (!cancelModalOrder) return;
@@ -597,7 +622,13 @@ const MyOrdersContent = ({ account }) => {
                 { key: "returns", label: "Trả hàng / Hoàn tiền" },
               ].map((tab) => {
                 const isActive = activeStatus === tab.key;
-                const count = isActive ? result?.total : null;
+                const count = isActive
+                  ? tab.key === 'returns'
+                    ? returnsLoaded
+                      ? filteredReturns.length
+                      : null
+                    : result?.total
+                  : null;
                 return (
                   <button
                     key={tab.key}
@@ -632,39 +663,7 @@ const MyOrdersContent = ({ account }) => {
           {/* ORDERS & RETURNS FEED */}
           {/* ========================================================= */}
           <div className="flex flex-col gap-8">
-            {orderList === null && failedQuery === queryKey ? (
-              <div role="status" className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
-                <p className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-semibold">
-                  Chưa thể tải lịch sử đơn hàng.
-                </p>
-                <button
-                  type="button"
-                  className="text-primary font-semibold text-sm hover:underline cursor-pointer"
-                  onClick={() => {
-                    setFailedQuery(null);
-                    void fetchOrders();
-                  }}
-                >
-                  Thử lại
-                </button>
-              </div>
-            ) : orderList === null ? (
-              <div role="status" className="space-y-8">
-                <span className="sr-only">Đang tải lịch sử đơn hàng</span>
-                {[0, 1].map((slot) => (
-                  <div key={slot} className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 space-y-4 border border-outline-variant/30 dark:border-[var(--dark-border)]">
-                    <Skeleton className="h-5 w-36" />
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="h-16 w-16 rounded-lg dark:bg-[var(--dark-bg-section-alt)]" />
-                      <div className="flex-1 space-y-2">
-                        <Skeleton className="h-4 w-2/3 dark:bg-[var(--dark-bg-section-alt)]" />
-                        <Skeleton className="h-3 w-1/3 dark:bg-[var(--dark-bg-section-alt)]" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : activeStatus === 'returns' ? (
+            {activeStatus === 'returns' && returnsLoaded ? (
               filteredReturns.length === 0 ? (
                 <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
                   <span className="material-symbols-outlined text-4xl text-outline">
@@ -691,7 +690,7 @@ const MyOrdersContent = ({ account }) => {
                     color: 'bg-stone-100 text-stone-700 border-stone-200',
                     dotColor: 'bg-stone-400',
                   };
-                  const matchedOrder = orders.find((o) => o.id === ret.orderId);
+                  const matchedOrder = cachedOrdersById.get(ret.orderId);
                   const matchedItem = matchedOrder?.items?.find((it) => it.id === ret.orderDetailId);
                   const itemImage =
                     matchedItem?.image ||
@@ -879,6 +878,38 @@ const MyOrdersContent = ({ account }) => {
                   );
                 })
               )
+            ) : orderList === null && failedQuery === queryKey ? (
+              <div role="status" className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
+                <p className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-semibold">
+                  Chưa thể tải lịch sử đơn hàng.
+                </p>
+                <button
+                  type="button"
+                  className="text-primary font-semibold text-sm hover:underline cursor-pointer"
+                  onClick={() => {
+                    setFailedQuery(null);
+                    void fetchOrders();
+                  }}
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : orderList === null ? (
+              <div role="status" className="space-y-8">
+                <span className="sr-only">Đang tải lịch sử đơn hàng</span>
+                {[0, 1].map((slot) => (
+                  <div key={slot} className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 space-y-4 border border-outline-variant/30 dark:border-[var(--dark-border)]">
+                    <Skeleton className="h-5 w-36" />
+                    <div className="flex items-center gap-4">
+                      <Skeleton className="h-16 w-16 rounded-lg dark:bg-[var(--dark-bg-section-alt)]" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-2/3 dark:bg-[var(--dark-bg-section-alt)]" />
+                        <Skeleton className="h-3 w-1/3 dark:bg-[var(--dark-bg-section-alt)]" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : orders.length === 0 ? (
               <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
                 <span className="material-symbols-outlined text-4xl text-outline">
@@ -1400,14 +1431,16 @@ const MyOrdersContent = ({ account }) => {
               ))
             )}
           </div>
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={(page) => {
-              setCurrentPage(page);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
+          {activeStatus !== 'returns' && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={(page) => {
+                setCurrentPage(page);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
         </div>
       </div>
 
