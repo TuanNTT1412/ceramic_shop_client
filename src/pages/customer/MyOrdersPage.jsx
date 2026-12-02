@@ -7,13 +7,27 @@ import React, {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth, useCart, useToast } from "../../context";
-import { ROUTES, PAYMENT_METHOD } from "../../constants";
+import {
+  ROUTES,
+  PAYMENT_METHOD,
+  RETURN_STATUS_MAP,
+  RETURN_REASONS,
+} from "../../constants";
 import { orderApi, paymentApi, reviewApi, returnApi } from "../../api";
 import {
   formatCurrency,
   formatDate,
   getErrorMessage,
 } from "../../utils/format";
+
+const RETURN_REASON_LABELS = Object.fromEntries(RETURN_REASONS.map((r) => [r.value, r.label]));
+const RETURN_WINDOW_DAYS = 7;
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+const resolveMediaUrl = (url) => {
+  if (typeof url !== 'string' || !url.trim()) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 function formatCountdownMMSS(remainingMs) {
   const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
@@ -25,6 +39,7 @@ function formatCountdownMMSS(remainingMs) {
 export const MyOrdersPage = () => {
   const { isAuthenticated } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [returnRequests, setReturnRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const refreshedExpiredIdsRef = useRef(new Set());
@@ -59,15 +74,16 @@ export const MyOrdersPage = () => {
         returnApi.getMyReturns().catch(() => null),
       ]);
       const returnsList = returnsRes?.data || [];
-      const returnsByOrderId = {};
-      if (Array.isArray(returnsList)) {
-        returnsList.forEach((ret) => {
-          if (ret.status === "CANCELLED_BY_CUSTOMER") return;
-          if (!returnsByOrderId[ret.orderId]) {
-            returnsByOrderId[ret.orderId] = ret;
-          }
-        });
-      }
+      const activeReturns = Array.isArray(returnsList)
+        ? returnsList.filter((ret) => ret.status !== "CANCELLED_BY_CUSTOMER")
+        : [];
+      setReturnRequests(activeReturns);
+      const returnsByOrderDetailId = {};
+      activeReturns.forEach((ret) => {
+        if (ret.orderDetailId && !returnsByOrderDetailId[ret.orderDetailId]) {
+          returnsByOrderDetailId[ret.orderDetailId] = ret;
+        }
+      });
 
       if (
         res?.data?.orders &&
@@ -162,10 +178,33 @@ export const MyOrdersPage = () => {
                 : "COD: Thanh toán khi nhận hàng";
           }
 
+          const mappedItems = (o.orderDetails || []).map((d) => ({
+            id: d.id,
+            variantId: d.variantId,
+            title: d.productName,
+            variant: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
+            spec: d.classification || d.variantName || 'Tác phẩm gốm sứ nghệ thuật',
+            price: d.unitPrice ?? d.price ?? 0,
+            quantity: d.quantity,
+            isReturnable: d.product?.isReturnable === true,
+            returnRequest: returnsByOrderDetailId[d.id] || null,
+            image:
+              d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
+              d.variant?.images?.[0]?.imageUrl ||
+              d.variant?.images?.[0]?.url ||
+              d.imageUrl ||
+              '/images/product-1.jpg',
+            review: d.review ? {
+              id: d.review.id,
+              rating: d.review.rating,
+              comment: d.review.comment,
+              images: d.review.images || [],
+            } : null,
+          }));
+
           return {
             id: o.id,
             code: o.orderCode,
-            returnRequest: returnsByOrderId[o.id] || null,
             date: new Date(o.createdAt).toLocaleDateString("vi-VN"),
             time:
               formatDate(o.createdAt, true) ||
@@ -216,36 +255,16 @@ export const MyOrdersPage = () => {
             hasReturnableItems: (o.orderDetails || []).some(
               (d) => d.product?.isReturnable === true,
             ),
-            items: (o.orderDetails || []).map((d) => ({
-              id: d.id,
-              variantId: d.variantId,
-              title: d.productName,
-              variant:
-                d.classification ||
-                d.variantName ||
-                "Tác phẩm gốm sứ nghệ thuật",
-              spec:
-                d.classification ||
-                d.variantName ||
-                "Tác phẩm gốm sứ nghệ thuật",
-              price: d.unitPrice ?? d.price ?? 0,
-              quantity: d.quantity,
-              isReturnable: d.product?.isReturnable === true,
-              image:
-                d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
-                d.variant?.images?.[0]?.imageUrl ||
-                d.variant?.images?.[0]?.url ||
-                d.imageUrl ||
-                "/images/product-1.jpg",
-              review: d.review
-                ? {
-                    id: d.review.id,
-                    rating: d.review.rating,
-                    comment: d.review.comment,
-                    images: d.review.images || [],
-                  }
-                : null,
-            })),
+            isWithinReturnWindow: (() => {
+              const completedRef = o.completedAt || o.updatedAt;
+              if (!completedRef) return true;
+              return (
+                Date.now() <=
+                new Date(completedRef).getTime() +
+                  RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000
+              );
+            })(),
+            items: mappedItems,
           };
         });
         setOrders(formatted);
@@ -310,7 +329,7 @@ export const MyOrdersPage = () => {
     return () => clearInterval(pollTimer);
   }, [orders, nowMs, fetchOrders]);
 
-  // Đếm số lượng đơn cho từng trạng thái (chuẩn hóa CANCELED/CANCELLED)
+  // Đếm số lượng đơn cho từng trạng thái (chuẩn hóa CANCELED/CANCELLED) & phiếu trả hàng
   const counts = useMemo(() => {
     const res = {
       all: orders.length,
@@ -320,6 +339,7 @@ export const MyOrdersPage = () => {
       ready_for_pickup: 0,
       completed: 0,
       canceled: 0,
+      returns: returnRequests.length,
     };
     orders.forEach((o) => {
       let key = o.status.toLowerCase();
@@ -329,7 +349,29 @@ export const MyOrdersPage = () => {
       }
     });
     return res;
-  }, [orders]);
+  }, [orders, returnRequests.length]);
+
+  const latestReturnByDetailId = useMemo(() => {
+    const map = {};
+    returnRequests.forEach((ret) => {
+      if (ret.orderDetailId && !map[ret.orderDetailId]) {
+        map[ret.orderDetailId] = ret.id;
+      }
+    });
+    return map;
+  }, [returnRequests]);
+
+  const filteredReturns = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return returnRequests.filter((ret) => {
+      if (!query) return true;
+      return (
+        ret.returnCode?.toLowerCase().includes(query) ||
+        ret.order?.orderCode?.toLowerCase().includes(query) ||
+        ret.orderDetail?.productName?.toLowerCase().includes(query)
+      );
+    });
+  }, [returnRequests, searchQuery]);
 
   // Chuẩn hóa chuỗi tìm kiếm (không phân biệt hoa/thường, có dấu/không dấu)
   const normalizeSearchText = (value = "") =>
@@ -581,7 +623,7 @@ export const MyOrdersPage = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm kiếm theo tên sản phẩm, mã đơn"
+                  placeholder="Tìm theo ORD-, RET- hoặc tên tác phẩm..."
                   className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] placeholder:text-outline text-sm rounded-lg shadow-sm focus:outline-none focus:bg-surface-container-low dark:focus:bg-[#181411] transition-all font-body"
                 />
               </div>
@@ -601,6 +643,7 @@ export const MyOrdersPage = () => {
                 { key: "ready_for_pickup", label: "Chờ nhận tại cửa hàng" },
                 { key: "completed", label: "Hoàn thành" },
                 { key: "canceled", label: "Đã hủy" },
+                { key: "returns", label: "Trả hàng / Hoàn tiền" },
               ].map((tab) => {
                 const isActive = activeStatus === tab.key;
                 const count = counts[tab.key] || 0;
@@ -632,10 +675,225 @@ export const MyOrdersPage = () => {
           </div>
 
           {/* ========================================================= */}
-          {/* ORDERS FEED */}
+          {/* ORDERS & RETURNS FEED */}
           {/* ========================================================= */}
           <div className="flex flex-col gap-8">
-            {filteredOrders.length === 0 ? (
+            {activeStatus === 'returns' ? (
+              filteredReturns.length === 0 ? (
+                <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
+                  <span className="material-symbols-outlined text-4xl text-outline">
+                    assignment_return
+                  </span>
+                  <h3 className="font-headline text-xl text-on-surface dark:text-[#FAF3EA] font-semibold">
+                    Chưa có phiếu trả hàng / hoàn tiền nào
+                  </h3>
+                  <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA]">
+                    Các yêu cầu đổi trả hoặc hoàn tiền theo từng tác phẩm sẽ hiển thị độc lập tại đây.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStatus('completed')}
+                    className="inline-block mt-2 px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition-all cursor-pointer"
+                  >
+                    Xem Đơn Đã Hoàn Thành
+                  </button>
+                </div>
+              ) : (
+                filteredReturns.map((ret) => {
+                  const statusMeta = RETURN_STATUS_MAP[ret.status] || {
+                    label: ret.status,
+                    color: 'bg-stone-100 text-stone-700 border-stone-200',
+                    dotColor: 'bg-stone-400',
+                  };
+                  const matchedOrder = orders.find((o) => o.id === ret.orderId);
+                  const matchedItem = matchedOrder?.items?.find((it) => it.id === ret.orderDetailId);
+                  const itemImage =
+                    matchedItem?.image ||
+                    resolveMediaUrl(ret.aiInspection?.capturedImages?.truoc) ||
+                    '/images/product-1.jpg';
+                  const itemTitle = ret.orderDetail?.productName || matchedItem?.title || 'Tác phẩm gốm sứ';
+                  const itemSpec = ret.orderDetail?.classification || matchedItem?.spec || 'Tiêu chuẩn';
+                  const unitPrice = ret.orderDetail?.unitPrice ?? matchedItem?.price ?? 0;
+                  const quantity = ret.orderDetail?.quantity ?? matchedItem?.quantity ?? 1;
+                  const subTotal = ret.orderDetail?.subTotal ?? unitPrice * quantity;
+                  const isLatestTicketForItem =
+                    !latestReturnByDetailId[ret.orderDetailId] ||
+                    latestReturnByDetailId[ret.orderDetailId] === ret.id;
+                  const isReturnableItem = matchedItem ? matchedItem.isReturnable : true;
+                  const withinWindow = matchedOrder ? matchedOrder.isWithinReturnWindow : true;
+                  const canContinueDraft =
+                    ret.status === 'DRAFT_INSPECTING' &&
+                    isLatestTicketForItem &&
+                    isReturnableItem &&
+                    withinWindow;
+                  const canReinspect =
+                    ret.status === 'REJECTED' &&
+                    isLatestTicketForItem &&
+                    isReturnableItem &&
+                    withinWindow;
+
+                  return (
+                    <article
+                      key={ret.id}
+                      data-return-status={ret.status}
+                      className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col gap-5 relative transition-all hover:shadow-md border border-outline-variant/20 dark:border-[var(--dark-border)]"
+                    >
+                      {/* Return Card Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 bg-surface-container-low/40 dark:bg-[var(--dark-bg-section-alt)] -mx-6 -mt-6 sm:-mx-8 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 rounded-t-2xl">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="font-mono text-xs font-bold text-primary tracking-wider bg-primary/10 px-2.5 py-1 rounded">
+                            {ret.returnCode}
+                          </span>
+                          <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-label">
+                            {formatDate(ret.createdAt, true)}
+                          </span>
+                          {(ret.order?.orderCode || matchedOrder?.code) && (
+                            <>
+                              <span className="text-xs text-on-surface-variant/40 dark:text-[#FAF3EA]">•</span>
+                              <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-medium">
+                                Đơn hàng:{' '}
+                                <span className="font-mono font-semibold text-on-surface dark:text-[#FAF3EA]">
+                                  {ret.order?.orderCode || matchedOrder?.code}
+                                </span>
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${statusMeta.color}`}
+                        >
+                          {statusMeta.dotColor && (
+                            <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`} />
+                          )}
+                          {statusMeta.label}
+                        </span>
+                      </div>
+
+                      {/* Returned Item Row */}
+                      <div className="flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between py-1">
+                        <div className="flex gap-4 items-center min-w-0">
+                          <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface-container-high dark:bg-[var(--dark-bg-card-elevated)]">
+                            <img
+                              alt={itemTitle}
+                              src={itemImage}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1 min-w-0">
+                            <h3 className="font-headline text-lg sm:text-xl text-on-surface dark:text-[#FAF3EA] font-semibold tracking-tight truncate">
+                              {itemTitle}
+                            </h3>
+                            <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-body">
+                              {itemSpec}
+                            </p>
+                            <div className="flex items-center gap-2 text-xs text-on-surface dark:text-[#FAF3EA] mt-0.5">
+                              <span className="font-semibold">{formatCurrency(unitPrice)}</span>
+                              <span className="text-on-surface-variant/70 dark:text-[#FAF3EA]">× {quantity}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="text-left sm:text-right shrink-0">
+                          <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                            Giá trị sản phẩm
+                          </span>
+                          <span className="text-base font-semibold text-on-surface dark:text-[#FAF3EA]">
+                            {formatCurrency(subTotal)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Reason & Workshop Note */}
+                      <div className="bg-surface-container-low/70 dark:bg-[var(--dark-bg-section-alt)] rounded-xl p-4 flex flex-col gap-1.5 text-xs">
+                        <div className="text-on-surface dark:text-[#FAF3EA]">
+                          <span className="text-on-surface-variant dark:text-[#FAF3EA]/70">Lý do đổi trả: </span>
+                          <strong className="font-semibold">{RETURN_REASON_LABELS[ret.reason] || ret.reason}</strong>
+                        </div>
+                        {ret.customerNote && (
+                          <div className="text-on-surface-variant dark:text-[#FAF3EA]/80">
+                            Mô tả khách hàng: {ret.customerNote}
+                          </div>
+                        )}
+                        {ret.adminNote && (
+                          <div className="text-amber-900 dark:text-amber-300 font-medium pt-1">
+                            Phản hồi từ xưởng: {ret.adminNote}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Return Card Footer */}
+                      <div className="pt-3 flex flex-wrap items-center justify-between gap-4 border-t border-surface-container-high/60 dark:border-[var(--dark-border)]">
+                        <div className="flex flex-wrap items-center gap-5 text-xs">
+                          {ret.aiInspection?.estimatedRefundAmount != null && (
+                            <div>
+                              <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                                AI đề xuất hoàn
+                              </span>
+                              <span className="font-mono font-semibold text-on-surface dark:text-[#FAF3EA]">
+                                {formatCurrency(ret.aiInspection.estimatedRefundAmount)}
+                              </span>
+                            </div>
+                          )}
+                          {ret.status === 'APPROVED' && ret.refund?.refundAmount != null && (
+                            <div>
+                              <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
+                                Số tiền duyệt hoàn
+                              </span>
+                              <span className="font-mono text-base font-bold text-emerald-700 dark:text-emerald-400">
+                                {formatCurrency(ret.refund.refundAmount)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5 ml-auto">
+                          {canContinueDraft && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/return-request/${ret.orderId}?detailId=${ret.orderDetailId}`)}
+                              className="px-4 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                            >
+                              Tiếp tục quét QR AI
+                            </button>
+                          )}
+                          {canReinspect && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/return-request/${ret.orderId}?detailId=${ret.orderDetailId}`)}
+                              className="px-4 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                            >
+                              Giám định lại
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReturnDetailModalData({
+                                order: matchedOrder || {
+                                  id: ret.orderId,
+                                  code: ret.order?.orderCode,
+                                  hasReturnableItems: true,
+                                },
+                                item: matchedItem || {
+                                  id: ret.orderDetailId,
+                                  title: itemTitle,
+                                  isReturnable: true,
+                                },
+                                ret,
+                              })
+                            }
+                            className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer"
+                          >
+                            Xem chi tiết phiếu
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
+              )
+            ) : filteredOrders.length === 0 ? (
               <div className="bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] rounded-2xl p-12 text-center space-y-3 shadow-sm border border-outline-variant/30 dark:border-[var(--dark-border)]">
                 <span className="material-symbols-outlined text-4xl text-outline">
                   inventory_2
@@ -877,29 +1135,79 @@ export const MyOrdersPage = () => {
                           </div>
                         </div>
 
-                        {order.items.length === 1 && (
-                          <div className="text-right shrink-0 self-end sm:self-center">
-                            <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] block">
-                              {order.status === "CANCELED" ||
-                              order.status === "CANCELLED"
-                                ? "Giá trị đơn hủy"
-                                : order.status === "READY_FOR_PICKUP"
-                                  ? "Tổng cần thanh toán"
-                                  : "Tổng thanh toán"}
-                            </span>
-                            <span
-                              className={`text-base font-semibold ${
-                                order.status === "CANCELED" ||
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                          {order.status === "COMPLETED" && (
+                            item.returnRequest ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setReturnDetailModalData({ order, item, ret: item.returnRequest })}
+                                  className={`px-3 py-1.5 border text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
+                                    item.returnRequest.status === "APPROVED"
+                                      ? "border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                                      : item.returnRequest.status === "REJECTED"
+                                      ? "border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50"
+                                      : item.returnRequest.status === "TICKET_SUBMITTED"
+                                      ? "border-blue-300 dark:border-blue-700/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                                      : "border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                                  }`}
+                                >
+                                  {RETURN_STATUS_MAP[item.returnRequest.status]?.label || item.returnRequest.status}
+                                </button>
+                                {item.returnRequest.status === "DRAFT_INSPECTING" && item.isReturnable && order.isWithinReturnWindow && (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/return-request/${order.id}?detailId=${item.id}`)}
+                                    className="px-3 py-1.5 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-[11px] font-semibold rounded-lg transition-all cursor-pointer"
+                                  >
+                                    Tiếp tục quét QR AI
+                                  </button>
+                                )}
+                                {item.returnRequest.status === "REJECTED" && item.isReturnable && order.isWithinReturnWindow && (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/return-request/${order.id}?detailId=${item.id}`)}
+                                    className="px-3 py-1.5 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-[11px] font-semibold rounded-lg transition-all cursor-pointer"
+                                  >
+                                    Giám định lại
+                                  </button>
+                                )}
+                              </>
+                            ) : item.isReturnable && order.isWithinReturnWindow ? (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/return-request/${order.id}?detailId=${item.id}`)}
+                                className="px-3 py-1.5 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-[11px] font-semibold rounded-lg transition-all cursor-pointer"
+                              >
+                                Yêu cầu trả hàng
+                              </button>
+                            ) : null
+                          )}
+
+                          {order.items.length === 1 && (
+                            <div className="text-right ml-2">
+                              <span className="text-xs text-on-surface-variant dark:text-[#FAF3EA] block">
+                                {order.status === "CANCELED" ||
                                 order.status === "CANCELLED"
-                                  ? "text-on-surface-variant/80 dark:text-[#FAF3EA]"
-                                  : "text-primary"
-                              }`}
-                            >
-                              {order.totalPrice ||
-                                formatCurrency(order.totalAmount)}
-                            </span>
-                          </div>
-                        )}
+                                  ? "Giá trị đơn hủy"
+                                  : order.status === "READY_FOR_PICKUP"
+                                    ? "Tổng cần thanh toán"
+                                    : "Tổng thanh toán"}
+                              </span>
+                              <span
+                                className={`text-base font-semibold ${
+                                  order.status === "CANCELED" ||
+                                  order.status === "CANCELLED"
+                                    ? "text-on-surface-variant/80 dark:text-[#FAF3EA]"
+                                    : "text-primary"
+                                }`}
+                              >
+                                {order.totalPrice ||
+                                  formatCurrency(order.totalAmount)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1054,60 +1362,6 @@ export const MyOrdersPage = () => {
                       >
                         Mua lại tác phẩm
                       </button>
-                      {order.returnRequest ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReturnDetailModalData({
-                                order,
-                                ret: order.returnRequest,
-                              })
-                            }
-                            className={`px-3.5 py-2 border text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                              order.returnRequest.status === "APPROVED"
-                                ? "border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
-                                : order.returnRequest.status === "REJECTED"
-                                  ? "border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50"
-                                  : order.returnRequest.status ===
-                                      "TICKET_SUBMITTED"
-                                    ? "border-blue-300 dark:border-blue-700/60 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50"
-                                    : "border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
-                            }`}
-                          >
-                            {order.returnRequest.status === "APPROVED"
-                              ? "Đã duyệt hoàn tiền"
-                              : order.returnRequest.status === "REJECTED"
-                                ? "Từ chối trả hàng"
-                                : order.returnRequest.status ===
-                                    "TICKET_SUBMITTED"
-                                  ? "Đã gửi AI • Chờ duyệt"
-                                  : "Đang quét QR AI"}
-                          </button>
-                          {order.returnRequest.status === "REJECTED" &&
-                            order.hasReturnableItems && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(`/return-request/${order.id}`)
-                                }
-                                className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
-                              >
-                                Giám định lại
-                              </button>
-                            )}
-                        </>
-                      ) : order.hasReturnableItems ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(`/return-request/${order.id}`)
-                          }
-                          className="px-3.5 py-2 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-300 text-xs font-semibold rounded-lg transition-all cursor-pointer"
-                        >
-                          Yêu cầu trả hàng
-                        </button>
-                      ) : null}
                       <button
                         type="button"
                         onClick={() => {
@@ -1472,6 +1726,14 @@ export const MyOrdersPage = () => {
                 <h3 className="font-headline text-lg font-bold text-on-surface dark:text-[#FAF3EA] mt-0.5">
                   Kết Quả Giám Định &amp; Xử Lý Đổi Trả
                 </h3>
+                {(returnDetailModalData.item?.title || returnDetailModalData.ret.orderDetail?.productName) && (
+                  <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA]/75 mt-0.5">
+                    {returnDetailModalData.item?.title || returnDetailModalData.ret.orderDetail?.productName}
+                    {(returnDetailModalData.order?.code || returnDetailModalData.ret.order?.orderCode)
+                      ? ` • Đơn ${returnDetailModalData.order?.code || returnDetailModalData.ret.order?.orderCode}`
+                      : ''}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -1491,14 +1753,7 @@ export const MyOrdersPage = () => {
                     Trạng thái phiếu:{" "}
                   </span>
                   <strong className="text-on-surface dark:text-[#FAF3EA]">
-                    {returnDetailModalData.ret.status === "APPROVED"
-                      ? "Đã duyệt hoàn tiền"
-                      : returnDetailModalData.ret.status === "REJECTED"
-                        ? "Từ chối hoàn tiền"
-                        : returnDetailModalData.ret.status ===
-                            "TICKET_SUBMITTED"
-                          ? "Đã gửi kết quả AI • Chờ xưởng duyệt"
-                          : "Đang chờ quét ảnh QR AI"}
+                    {RETURN_STATUS_MAP[returnDetailModalData.ret.status]?.label || returnDetailModalData.ret.status}
                   </strong>
                 </div>
                 <span className="font-mono text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70">
@@ -1560,12 +1815,18 @@ export const MyOrdersPage = () => {
                     </div>
                     <div>
                       <span className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 block">
-                        AI đề xuất hoàn
+                        {returnDetailModalData.ret.status === "APPROVED" &&
+                        returnDetailModalData.ret.refund?.refundAmount != null
+                          ? "Số tiền hoàn được duyệt"
+                          : "AI đề xuất hoàn"}
                       </span>
                       <strong className="font-mono text-primary">
                         {formatCurrency(
-                          returnDetailModalData.ret.aiInspection
-                            .estimatedRefundAmount || 0,
+                          returnDetailModalData.ret.status === "APPROVED" &&
+                            returnDetailModalData.ret.refund?.refundAmount != null
+                            ? returnDetailModalData.ret.refund.refundAmount
+                            : returnDetailModalData.ret.aiInspection
+                                .estimatedRefundAmount || 0,
                         )}
                       </strong>
                     </div>
@@ -1584,16 +1845,11 @@ export const MyOrdersPage = () => {
                       { key: "phai", altKey: "right", label: "Phải" },
                     ]
                       .map((s) => {
-                        const resUrl = result[s.altKey];
-                        const capUrl = captured[s.key] || captured[s.altKey];
                         const url =
-                          typeof resUrl === "string" &&
-                          resUrl.startsWith("http")
-                            ? resUrl
-                            : typeof capUrl === "string" &&
-                                capUrl.startsWith("http")
-                              ? capUrl
-                              : null;
+                          resolveMediaUrl(result[s.altKey]) ||
+                          resolveMediaUrl(
+                            captured[s.key] || captured[s.altKey],
+                          );
                         return { ...s, url };
                       })
                       .filter((s) => Boolean(s.url));
@@ -1633,20 +1889,48 @@ export const MyOrdersPage = () => {
             </div>
 
             <div className="px-6 py-4 bg-surface-container dark:bg-[var(--dark-bg-section-alt)] border-t border-outline-variant/30 dark:border-[var(--dark-border)] flex justify-end gap-2">
-              {returnDetailModalData.ret.status === "REJECTED" &&
-                returnDetailModalData.order.hasReturnableItems && (
+              {(() => {
+                const modalRet = returnDetailModalData.ret;
+                const isLatestModalTicket =
+                  !latestReturnByDetailId[modalRet.orderDetailId] ||
+                  latestReturnByDetailId[modalRet.orderDetailId] === modalRet.id;
+                const modalItemReturnable =
+                  returnDetailModalData.item?.isReturnable ??
+                  returnDetailModalData.order.hasReturnableItems;
+                const modalWithinWindow =
+                  returnDetailModalData.order?.isWithinReturnWindow ?? true;
+                const canResumeModal =
+                  modalRet.status === "DRAFT_INSPECTING" &&
+                  isLatestModalTicket &&
+                  modalItemReturnable &&
+                  modalWithinWindow;
+                const canReinspectModal =
+                  modalRet.status === "REJECTED" &&
+                  isLatestModalTicket &&
+                  modalItemReturnable &&
+                  modalWithinWindow;
+
+                if (!canResumeModal && !canReinspectModal) return null;
+                return (
                   <button
                     type="button"
                     onClick={() => {
                       const ordId = returnDetailModalData.order.id;
+                      const detailId =
+                        returnDetailModalData.item?.id || modalRet.orderDetailId;
                       setReturnDetailModalData(null);
-                      navigate(`/return-request/${ordId}`);
+                      navigate(
+                        detailId
+                          ? `/return-request/${ordId}?detailId=${detailId}`
+                          : `/return-request/${ordId}`,
+                      );
                     }}
                     className="px-4 py-2 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold cursor-pointer"
                   >
-                    Giám định lại
+                    {canResumeModal ? "Tiếp tục quét QR AI" : "Giám định lại"}
                   </button>
-                )}
+                );
+              })()}
               <button
                 type="button"
                 onClick={() => setReturnDetailModalData(null)}
