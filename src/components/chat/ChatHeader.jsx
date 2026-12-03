@@ -58,6 +58,7 @@ export function ChatHeader({
               className="max-w-[190px] truncate rounded-xl border border-outline-variant/50 bg-surface px-3 py-1.5 text-xs font-medium text-on-surface outline-none focus:border-primary disabled:opacity-60 dark:border-[var(--dark-border)] dark:bg-[var(--dark-bg-page)] dark:text-[#FAF3EA] sm:max-w-[260px] cursor-pointer"
             >
               {modelsLoading && <option value="">Đang tải mô hình...</option>}
+              {!modelsLoading && !selectedModel && <option value="" disabled>Chọn lại mô hình AI</option>}
               {!modelsLoading &&
                 models.map((model) => (
                   <option key={model.id} value={model.id} disabled={model.enabled === false}>

@@ -325,9 +325,13 @@ function ChatSession({ user, logout }) {
   const pendingUserMsg = pendingUserMsgByConv[currentTurnKey] || null;
   const currentFailedTurn = failedTurnByConv[currentTurnKey] || null;
 
-  const selectedModel = routeConversationId
+  const preferredModel = routeConversationId
     ? activeConversation?.selectedModel || defaultModelId
     : newChatModel || defaultModelId;
+  const modelIsEnabled = (id) => models.some((model) => model.id === id && model.enabled);
+  const selectedModel = modelIsEnabled(preferredModel) ? preferredModel : (routeConversationId ? '' : defaultModelId);
+  const chatInputDisabled = !selectedModel || Boolean(routeConversationId &&
+    (!activeConversation || messagesErrorByConv[routeConversationId]));
 
   // Smart auto-scroll
   const scrollToBottom = useCallback(() => {
@@ -374,7 +378,7 @@ function ChatSession({ user, logout }) {
   };
 
   const handleSelectModel = async (modelId) => {
-    if (!modelId) return;
+    if (!modelIsEnabled(modelId)) return;
     if (!routeConversationId) {
       setNewChatModel(modelId);
       return;
@@ -540,6 +544,7 @@ function ChatSession({ user, logout }) {
       });
 
       const mapped = mapChatError(err);
+      if (err?.response?.data?.code === 'CHAT_INVALID_MODEL') loadModels();
       if (mapped.retryable && resolvedConvId) {
         setFailedTurnByConv((prev) => ({
           ...prev,
@@ -575,8 +580,7 @@ function ChatSession({ user, logout }) {
   const handleSend = (overrideQuestion) => {
     const raw = typeof overrideQuestion === 'string' ? overrideQuestion : draftInput;
     const trimmed = raw.trim();
-    if (!trimmed || trimmed.length > 1500 ||
-        (routeConversationId && (!activeConversation || messagesErrorByConv[routeConversationId]))) return;
+    if (!trimmed || trimmed.length > 1500 || chatInputDisabled) return;
 
     executeSendTurn({
       targetConvId: routeConversationId || null,
@@ -587,7 +591,7 @@ function ChatSession({ user, logout }) {
   };
 
   const handleRetryFailedTurn = () => {
-    if (!routeConversationId || !currentFailedTurn) return;
+    if (!routeConversationId || !currentFailedTurn || chatInputDisabled) return;
     executeSendTurn({
       targetConvId: routeConversationId,
       question: currentFailedTurn.question,
@@ -715,7 +719,7 @@ function ChatSession({ user, logout }) {
                     <button
                       key={prompt}
                       type="button"
-                      disabled={isSendingCurrent}
+                      disabled={isSendingCurrent || chatInputDisabled}
                       onClick={() => handleSend(prompt)}
                       className="rounded-xl border border-outline-variant/40 bg-surface-container-low px-4 py-3 text-left text-xs font-medium text-on-surface transition-all hover:border-primary hover:bg-primary/5 dark:border-[var(--dark-border)] dark:bg-[var(--dark-bg-card)] dark:text-[#FAF3EA] dark:hover:border-[#E9AD75] cursor-pointer"
                     >
@@ -759,6 +763,7 @@ function ChatSession({ user, logout }) {
                       <button
                         type="button"
                         onClick={handleRetryFailedTurn}
+                        disabled={chatInputDisabled}
                         className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary hover:bg-primary/90 dark:bg-[var(--dark-primary)] dark:text-[var(--dark-on-primary)] cursor-pointer"
                       >
                         Thử lại lượt này
@@ -784,7 +789,7 @@ function ChatSession({ user, logout }) {
           value={draftInput}
           onChange={(value) => setDraftByConv((prev) => ({ ...prev, [currentTurnKey]: value }))}
           onSend={() => handleSend()}
-          disabled={Boolean(routeConversationId && (!activeConversation || messagesErrorByConv[routeConversationId]))}
+          disabled={chatInputDisabled}
           isSending={isSendingCurrent}
         />
       </div>
