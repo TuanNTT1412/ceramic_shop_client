@@ -10,10 +10,11 @@ import { productApi, reviewApi } from '../../api';
 
 export const ProductDetailPage = () => {
   const { id } = useParams();
-  return <ProductDetailContent key={id} id={id} />;
+  const variantId = new URLSearchParams(useLocation().search).get('variantId');
+  return <ProductDetailContent key={`${id}:${variantId || ''}`} id={id} variantId={variantId} />;
 };
 
-const ProductDetailContent = ({ id }) => {
+const ProductDetailContent = ({ id, variantId }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
@@ -87,6 +88,7 @@ const ProductDetailContent = ({ id }) => {
                   ? img.imageUrl
                   : '/images/hero-vase-800.webp',
               alt: `${p.name} - ${v.variantName}`,
+              variantId: v.id,
             }))
           );
 
@@ -131,7 +133,11 @@ const ProductDetailContent = ({ id }) => {
 
           if (signal.aborted) return;
           setProduct(formatted);
-          setSelectedVariant(formatted.variants[0]);
+          setSelectedVariant(formatted.variants.find((v) => v.id === variantId) || formatted.variants[0]);
+          if (variantId) {
+            const imageIndex = formatted.images.findIndex((image) => image.variantId === variantId);
+            if (imageIndex >= 0) setSelectedImageIndex(imageIndex);
+          }
 
           void productApi.getProducts({ limit: 4 })
             .then((response) => {
@@ -194,7 +200,7 @@ const ProductDetailContent = ({ id }) => {
         }
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, variantId]);
 
   // Xử lý đính kèm nhiều ảnh từ máy người dùng
   const handleImageFilesChange = (e) => {

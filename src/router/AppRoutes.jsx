@@ -33,6 +33,12 @@ const ReturnRequestPage = React.lazy(() =>
 const UnsubscribePage = React.lazy(() =>
   import('../pages/customer/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage }))
 );
+const PoliciesPage = React.lazy(() =>
+  import('../pages/customer/PoliciesPage').then((m) => ({ default: m.PoliciesPage }))
+);
+const ChatPage = React.lazy(() =>
+  import('../pages/customer/ChatPage').then((m) => ({ default: m.ChatPage }))
+);
 
 // Code-splitting tối ưu Bundle size: Tải lười (Lazy load) các trang Quản trị Admin
 const AdminDashboardPage = React.lazy(() =>
@@ -61,6 +67,9 @@ const AdminReviewsPage = React.lazy(() =>
 );
 const AdminNewsletterPage = React.lazy(() =>
   import('../pages/admin/AdminNewsletterPage').then((m) => ({ default: m.AdminNewsletterPage }))
+);
+const AdminPoliciesPage = React.lazy(() =>
+  import('../pages/admin/AdminPoliciesPage').then((m) => ({ default: m.AdminPoliciesPage }))
 );
 
 const ADMIN_ONLY_ROLES = [ROLES.ADMIN];
@@ -164,6 +173,22 @@ export const AppRoutes = () => {
           </CustomerLayout>
         }
       />
+      <Route
+        path={ROUTES.POLICIES}
+        element={
+          <CustomerLayout>
+            <PoliciesPage />
+          </CustomerLayout>
+        }
+      />
+      <Route
+        path={ROUTES.POLICY_DETAIL}
+        element={
+          <CustomerLayout>
+            <PoliciesPage />
+          </CustomerLayout>
+        }
+      />
 
       {/* ======================================================== */}
       {/* 2. PROTECTED CUSTOMER ROUTES (BẮT BUỘC ĐĂNG NHẬP)        */}
@@ -211,6 +236,26 @@ export const AppRoutes = () => {
         element={
           <ProtectedRoute layout={CustomerLayout}>
             <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Trang Trợ Lý AI Chính Thức (Độc lập layout, toàn màn hình) */}
+      <Route
+        path={`${ROUTES.CHAT_CONVERSATION}?`}
+        element={
+          <ProtectedRoute>
+            <React.Suspense
+              fallback={
+                <div className="min-h-screen flex items-center justify-center bg-surface text-primary">
+                  <span className="material-symbols-outlined text-3xl animate-spin">
+                    progress_activity
+                  </span>
+                </div>
+              }
+            >
+              <ChatPage />
+            </React.Suspense>
           </ProtectedRoute>
         }
       />
@@ -319,6 +364,14 @@ export const AppRoutes = () => {
         element={
           <ProtectedRoute allowedRoles={ADMIN_ONLY_ROLES} layout={AdminLayout}>
             <AdminNewsletterPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.ADMIN.POLICIES}
+        element={
+          <ProtectedRoute allowedRoles={ADMIN_ONLY_ROLES} layout={AdminLayout}>
+            <AdminPoliciesPage />
           </ProtectedRoute>
         }
       />

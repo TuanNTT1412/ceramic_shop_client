@@ -67,6 +67,13 @@ export const AdminSidebar = ({
       badge: null,
       adminOnly: true,
     },
+    {
+      to: ROUTES.ADMIN.POLICIES,
+      label: 'Chính Sách Cửa Hàng',
+      icon: 'policy',
+      badge: null,
+      adminOnly: true,
+    },
   ];
 
   const getNavLinkClass = ({ isActive }) => {

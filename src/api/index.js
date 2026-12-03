@@ -10,3 +10,5 @@ export { paymentApi } from './payment.api';
 export { reviewApi } from './review.api';
 export { returnApi } from './return.api';
 export { newsletterApi } from './newsletter.api';
+export { policyApi } from './policy.api';
+export { chatApi } from './chat.api';
