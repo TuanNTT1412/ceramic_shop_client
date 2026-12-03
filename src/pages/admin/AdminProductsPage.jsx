@@ -1,170 +1,27 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { productApi, categoryApi } from '../../api';
+import { Link } from 'react-router-dom';
+import { productApi, categoryApi, attributeApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { AttributeSelectorSection } from '../../components/admin/AttributeSelectorSection';
+import { ROUTES } from '../../constants';
+import {
+  buildAttributeSelectionMap,
+  buildAttributesPayload,
+  extractApiErrorMessage,
+  requireSavedRecord,
+  findMissingRequiredAttributeGroup,
+} from '../../utils/attributeHelpers';
 import { formatCurrency } from '../../utils/format';
 
-// Danh sách danh mục mặc định dự phòng
-const DEFAULT_CATEGORIES = [
-  { id: 'cat-am-chen', name: 'Ấm chén sa mộc' },
-  { id: 'cat-binh-hoa', name: 'Bình hoa đất nung' },
-  { id: 'cat-lu-huong', name: 'Lư hương & Trầm sa thạch' },
-  { id: 'cat-bat-dia', name: 'Bát đĩa bàn tiệc mộc' },
-  { id: 'cat-chen-moc', name: 'Chén mộc tối giản' },
-];
-
-// Dữ liệu mẫu đồng bộ 100% với thiết kế Stitch & Prisma Schema
-const INITIAL_PRODUCTS = [
-  {
-    id: 'prd-0104',
-    code: 'PRD-GMC-0104',
-    name: 'Bộ Ấm Trà Mộc Men Tro Củi',
-    categoryId: 'cat-am-chen',
-    categoryName: 'Ấm chén sa mộc',
-    description: 'Cốt đất sét thô nung nhiệt độ cao 1300°C bằng củi tự nhiên tại xưởng Gốm Sứ Nghệ Thuật Hữu Nhật.',
-    isActive: true,
-    glazeType: 'Men tro củi tự nhiên',
-    primaryImage:
-      'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-    variants: [
-      {
-        id: 'var-0104-1',
-        sku: 'GMC-0104-MTC-M',
-        variantName: 'Men tro củi • Size M',
-        spec: 'Dung tích 220ml',
-        price: 1850000,
-        stockQuantity: 12,
-        isPrimary: true,
-        imageUrl:
-          'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-        images: [
-          {
-            id: 'img-0104-1-1',
-            imageUrl:
-              'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-            isPrimary: true,
-            displayOrder: 0,
-          },
-          {
-            id: 'img-0104-1-2',
-            imageUrl:
-              'https://lh3.googleusercontent.com/aida-public/AB6AXuBi6g65XJ1j-53d7QCqgB_wCBiP_eSi3ZC9OIBk_rMaY7jf1Ynwwpxq2yeK8vGB9l_fD1nCPQfFlGOG5AnAoJo2QD4ClhHM9qDNgqBx_jwkjRb0ZVo4UiDq-QZm4BSMGTIkXcuuEpVB3OJ7pUCmH_GP1SznUsBZazENvBAKq9G_C_bxCV7Z1SJdSCf_vZcZfbpyxB_IyBrCPgsRjAndDlKFBNrpA7WBNaHStJM0HsKd',
-            isPrimary: false,
-            displayOrder: 1,
-          },
-          {
-            id: 'img-0104-1-3',
-            imageUrl:
-              'https://lh3.googleusercontent.com/aida-public/AB6AXuCIBULIf7mSkkflWomIEOdOBUOAn59HkrvNHoYvxhkBJe2XGKbeK6WtRLVwb9dBx69LlIcNpnajrtJqnXifNhmvHWHxTD9C54Yy-xYV9-GqkPzlig_SRBzTm8zi58hn6oxsB1_IPuepmBE2Hr2t43Q2YadhvRirPciEJlPSZiNw-QcKjpikLVgGZjODeqP8mfbAuROMllZd6EDMhfHoEWfmcL94TsLN7UXRY06OWh2-',
-            isPrimary: false,
-            displayOrder: 2,
-          },
-        ],
-      },
-      {
-        id: 'var-0104-2',
-        sku: 'GMC-0104-MTC-L',
-        variantName: 'Men tro củi • Size L',
-        spec: 'Dung tích 350ml',
-        price: 2200000,
-        stockQuantity: 0,
-        isPrimary: false,
-        imageUrl:
-          'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-        images: [
-          {
-            id: 'img-0104-2-1',
-            imageUrl:
-              'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-            isPrimary: true,
-            displayOrder: 0,
-          },
-        ],
-      },
-      {
-        id: 'var-0104-3',
-        sku: 'GMC-0104-MRT-M',
-        variantName: 'Men rêu thô • Size M',
-        spec: 'Dung tích 220ml',
-        price: 1950000,
-        stockQuantity: 5,
-        isPrimary: false,
-        imageUrl:
-          'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-        images: [
-          {
-            id: 'img-0104-3-1',
-            imageUrl:
-              'https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263',
-            isPrimary: true,
-            displayOrder: 0,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'prd-0219',
-    code: 'PRD-GMC-0219',
-    name: 'Bình Hoa Đất Mộc Dáng Trăng Khuyết',
-    categoryId: 'cat-binh-hoa',
-    categoryName: 'Bình hoa đất nung',
-    description: 'Kiến trúc hình khối dáng cổ, men rạn Sa Thạch và men tro tự nhiên.',
-    isActive: true,
-    glazeType: 'Men rêu cổ phù sa',
-    primaryImage:
-      'https://lh3.googleusercontent.com/aida/ALJJyrDfmhjzEDEoY7Uu473aPtY4jyYh_IwErfdqKs3lv9xFR-cdsK5k1mbgId7eQw2c2LD2XPhMtcALu8IkAIlMF3wOCNxN6Nh1rzp5G4XsaTPTldV-3gOJjNSI5w7NFSAfBwvI055R-VtRb0T-7LqdbTNASMQdb4IC0dz-YAkxHjyyny9znu0jjzPu-OsnJjwCBr13aNC7WFG_HWCZtJRhJgukDRqDQ1WwvTSumBqJfoymd1k0ir62LbVtSAbj',
-    variants: [
-      {
-        id: 'var-0219-1',
-        sku: 'GMC-0219-TC',
-        variantName: 'Bản Tiêu Chuẩn H22cm',
-        spec: 'Chiều cao 22cm • Đất phù sa đỏ',
-        price: 850000,
-        stockQuantity: 18,
-        isPrimary: true,
-        imageUrl:
-          'https://lh3.googleusercontent.com/aida/ALJJyrDfmhjzEDEoY7Uu473aPtY4jyYh_IwErfdqKs3lv9xFR-cdsK5k1mbgId7eQw2c2LD2XPhMtcALu8IkAIlMF3wOCNxN6Nh1rzp5G4XsaTPTldV-3gOJjNSI5w7NFSAfBwvI055R-VtRb0T-7LqdbTNASMQdb4IC0dz-YAkxHjyyny9znu0jjzPu-OsnJjwCBr13aNC7WFG_HWCZtJRhJgukDRqDQ1WwvTSumBqJfoymd1k0ir62LbVtSAbj',
-      },
-      {
-        id: 'var-0219-2',
-        sku: 'GMC-0219-DAI',
-        variantName: 'Bản Đại H34cm',
-        spec: 'Chiều cao 34cm • Men rêu phong hóa',
-        price: 1350000,
-        stockQuantity: 10,
-        isPrimary: false,
-        imageUrl:
-          'https://lh3.googleusercontent.com/aida/ALJJyrDfmhjzEDEoY7Uu473aPtY4jyYh_IwErfdqKs3lv9xFR-cdsK5k1mbgId7eQw2c2LD2XPhMtcALu8IkAIlMF3wOCNxN6Nh1rzp5G4XsaTPTldV-3gOJjNSI5w7NFSAfBwvI055R-VtRb0T-7LqdbTNASMQdb4IC0dz-YAkxHjyyny9znu0jjzPu-OsnJjwCBr13aNC7WFG_HWCZtJRhJgukDRqDQ1WwvTSumBqJfoymd1k0ir62LbVtSAbj',
-      },
-    ],
-  },
-  {
-    id: 'prd-0331',
-    code: 'PRD-GMC-0331',
-    name: 'Lư Xông Trầm Sa Thạch An Lạc',
-    categoryId: 'cat-lu-huong',
-    categoryName: 'Lư hương & Trầm sa thạch',
-    description: 'Lư đốt trầm men tro sa thạch nung nhiệt độ cao 1.300°C.',
-    isActive: true,
-    glazeType: 'Sa thạch hỏa biến',
-    primaryImage:
-      'https://lh3.googleusercontent.com/aida/ALJJyrArHoXRTTdd3J7zgKBziVh9G1s8UOa-Mqfirm05KnxW7PAMkIsu4PNanMitQbGMkMJi-QT_M-oii-v1Kba-qtDNM8Iq2RKh1NwanYHtYK4aU9-T39lmGPY0xyOTWaS8iBi-g4rEw69CMlFLC6oqReaRrdZYQ15p_fLRF1oz7-KJmzWUKXdLUjJIGwUDJ-AUF0MxqA_ug1-emKrHz2HZ7c0gxoGO-MRmJvblez5Ql8a0wWUNOAQKTlHoOXNL',
-    variants: [
-      {
-        id: 'var-0331-1',
-        sku: 'GMC-0331-STN',
-        variantName: 'Sa Thạch Nâu Khói Dáng Thấp',
-        spec: 'Khắc thủ công • Chịu nhiệt tàn trầm',
-        price: 1250000,
-        stockQuantity: 8,
-        isPrimary: true,
-        imageUrl:
-          'https://lh3.googleusercontent.com/aida/ALJJyrArHoXRTTdd3J7zgKBziVh9G1s8UOa-Mqfirm05KnxW7PAMkIsu4PNanMitQbGMkMJi-QT_M-oii-v1Kba-qtDNM8Iq2RKh1NwanYHtYK4aU9-T39lmGPY0xyOTWaS8iBi-g4rEw69CMlFLC6oqReaRrdZYQ15p_fLRF1oz7-KJmzWUKXdLUjJIGwUDJ-AUF0MxqA_ug1-emKrHz2HZ7c0gxoGO-MRmJvblez5Ql8a0wWUNOAQKTlHoOXNL',
-      },
-    ],
-  },
-];
+function CatalogThumbnail({ src, alt, className }) {
+  if (src) return <img src={src} alt={alt} className={className} />;
+  return (
+    <span role="img" aria-label="Chưa có ảnh" className={`${className} inline-grid place-items-center text-secondary`}>
+      <span className="material-symbols-outlined" aria-hidden="true">image_not_supported</span>
+    </span>
+  );
+}
 
 /**
  * Tự động nén và tối ưu hóa ảnh bằng HTML5 Canvas:
@@ -307,7 +164,7 @@ const ImagePickerField = ({
             type="text"
             value={value || ''}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Dán link ảnh (https://... hoặc /images/...)"
+            placeholder="Dán link ảnh đầy đủ (https://...)"
             className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/40 rounded-md text-xs text-on-surface outline-none focus:border-primary font-body"
           />
         </div>
@@ -382,452 +239,19 @@ const ImagePickerField = ({
   );
 };
 
-/**
- * Dữ liệu media mẫu chuẩn từ Cloudinary Studio của xưởng gốm (Bộ tác phẩm B1)
- */
-const SAMPLE_STUDIO_MEDIA = {
-  angles: {
-    front: 'https://res.cloudinary.com/velll47x/image/upload/v1792941507/ceramic_shop/products/B1/4_angles/front.jpg',
-    left: 'https://res.cloudinary.com/velll47x/image/upload/v1792941509/ceramic_shop/products/B1/4_angles/left.jpg',
-    back: 'https://res.cloudinary.com/velll47x/image/upload/v1792941512/ceramic_shop/products/B1/4_angles/back.jpg',
-    right: 'https://res.cloudinary.com/velll47x/image/upload/v1792941516/ceramic_shop/products/B1/4_angles/right.jpg',
-  },
-  details: [
-    { id: 'dt-1', url: 'https://res.cloudinary.com/velll47x/image/upload/v1792941519/ceramic_shop/products/B1/details/detail_1.jpg', caption: 'Vân men nứt hỏa biến' },
-    { id: 'dt-2', url: 'https://res.cloudinary.com/velll47x/image/upload/v1792941522/ceramic_shop/products/B1/details/detail_2.jpg', caption: 'Họa tiết khắc chìm thủ công' },
-    { id: 'dt-3', url: 'https://res.cloudinary.com/velll47x/image/upload/v1792941526/ceramic_shop/products/B1/details/detail_3.jpg', caption: 'Dấu triện nung đáy thô mộc' },
-  ],
-  video: 'https://res.cloudinary.com/velll47x/video/upload/v1792941567/ceramic_shop/products/B1/videos/video_1.mov',
-};
-
-/**
- * Component Quản lý Media Biến Thể: Bộ 4 góc xoay chuẩn + Ảnh chụp chi tiết + Video thực tế
- */
-const ProductMediaUploader = ({ media, onChange, readOnly = false }) => {
-  const [activeTab, setActiveTab] = useState('angles'); // 'angles' | 'details' | 'video'
-
-  // Số lượng góc ảnh đã nạp
-  const anglesCount = ['front', 'left', 'back', 'right'].filter(
-    (k) => Boolean(media?.angles?.[k])
-  ).length;
-
-  // Xử lý nạp ảnh góc xoay từ máy tính
-  const handleAngleFileInput = async (slot, file) => {
-    if (!file) return;
-    try {
-      const compressed = await compressImageToWebSafe(file);
-      onChange({
-        ...media,
-        angles: {
-          ...(media?.angles || {}),
-          [slot]: compressed,
-        },
-      });
-    } catch (err) {
-      console.warn('Lỗi đọc ảnh góc:', err);
-    }
-  };
-
-  // Xóa ảnh góc xoay
-  const handleRemoveAngle = (slot) => {
-    onChange({
-      ...media,
-      angles: {
-        ...(media?.angles || {}),
-        [slot]: '',
-      },
-    });
-  };
-
-  // Thêm ảnh chi tiết từ máy tính
-  const handleDetailFileInput = async (file) => {
-    if (!file) return;
-    try {
-      const compressed = await compressImageToWebSafe(file);
-      const newDetail = {
-        id: `dt-${Date.now()}`,
-        url: compressed,
-        caption: `Chi tiết ${(media?.details?.length || 0) + 1}`,
-      };
-      onChange({
-        ...media,
-        details: [...(media?.details || []), newDetail],
-      });
-    } catch (err) {
-      console.warn('Lỗi đọc ảnh chi tiết:', err);
-    }
-  };
-
-  // Xóa ảnh chi tiết
-  const handleRemoveDetail = (id) => {
-    onChange({
-      ...media,
-      details: (media?.details || []).filter((item) => item.id !== id),
-    });
-  };
-
-  // Nạp video từ máy tính
-  const handleVideoFileInput = (file) => {
-    if (!file) return;
-    if (!file.type.startsWith('video/')) {
-      alert('Vui lòng chọn tệp video hợp lệ (MP4, MOV, WebM)');
-      return;
-    }
-    const previewUrl = URL.createObjectURL(file);
-    onChange({
-      ...media,
-      video: previewUrl,
-    });
-  };
-
-  // Xóa video
-  const handleRemoveVideo = () => {
-    onChange({
-      ...media,
-      video: '',
-    });
-  };
-
-  const angleConfig = [
-    { key: 'front', label: 'Mặt trước', isPrimary: true },
-    { key: 'left', label: 'Mặt trái', isPrimary: false },
-    { key: 'back', label: 'Mặt sau', isPrimary: false },
-    { key: 'right', label: 'Mặt phải', isPrimary: false },
-  ];
-
-  return (
-    <div className="space-y-3.5 pt-1">
-      {/* Header khu vực media */}
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="block text-xs font-semibold text-on-surface font-body">
-            Bộ ảnh & video biến thể
-          </span>
-          <p className="text-[11px] text-secondary font-body">
-            Gồm 4 góc xoay chuẩn, ảnh chi tiết men nung và video thực tế
-          </p>
-        </div>
-      </div>
-
-      {/* 3 Tab điều hướng tiếng Việt chuẩn */}
-      <div className="grid grid-cols-3 p-1 bg-surface-container rounded-md gap-1 text-xs font-medium font-body select-none">
-        <button
-          type="button"
-          onClick={() => setActiveTab('angles')}
-          className={`py-1.5 px-2 rounded-md text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-            activeTab === 'angles'
-              ? 'bg-surface-container-lowest text-primary font-semibold shadow-2xs'
-              : 'text-on-surface-variant hover:text-on-surface'
-          }`}
-        >
-          <span>Bộ 4 góc ảnh</span>
-          <span
-            className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
-              activeTab === 'angles'
-                ? 'bg-primary/10 text-primary'
-                : 'bg-surface-container-highest text-secondary'
-            }`}
-          >
-            {anglesCount}/4
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('details')}
-          className={`py-1.5 px-2 rounded-md text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-            activeTab === 'details'
-              ? 'bg-surface-container-lowest text-primary font-semibold shadow-2xs'
-              : 'text-on-surface-variant hover:text-on-surface'
-          }`}
-        >
-          <span>Ảnh chi tiết</span>
-          <span
-            className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
-              activeTab === 'details'
-                ? 'bg-primary/10 text-primary'
-                : 'bg-surface-container-highest text-secondary'
-            }`}
-          >
-            {media?.details?.length || 0}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('video')}
-          className={`py-1.5 px-2 rounded-md text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-            activeTab === 'video'
-              ? 'bg-surface-container-lowest text-primary font-semibold shadow-2xs'
-              : 'text-on-surface-variant hover:text-on-surface'
-          }`}
-        >
-          <span>Video thực tế</span>
-          <span
-            className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
-              activeTab === 'video'
-                ? 'bg-primary/10 text-primary'
-                : 'bg-surface-container-highest text-secondary'
-            }`}
-          >
-            {media?.video ? '1' : '0'}
-          </span>
-        </button>
-      </div>
-
-      {/* TAB 1: BỘ 4 GÓC ẢNH XOAY CHUẨN */}
-      {activeTab === 'angles' && (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-3">
-            {angleConfig.map((slot) => {
-              const currentUrl = media?.angles?.[slot.key];
-              const fileInputId = `angle-file-${slot.key}`;
-
-              return (
-                <div
-                  key={slot.key}
-                  className="p-2.5 rounded-md border border-outline-variant/40 bg-surface-container-low/60 flex flex-col justify-between gap-2 transition-all hover:border-outline-variant"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-on-surface font-body">
-                      {slot.label}
-                    </span>
-                    {slot.isPrimary && (
-                      <span className="text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
-                        Ảnh chính
-                      </span>
-                    )}
-                  </div>
-
-                  <input
-                    id={fileInputId}
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      handleAngleFileInput(slot.key, file);
-                      e.target.value = '';
-                    }}
-                    className="hidden"
-                  />
-
-                  {currentUrl ? (
-                    <div className="space-y-2">
-                      <div className="relative aspect-square w-full rounded-md overflow-hidden bg-surface-container-lowest border border-outline-variant/30 group shadow-2xs">
-                        <img
-                          src={currentUrl}
-                          alt={slot.label}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      </div>
-                      {!readOnly && (
-                        <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <label
-                            htmlFor={fileInputId}
-                            className="flex-1 text-center py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface hover:text-primary cursor-pointer transition-colors"
-                          >
-                            Đổi ảnh
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAngle(slot.key)}
-                            className="text-xs font-medium text-error hover:bg-error/10 px-2 py-1 rounded-md transition-colors cursor-pointer"
-                          >
-                            Xóa
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="aspect-square w-full rounded-md border-2 border-dashed border-outline-variant/60 hover:border-primary/80 bg-surface-container-lowest/60 flex flex-col items-center justify-center gap-1.5 p-2 transition-colors">
-                      <span className="text-xs text-secondary font-body text-center">
-                        Chưa có ảnh {slot.label.toLowerCase()}
-                      </span>
-                      {!readOnly && (
-                        <label
-                          htmlFor={fileInputId}
-                          className="px-3 py-1 rounded-md bg-primary text-on-primary text-xs font-medium hover:bg-primary-container cursor-pointer transition-colors shadow-2xs mt-1"
-                        >
-                          Đổi ảnh
-                        </label>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: ẢNH CHỤP CHI TIẾT */}
-      {activeTab === 'details' && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-secondary font-body">
-            <span>Cận cảnh nước men, hoa văn thủ công và triện đáy</span>
-            {!readOnly && (
-              <label
-                htmlFor="add-detail-input"
-                className="text-primary font-medium hover:underline cursor-pointer"
-              >
-                Thêm ảnh
-              </label>
-            )}
-          </div>
-
-          <input
-            id="add-detail-input"
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              handleDetailFileInput(file);
-              e.target.value = '';
-            }}
-            className="hidden"
-          />
-
-          <div className="grid grid-cols-3 gap-2.5">
-            {(media?.details || []).map((detail, idx) => (
-              <div
-                key={detail.id || idx}
-                className="group relative aspect-square rounded-md overflow-hidden bg-surface-container-low border border-outline-variant/40 shadow-xs flex flex-col justify-end"
-              >
-                <img
-                  src={detail.url}
-                  alt={detail.caption || `Chi tiết ${idx + 1}`}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveDetail(detail.id)}
-                    className="absolute top-1.5 right-1.5 text-xs text-white bg-black/60 hover:bg-error px-1.5 py-0.5 rounded transition-colors cursor-pointer"
-                    title="Xóa ảnh chi tiết"
-                  >
-                    Xóa
-                  </button>
-                )}
-                <span className="relative z-10 px-2 py-1 text-[10px] font-semibold text-white truncate font-body">
-                  {detail.caption || `Chi tiết ${idx + 1}`}
-                </span>
-              </div>
-            ))}
-
-            {/* Ô thêm ảnh chi tiết mới */}
-            {!readOnly && (
-              <div className="aspect-square rounded-md border-2 border-dashed border-outline-variant/60 hover:border-primary/80 bg-surface-container-low/40 flex flex-col items-center justify-center p-2 transition-colors">
-                <label
-                  htmlFor="add-detail-input"
-                  className="text-xs font-medium text-primary hover:underline cursor-pointer text-center"
-                >
-                  Thêm ảnh
-                </label>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: VIDEO THỰC TẾ SẢN PHẨM */}
-      {activeTab === 'video' && (
-        <div className="space-y-3">
-          <input
-            id="video-file-input"
-            type="file"
-            accept="video/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              handleVideoFileInput(file);
-              e.target.value = '';
-            }}
-            className="hidden"
-          />
-
-          {media?.video ? (
-            <div className="space-y-2.5">
-              <div className="rounded-md overflow-hidden bg-black/90 border border-outline-variant/30 shadow-sm aspect-video flex items-center justify-center">
-                <video
-                  key={media.video}
-                  src={media.video}
-                  controls
-                  playsInline
-                  className="w-full h-full object-contain"
-                />
-              </div>
-
-              <div className="p-3 bg-surface-container-low rounded-md border border-outline-variant/40 flex items-center justify-between">
-                <div>
-                  <span className="block text-xs font-semibold text-on-surface font-body">
-                    Thước phim thực tế tại xưởng
-                  </span>
-                  <p className="text-[11px] text-secondary font-body">
-                    Độ phân giải cao, hiển thị góc xoay sinh động
-                  </p>
-                </div>
-                {!readOnly && (
-                  <div className="flex items-center gap-2">
-                    <label
-                      htmlFor="video-file-input"
-                      className="px-3 py-1.5 rounded-md bg-surface-container hover:bg-surface-container-high text-xs font-medium text-on-surface cursor-pointer transition-colors"
-                    >
-                      Đổi video
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleRemoveVideo}
-                      className="px-2 py-1.5 rounded-md text-xs font-medium text-error hover:bg-error/10 transition-colors cursor-pointer"
-                    >
-                      Xóa
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-md border-2 border-dashed border-outline-variant/60 hover:border-primary/80 bg-surface-container-low/40 p-6 flex flex-col items-center justify-center gap-2 text-center transition-colors">
-              <span className="text-xs font-medium text-on-surface font-body">
-                Chưa có video cho biến thể này
-              </span>
-              {!readOnly && (
-                <>
-                  <p className="text-[11px] text-secondary font-body max-w-xs">
-                    Tải lên video định dạng MP4, MOV, WebM từ máy tính
-                  </p>
-                  <label
-                    htmlFor="video-file-input"
-                    className="px-4 py-1.5 rounded-md bg-primary text-on-primary text-xs font-medium hover:bg-primary-container cursor-pointer transition-colors shadow-xs mt-1"
-                  >
-                    Đổi video
-                  </label>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
-
 export const AdminProductsPage = () => {
   const toast = useToast();
   const {
     searchQuery,
     productFilters,
-    setProductFilters,
-    activeFilterCount,
-    resetCurrentFilters,
   } = useAdminFilter();
 
   const selectedCategory = productFilters.category;
   const statusFilter = productFilters.status;
-  const glazeFilter = productFilters.glaze;
 
-  const setSelectedCategory = (val) => setProductFilters((prev) => ({ ...prev, category: val }));
-  const setStatusFilter = (val) => setProductFilters((prev) => ({ ...prev, status: val }));
-  const setGlazeFilter = (val) => setProductFilters((prev) => ({ ...prev, glaze: val }));
+
+
+
 
   // State danh sách sản phẩm & danh mục
   const [products, setProducts] = useState([]);
@@ -847,14 +271,22 @@ export const AdminProductsPage = () => {
   const [productFormDesc, setProductFormDesc] = useState('');
   const [productFormActive, setProductFormActive] = useState(true);
   const [productFormIsReturnable, setProductFormIsReturnable] = useState(true);
-  const [productFormGlaze, setProductFormGlaze] = useState('Men tro củi tự nhiên');
-  const [productFormInitialPrice, setProductFormInitialPrice] = useState(1500000);
-  const [productFormInitialStock, setProductFormInitialStock] = useState(10);
-  const [productFormImage, setProductFormImage] = useState('/images/hero-vase.jpg');
+  const [productFormInitialPrice, setProductFormInitialPrice] = useState('');
+  const [productFormInitialStock, setProductFormInitialStock] = useState(0);
+  const [productFormImage, setProductFormImage] = useState('');
   const [productFormGlbUrl, setProductFormGlbUrl] = useState('');
   const [productFormWidthCm, setProductFormWidthCm] = useState('');
   const [productFormHeightCm, setProductFormHeightCm] = useState('');
   const [productFormDepthCm, setProductFormDepthCm] = useState('');
+  const [productAttrSelection, setProductAttrSelection] = useState({});
+  const [productInitialVariantAttrSelection, setProductInitialVariantAttrSelection] = useState({});
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+
+  // Danh mục thuộc tính từ Backend (scope PRODUCT & VARIANT)
+  const [productAttrTypes, setProductAttrTypes] = useState([]);
+  const [variantAttrTypes, setVariantAttrTypes] = useState([]);
+  const [isLoadingAttrTypes, setIsLoadingAttrTypes] = useState(false);
+  const [attrTypesError, setAttrTypesError] = useState(null);
 
   // ==========================================
   // MODAL / DRAWER 2: FORM BIẾN THỂ (THÊM / SỬA)
@@ -863,17 +295,11 @@ export const AdminProductsPage = () => {
   const [parentProductForVariant, setParentProductForVariant] = useState(null);
   const [editingVariant, setEditingVariant] = useState(null); // null = thêm mới, object = sửa
   const [variantNameInput, setVariantNameInput] = useState('');
-  const [variantSkuInput, setVariantSkuInput] = useState('');
-  const [variantPriceInput, setVariantPriceInput] = useState(1850000);
-  const [variantStockInput, setVariantStockInput] = useState(12);
-  const [variantSpecInput, setVariantSpecInput] = useState('Dung tích 220ml');
-  const [variantImageInput, setVariantImageInput] = useState('/images/hero-vase.jpg');
-  const [variantIsPrimary, setVariantIsPrimary] = useState(false);
-  const [variantMedia, setVariantMedia] = useState({
-    angles: { front: '', left: '', back: '', right: '' },
-    details: [],
-    video: '',
-  });
+  const [variantPriceInput, setVariantPriceInput] = useState('');
+  const [variantStockInput, setVariantStockInput] = useState(0);
+  const [variantImageInput, setVariantImageInput] = useState('');
+  const [variantAttrSelection, setVariantAttrSelection] = useState({});
+  const [isSavingVariant, setIsSavingVariant] = useState(false);
 
   // ==========================================
   // MODAL 3: BỘ SƯU TẬP ẢNH BIẾN THỂ (Variant Images Manager)
@@ -926,75 +352,79 @@ export const AdminProductsPage = () => {
     setSelectedVariantForDetail(null);
   };
 
+  const normalizeVariantFromApi = (v) => ({
+    id: v.id,
+    variantName: v.variantName,
+    price: v.price || 0,
+    stockQuantity: v.stockQuantity || 0,
+    imageUrl:
+      v.images?.find((img) => img.isPrimary)?.imageUrl ||
+      v.images?.[0]?.imageUrl ||
+      null,
+    images: Array.isArray(v.images) ? v.images : [],
+    attributes: Array.isArray(v.attributes) ? v.attributes : [],
+  });
+
+  const normalizeProductFromApi = (p) => {
+    const variants = (p.variants || []).map((v) => normalizeVariantFromApi(v));
+    return {
+      id: p.id,
+      name: p.name,
+      categoryId: p.categoryId,
+      categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
+      description: p.description ?? '',
+      isActive: p.isActive !== false,
+      isReturnable: p.isReturnable ?? true,
+      glbUrl: p.glbUrl || '',
+      widthCm: p.widthCm ?? '',
+      heightCm: p.heightCm ?? '',
+      depthCm: p.depthCm ?? '',
+      has3D: Boolean(p.has3D ?? p.glbUrl),
+
+      primaryImage: variants[0]?.imageUrl ?? null,
+      attributes: Array.isArray(p.attributes) ? p.attributes : [],
+      variants,
+    };
+  };
+
+  const loadAttributeTypes = async () => {
+    setIsLoadingAttrTypes(true);
+    setAttrTypesError(null);
+    try {
+      const [prodAttrRes, varAttrRes] = await Promise.all([
+        attributeApi.getTypes({ scope: 'PRODUCT' }),
+        attributeApi.getTypes({ scope: 'VARIANT' }),
+      ]);
+      if (!prodAttrRes?.success || !Array.isArray(prodAttrRes.data)
+        || !varAttrRes?.success || !Array.isArray(varAttrRes.data)) {
+        throw new Error('Không thể tải danh mục thuộc tính sản phẩm.');
+      }
+      setProductAttrTypes(prodAttrRes.data);
+      setVariantAttrTypes(varAttrRes.data);
+    } catch (err) {
+      setAttrTypesError(extractApiErrorMessage(err, 'Không thể tải danh mục thuộc tính sản phẩm.'));
+    } finally {
+      setIsLoadingAttrTypes(false);
+    }
+  };
+
   // Tải sản phẩm & danh mục từ Backend API
   const fetchCatalogData = async (showToastNotice = false) => {
     setIsRefreshing(true);
     try {
       // 1. Tải danh mục
       const catRes = await categoryApi.getCategories();
-      if (catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0) {
-        setCategories(catRes.data);
-      }
+      if (!catRes?.success || !Array.isArray(catRes.data)) throw new Error('Không thể tải danh mục.');
+      setCategories(catRes.data);
 
       // 2. Tải sản phẩm admin
       const prodRes = await productApi.adminGetProducts({ limit: 50 });
-      if (prodRes?.data?.products && Array.isArray(prodRes.data.products) && prodRes.data.products.length > 0) {
-        const normalized = prodRes.data.products.map((p) => {
-          const variants = (p.variants || []).map((v) => ({
-            id: v.id,
-            sku: `SKU-${v.id.slice(-6).toUpperCase()}`,
-            variantName: v.variantName,
-            spec: `Quy cách nung củi • Tồn ${v.stockQuantity} cái`,
-            price: v.price || 0,
-            stockQuantity: v.stockQuantity || 0,
-            isPrimary: v.images?.some((img) => img.isPrimary) || false,
-            imageUrl:
-              v.images?.find((img) => img.isPrimary)?.imageUrl ||
-              v.images?.[0]?.imageUrl ||
-              '/images/hero-vase.jpg',
-            images:
-              Array.isArray(v.images) && v.images.length > 0
-                ? v.images
-                : [
-                    {
-                      id: `img-${v.id}`,
-                      imageUrl:
-                        v.images?.find((img) => img.isPrimary)?.imageUrl ||
-                        v.images?.[0]?.imageUrl ||
-                        '/images/hero-vase.jpg',
-                      isPrimary: true,
-                      displayOrder: 0,
-                    },
-                  ],
-          }));
-
-          return {
-            id: p.id,
-            code: `PRD-${p.id.slice(-6).toUpperCase()}`,
-            name: p.name,
-            categoryId: p.categoryId,
-            categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
-            description: p.description || 'Cốt đất sét thô nung nhiệt cao 1300°C.',
-            isActive: p.isActive !== false,
-            isReturnable: p.isReturnable ?? true,
-            glbUrl: p.glbUrl || '',
-            widthCm: p.widthCm ?? '',
-            heightCm: p.heightCm ?? '',
-            depthCm: p.depthCm ?? '',
-            has3D: Boolean(p.has3D ?? p.glbUrl),
-            glazeType: p.category?.name || 'Men tro tự nhiên',
-            primaryImage: variants[0]?.imageUrl || '/images/hero-vase.jpg',
-            variants,
-          };
-        });
-        setProducts(normalized);
-        if (showToastNotice) toast.success('Đã làm mới dữ liệu tác phẩm từ máy chủ thành công!');
-      } else {
-        if (showToastNotice) toast.info('Đang hiển thị danh mục tác phẩm tiêu chuẩn.');
-      }
+      if (!prodRes?.success || !Array.isArray(prodRes.data?.products)) throw new Error('Không thể tải sản phẩm.');
+      setProducts(prodRes.data.products.map(normalizeProductFromApi));
+      if (showToastNotice) toast.success('Đã làm mới dữ liệu tác phẩm từ máy chủ thành công!');
     } catch (err) {
       console.warn('Lỗi tải sản phẩm quản trị:', err?.message);
-      if (showToastNotice) toast.warning('Chưa kết nối được máy chủ, đang dùng dữ liệu dự phòng.');
+      toast.error(extractApiErrorMessage(err, 'Không thể tải sản phẩm hoặc danh mục từ máy chủ.'));
     } finally {
       setIsRefreshing(false);
     }
@@ -1002,27 +432,8 @@ export const AdminProductsPage = () => {
 
   useEffect(() => {
     fetchCatalogData(false);
+    loadAttributeTypes();
   }, []);
-
-  // Tính toán 4 Bento Metrics
-  const metrics = useMemo(() => {
-    const totalProducts = products.length;
-    const activeProducts = products.filter((p) => p.isActive).length;
-    const totalVariants = products.reduce((acc, p) => acc + (p.variants?.length || 0), 0);
-    const lowStockCount = products.reduce(
-      (acc, p) => acc + (p.variants?.filter((v) => v.stockQuantity <= 3).length || 0),
-      0
-    );
-    const activePercent = totalProducts > 0 ? ((activeProducts / totalProducts) * 100).toFixed(1) : '100';
-
-    return {
-      totalProducts,
-      activeProducts,
-      totalVariants,
-      lowStockCount,
-      activePercent,
-    };
-  }, [products]);
 
   // Bộ lọc sản phẩm
   const filteredProducts = useMemo(() => {
@@ -1031,12 +442,12 @@ export const AdminProductsPage = () => {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchName = p.name.toLowerCase().includes(q);
-        const matchCode = p.code.toLowerCase().includes(q);
-        const matchGlaze = p.glazeType?.toLowerCase().includes(q);
+        const matchCode = p.id.toLowerCase().includes(q);
+
         const matchVariant = p.variants?.some(
-          (v) => v.variantName.toLowerCase().includes(q) || v.sku.toLowerCase().includes(q)
+          (v) => v.variantName.toLowerCase().includes(q) || v.id.toLowerCase().includes(q)
         );
-        if (!matchName && !matchCode && !matchGlaze && !matchVariant) return false;
+        if (!matchName && !matchCode && !matchVariant) return false;
       }
 
       // 2. Danh mục
@@ -1048,14 +459,9 @@ export const AdminProductsPage = () => {
       if (statusFilter === 'ACTIVE' && !p.isActive) return false;
       if (statusFilter === 'DRAFT' && p.isActive) return false;
 
-      // 4. Cốt đất & men nung
-      if (glazeFilter !== 'ALL' && !p.glazeType?.toLowerCase().includes(glazeFilter.toLowerCase())) {
-        return false;
-      }
-
       return true;
     });
-  }, [products, searchQuery, selectedCategory, statusFilter, glazeFilter]);
+  }, [products, searchQuery, selectedCategory, statusFilter]);
 
   // Phân trang sản phẩm chuẩn Master Table
   const [currentPage, setCurrentPage] = useState(1);
@@ -1082,7 +488,7 @@ export const AdminProductsPage = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedCategory, statusFilter, glazeFilter]);
+  }, [searchQuery, selectedCategory, statusFilter]);
 
   // Toggle mở/đóng xem biến thể của một sản phẩm
   const toggleExpand = (productId) => {
@@ -1095,19 +501,21 @@ export const AdminProductsPage = () => {
   const toggleProductActive = async (product) => {
     const nextActive = !product.isActive;
     try {
-      await productApi.adminUpdateProduct(product.id, { isActive: nextActive });
-    } catch (e) {
-      // Tiếp tục cập nhật UI lạc quan
+      const res = await productApi.adminUpdateProduct(product.id, { isActive: nextActive });
+      const serverActive = requireSavedRecord(res, product.id).isActive;
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, isActive: serverActive } : p))
+      );
+      toast.success(
+        serverActive
+          ? `Đã kích hoạt hiển thị tác phẩm "${product.name}" lên gian hàng!`
+          : `Đã tạm ẩn tác phẩm "${product.name}" khỏi storefront.`
+      );
+    } catch (err) {
+      toast.error(
+        extractApiErrorMessage(err, `Không thể cập nhật trạng thái bán cho "${product.name}".`)
+      );
     }
-
-    setProducts((prev) =>
-      prev.map((p) => (p.id === product.id ? { ...p, isActive: nextActive } : p))
-    );
-    toast.success(
-      nextActive
-        ? `Đã kích hoạt hiển thị tác phẩm "${product.name}" lên gian hàng!`
-        : `Đã tạm ẩn tác phẩm "${product.name}" khỏi storefront.`
-    );
   };
 
   // ==========================================
@@ -1116,18 +524,22 @@ export const AdminProductsPage = () => {
   const openCreateProductModal = () => {
     setEditingProduct(null);
     setProductFormName('');
-    setProductFormCategory(categories[0]?.id || 'cat-am-chen');
+    setProductFormCategory(categories[0]?.id || '');
     setProductFormDesc('');
     setProductFormActive(true);
     setProductFormIsReturnable(true);
-    setProductFormGlaze('Men tro củi tự nhiên');
-    setProductFormInitialPrice(1850000);
-    setProductFormInitialStock(12);
-    setProductFormImage('https://lh3.googleusercontent.com/aida/ALJJyrCj3047l_YGdYP2wNd8zbl71YC1xUloEJlfYZ4w_bhScS3WvRscuM7zvYThL_TNZMlZO9LHG2oKub0RMyAcPgL_DIDRt8dbqaAbelnAzfLfTYpx2_qORT6qXe0hMZmrYr_AVLVMnD5zvb5fjKyHqji8oSaYv7jYCdPMb871pEj9sDDWPXkXe3M4OSFNL9tApWoMzwEx96uQ8Z-trjEl7RTZm7vh4c_14W5PAKnQqe7WpiN4a-NHWKW10263');
+    setProductFormInitialPrice('');
+    setProductFormInitialStock(0);
+    setProductFormImage('');
     setProductFormGlbUrl('');
     setProductFormWidthCm('');
     setProductFormHeightCm('');
     setProductFormDepthCm('');
+    setProductAttrSelection({});
+    setProductInitialVariantAttrSelection({});
+    if (attrTypesError || (productAttrTypes.length === 0 && variantAttrTypes.length === 0)) {
+      loadAttributeTypes();
+    }
     setIsProductModalOpen(true);
   };
 
@@ -1138,19 +550,50 @@ export const AdminProductsPage = () => {
     setProductFormDesc(product.description || '');
     setProductFormActive(product.isActive);
     setProductFormIsReturnable(product.isReturnable !== false);
-    setProductFormGlaze(product.glazeType || 'Men tro củi tự nhiên');
     setProductFormGlbUrl(product.glbUrl || '');
     setProductFormWidthCm(product.widthCm ?? '');
     setProductFormHeightCm(product.heightCm ?? '');
     setProductFormDepthCm(product.depthCm ?? '');
+    setProductAttrSelection(buildAttributeSelectionMap(product.attributes));
+    setProductInitialVariantAttrSelection({});
+    if (attrTypesError || productAttrTypes.length === 0) {
+      loadAttributeTypes();
+    }
     setIsProductModalOpen(true);
   };
 
   const handleSaveProduct = async (e) => {
     e.preventDefault();
+    if (isSavingProduct) return;
     if (!productFormName.trim()) {
       toast.warning('Vui lòng nhập tên tác phẩm gốm sứ nghệ thuật!');
       return;
+    }
+    if (!productFormCategory || (!editingProduct && !productFormImage.trim())) {
+      toast.warning('Vui lòng chọn danh mục và cung cấp ảnh ban đầu khi tạo sản phẩm.');
+      return;
+    }
+
+    const missingProductAttr = findMissingRequiredAttributeGroup(
+      productAttrTypes,
+      productAttrSelection
+    );
+    if (missingProductAttr) {
+      toast.warning(`Vui lòng chọn thuộc tính bắt buộc: ${missingProductAttr.displayName}.`);
+      return;
+    }
+
+    if (!editingProduct) {
+      const missingVariantAttr = findMissingRequiredAttributeGroup(
+        variantAttrTypes,
+        productInitialVariantAttrSelection
+      );
+      if (missingVariantAttr) {
+        toast.warning(
+          `Vui lòng chọn thuộc tính biến thể bắt buộc: ${missingVariantAttr.displayName}.`
+        );
+        return;
+      }
     }
 
     const normalizedGlbUrl = productFormGlbUrl.trim() || null;
@@ -1158,10 +601,10 @@ export const AdminProductsPage = () => {
     const normalizedHeightCm = productFormHeightCm !== '' && Number(productFormHeightCm) > 0 ? Number(productFormHeightCm) : null;
     const normalizedDepthCm = productFormDepthCm !== '' && Number(productFormDepthCm) > 0 ? Number(productFormDepthCm) : null;
 
-    if (editingProduct) {
-      // 1. Chỉnh sửa sản phẩm hiện tại
-      try {
-        await productApi.adminUpdateProduct(editingProduct.id, {
+    setIsSavingProduct(true);
+    try {
+      if (editingProduct) {
+        const updatePayload = {
           name: productFormName.trim(),
           categoryId: productFormCategory,
           description: productFormDesc.trim(),
@@ -1171,43 +614,25 @@ export const AdminProductsPage = () => {
           widthCm: normalizedWidthCm,
           heightCm: normalizedHeightCm,
           depthCm: normalizedDepthCm,
-        });
-      } catch (err) {
-        toast.error(err?.response?.data?.message || 'Cập nhật tác phẩm thất bại, vui lòng kiểm tra lại dữ liệu!');
-        return;
-      }
+        };
 
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === editingProduct.id
-            ? {
-                ...p,
-                name: productFormName.trim(),
-                categoryId: productFormCategory,
-                categoryName:
-                  categories.find((c) => c.id === productFormCategory)?.name || p.categoryName,
-                description: productFormDesc.trim(),
-                isActive: productFormActive,
-                isReturnable: productFormIsReturnable,
-                glbUrl: normalizedGlbUrl || '',
-                widthCm: normalizedWidthCm ?? '',
-                heightCm: normalizedHeightCm ?? '',
-                depthCm: normalizedDepthCm ?? '',
-                has3D: Boolean(normalizedGlbUrl),
-                glazeType: productFormGlaze,
-              }
-            : p
-        )
-      );
-      toast.success(`Đã cập nhật tác phẩm "${productFormName}"!`);
-    } else {
-      // 2. Tạo mới sản phẩm
-      const selectedCat = categories.find((c) => c.id === productFormCategory);
-      let createdId = `prd-${Date.now().toString().slice(-4)}`;
-      const newSku = `PRD-GMC-${Date.now().toString().slice(-4)}`;
+        if (!attrTypesError && (productAttrTypes.length > 0 || editingProduct.attributes?.length > 0)) {
+          updatePayload.attributes = buildAttributesPayload({
+            types: productAttrTypes,
+            selectionMap: productAttrSelection,
+            existingAttributes: editingProduct.attributes,
+            isCreating: false,
+          });
+          if (!updatePayload.attributes.length) delete updatePayload.attributes;
+        }
 
-      try {
-        const res = await productApi.adminCreateProduct({
+        const res = await productApi.adminUpdateProduct(editingProduct.id, updatePayload);
+        const savedProduct = normalizeProductFromApi(requireSavedRecord(res, editingProduct.id));
+        setProducts(prev => prev.map(p => p.id === savedProduct.id ? savedProduct : p));
+        toast.success(`Đã cập nhật tác phẩm "${productFormName.trim()}"!`);
+        setIsProductModalOpen(false);
+      } else {
+        const createPayload = {
           name: productFormName.trim(),
           categoryId: productFormCategory,
           description: productFormDesc.trim(),
@@ -1217,245 +642,117 @@ export const AdminProductsPage = () => {
           heightCm: normalizedHeightCm,
           depthCm: normalizedDepthCm,
           initialVariant: {
-            variantName: 'Bản Tiêu Chuẩn Nung Củi',
-            price: Number(productFormInitialPrice) || 1200000,
-            stockQuantity: Number(productFormInitialStock) || 10,
-            initialImage: {
-              imageUrl: productFormImage,
-              isPrimary: true,
-              displayOrder: 0,
-            },
+            variantName: 'Mặc định',
+            price: Number(productFormInitialPrice),
+            stockQuantity: Number(productFormInitialStock),
+            initialImage: { imageUrl: productFormImage.trim(), isPrimary: true, displayOrder: 0 },
           },
-        });
-        if (res?.data?.id) createdId = res.data.id;
-      } catch (err) {
-        toast.error(err?.response?.data?.message || 'Tạo tác phẩm mới thất bại, vui lòng kiểm tra lại dữ liệu!');
-        return;
+        };
+        const attributes = buildAttributesPayload({ types: productAttrTypes, selectionMap: productAttrSelection, isCreating: true });
+        const variantAttributes = buildAttributesPayload({ types: variantAttrTypes, selectionMap: productInitialVariantAttrSelection, isCreating: true });
+        if (attributes.length) createPayload.attributes = attributes;
+        if (variantAttributes.length) createPayload.initialVariant.attributes = variantAttributes;
+        const created = normalizeProductFromApi(requireSavedRecord(await productApi.adminCreateProduct(createPayload)));
+        setProducts(prev => [created, ...prev]);
+        setExpandedProducts(prev => [created.id, ...prev]);
+        toast.success('Đã tạo sản phẩm thành công.');
+        setIsProductModalOpen(false);
       }
-
-      const newProductObj = {
-        id: createdId,
-        code: createdId.startsWith('prd-') ? newSku : `PRD-${createdId.slice(-6).toUpperCase()}`,
-        name: productFormName.trim(),
-        categoryId: productFormCategory,
-        categoryName: selectedCat?.name || 'Tác phẩm gốm sứ nghệ thuật',
-        description: productFormDesc.trim(),
-        isActive: productFormActive,
-        isReturnable: productFormIsReturnable,
-        glbUrl: normalizedGlbUrl || '',
-        widthCm: normalizedWidthCm ?? '',
-        heightCm: normalizedHeightCm ?? '',
-        depthCm: normalizedDepthCm ?? '',
-        has3D: Boolean(normalizedGlbUrl),
-        glazeType: productFormGlaze,
-        primaryImage: productFormImage,
-        variants: [
-          {
-            id: `var-${Date.now().toString().slice(-4)}`,
-            sku: `GMC-${Date.now().toString().slice(-4)}-TC`,
-            variantName: 'Bản Tiêu Chuẩn Nung Củi',
-            spec: 'Quy cách mộc bản xuất xưởng',
-            price: Number(productFormInitialPrice) || 1200000,
-            stockQuantity: Number(productFormInitialStock) || 10,
-            isPrimary: true,
-            imageUrl: productFormImage,
-          },
-        ],
-      };
-
-      setProducts((prev) => [newProductObj, ...prev]);
-      setExpandedProducts((prev) => [createdId, ...prev]);
-      toast.success(`Đã khai hỏa tác phẩm mới: "${productFormName}"!`);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Không thể lưu sản phẩm.'));
+    } finally {
+      setIsSavingProduct(false);
     }
-
-    setIsProductModalOpen(false);
   };
 
-  // ==========================================
-  // XỬ LÝ MỞ / ĐÓNG FORM BIẾN THỂ (VARIANT)
-  // ==========================================
   const openCreateVariantDrawer = (product) => {
     setParentProductForVariant(product);
     setEditingVariant(null);
     setVariantNameInput('');
-    setVariantSkuInput(`GMC-${product.code?.slice(-4) || '2401'}-NEW`);
-    setVariantPriceInput(1850000);
-    setVariantStockInput(10);
-    setVariantSpecInput('Quy cách thủ công tiêu chuẩn');
-    setVariantImageInput(product.primaryImage || SAMPLE_STUDIO_MEDIA.angles.front);
-    setVariantIsPrimary(false);
-    setVariantMedia({
-      angles: {
-        front: product.primaryImage || SAMPLE_STUDIO_MEDIA.angles.front,
-        left: SAMPLE_STUDIO_MEDIA.angles.left,
-        back: SAMPLE_STUDIO_MEDIA.angles.back,
-        right: SAMPLE_STUDIO_MEDIA.angles.right,
-      },
-      details: [...SAMPLE_STUDIO_MEDIA.details],
-      video: SAMPLE_STUDIO_MEDIA.video,
-    });
+    setVariantPriceInput('');
+    setVariantStockInput(0);
+    setVariantImageInput('');
+    setVariantAttrSelection({});
+    if (attrTypesError || variantAttrTypes.length === 0) loadAttributeTypes();
     setIsVariantDrawerOpen(true);
-  };
-
-  const buildVariantMedia = (variant) => {
-    if (variant?.media) return { ...variant.media };
-    const baseAngles = {
-      front: variant?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.front,
-      left: variant?.images?.[1]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.left,
-      back: variant?.images?.[2]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.back,
-      right: variant?.images?.[3]?.imageUrl || SAMPLE_STUDIO_MEDIA.angles.right,
-    };
-    const baseDetails =
-      variant?.images && variant.images.length > 4
-        ? variant.images.slice(4).map((img, idx) => ({
-            id: img.id || `dt-${idx}`,
-            url: img.imageUrl,
-            caption: `Chi tiết ${idx + 1}`,
-          }))
-        : [...SAMPLE_STUDIO_MEDIA.details];
-    const baseVideo = variant?.video || SAMPLE_STUDIO_MEDIA.video;
-    return { angles: baseAngles, details: baseDetails, video: baseVideo };
   };
 
   const openEditVariantDrawer = (product, variant) => {
     setParentProductForVariant(product);
     setEditingVariant(variant);
     setVariantNameInput(variant.variantName);
-    setVariantSkuInput(variant.sku);
     setVariantPriceInput(variant.price);
     setVariantStockInput(variant.stockQuantity);
-    setVariantSpecInput(variant.spec || 'Dung tích chuẩn');
-    setVariantImageInput(variant.imageUrl || product.primaryImage);
-    setVariantIsPrimary(variant.isPrimary || false);
-    setVariantMedia(buildVariantMedia(variant));
+    setVariantImageInput('');
+    setVariantAttrSelection(buildAttributeSelectionMap(variant.attributes));
+    if (attrTypesError || variantAttrTypes.length === 0) loadAttributeTypes();
     setIsVariantDrawerOpen(true);
   };
 
   const handleSaveVariant = async (e) => {
     e.preventDefault();
-    if (!parentProductForVariant) return;
-
+    if (!parentProductForVariant || isSavingVariant) return;
     if (!variantNameInput.trim()) {
-      toast.warning('Vui lòng nhập tên biến thể quy cách!');
+      toast.warning('Vui lòng nhập tên biến thể.');
       return;
     }
-
-    const priceNum = Math.max(0, Number(variantPriceInput) || 0);
-    const stockNum = Math.max(0, Number(variantStockInput) || 0);
-    const effectiveImageUrl = variantMedia?.angles?.front || variantImageInput || parentProductForVariant.primaryImage;
-
-    if (editingVariant) {
-      // Chỉnh sửa biến thể
-      try {
-        await productApi.adminUpdateVariant(editingVariant.id, {
-          variantName: variantNameInput.trim(),
-          price: priceNum,
-          stockQuantity: stockNum,
-        });
-      } catch (err) {
-        // Optimistic
-      }
-
-      setProducts((prev) =>
-        prev.map((p) => {
-          if (p.id !== parentProductForVariant.id) return p;
-          const updatedVars = (p.variants || []).map((v) => {
-            if (v.id === editingVariant.id) {
-              return {
-                ...v,
-                variantName: variantNameInput.trim(),
-                price: priceNum,
-                stockQuantity: stockNum,
-                spec: variantSpecInput.trim(),
-                isPrimary: variantIsPrimary,
-                imageUrl: effectiveImageUrl,
-                media: variantMedia,
-              };
-            }
-            return variantIsPrimary ? { ...v, isPrimary: false } : v;
-          });
-          return { ...p, variants: updatedVars };
-        })
-      );
-      toast.success(`Đã cập nhật biến thể "${variantNameInput}"!`);
-    } else {
-      // Thêm mới biến thể
-      const newVarId = `var-${Date.now().toString().slice(-4)}`;
-      const newVarObj = {
-        id: newVarId,
-        sku: variantSkuInput || `GMC-VAR-${Date.now().toString().slice(-4)}`,
-        variantName: variantNameInput.trim(),
-        price: priceNum,
-        stockQuantity: stockNum,
-        spec: variantSpecInput.trim(),
-        isPrimary: variantIsPrimary,
-        imageUrl: effectiveImageUrl,
-        media: variantMedia,
-      };
-
-      try {
-        await productApi.adminCreateVariant(parentProductForVariant.id, {
-          variantName: variantNameInput.trim(),
-          price: priceNum,
-          stockQuantity: stockNum,
-          initialImage: {
-            imageUrl: effectiveImageUrl,
-            isPrimary: variantIsPrimary,
-            displayOrder: 0,
-          },
-        });
-      } catch (err) {
-        // Optimistic
-      }
-
-      setProducts((prev) =>
-        prev.map((p) => {
-          if (p.id !== parentProductForVariant.id) return p;
-          let currentVars = p.variants || [];
-          if (variantIsPrimary) {
-            currentVars = currentVars.map((v) => ({ ...v, isPrimary: false }));
-          }
-          return {
-            ...p,
-            variants: [...currentVars, newVarObj],
-          };
-        })
-      );
-      toast.success(`Đã bổ sung biến thể "${variantNameInput}" cho tác phẩm!`);
+    const missing = findMissingRequiredAttributeGroup(variantAttrTypes, variantAttrSelection);
+    if (missing) {
+      toast.warning(`Vui lòng chọn thuộc tính bắt buộc: ${missing.displayName}.`);
+      return;
     }
-
-    setIsVariantDrawerOpen(false);
+    const payload = {
+      variantName: variantNameInput.trim(),
+      price: Number(variantPriceInput),
+      stockQuantity: Number(variantStockInput),
+    };
+    if (!attrTypesError) {
+      const attributes = buildAttributesPayload({
+        types: variantAttrTypes,
+        selectionMap: variantAttrSelection,
+        existingAttributes: editingVariant?.attributes,
+        isCreating: !editingVariant,
+      });
+      if (attributes.length) payload.attributes = attributes;
+    }
+    if (!editingVariant && variantImageInput.trim()) {
+      payload.initialImage = { imageUrl: variantImageInput.trim(), isPrimary: true, displayOrder: 0 };
+    }
+    setIsSavingVariant(true);
+    try {
+      const result = editingVariant
+        ? await productApi.adminUpdateVariant(editingVariant.id, payload)
+        : await productApi.adminCreateVariant(parentProductForVariant.id, payload);
+      const saved = normalizeVariantFromApi(requireSavedRecord(result, editingVariant?.id));
+      setProducts(prev => prev.map(p => p.id !== parentProductForVariant.id ? p : {
+        ...p,
+        variants: editingVariant ? p.variants.map(v => v.id === saved.id ? saved : v) : [...p.variants, saved],
+      }));
+      toast.success(editingVariant ? 'Đã cập nhật biến thể.' : 'Đã thêm biến thể.');
+      setIsVariantDrawerOpen(false);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Không thể lưu biến thể.'));
+    } finally {
+      setIsSavingVariant(false);
+    }
   };
 
-  // ==========================================
-  // XỬ LÝ ALBUM ẢNH BIẾN THỂ (VARIANT IMAGES)
-  // Kết nối Backend: createVariantImage & updateVariantImage
-  // ==========================================
   const openVariantImagesModal = (product, variant) => {
+    const realImages = Array.isArray(variant.images) ? variant.images : [];
     const enrichedVariant = {
       ...variant,
-      images:
-        Array.isArray(variant.images) && variant.images.length > 0
-          ? variant.images
-          : [
-              {
-                id: `img-${variant.id}-1`,
-                imageUrl: variant.imageUrl || product.primaryImage || '/images/hero-vase.jpg',
-                isPrimary: true,
-                displayOrder: 0,
-              },
-            ],
+      images: realImages,
     };
     setSelectedVariantForImages({ product, variant: enrichedVariant });
     setNewImageUrl('');
-    setNewImageIsPrimary(false);
-    setNewImageOrder(enrichedVariant.images.length);
+    setNewImageIsPrimary(realImages.length === 0);
+    setNewImageOrder(realImages.length);
     setIsImagesModalOpen(true);
   };
 
   const handleCreateVariantImage = async (e) => {
     e.preventDefault();
-    if (!selectedVariantForImages) return;
+    if (!selectedVariantForImages || isSubmittingImage) return;
     if (!newImageUrl || !newImageUrl.trim()) {
       toast.warning('Vui lòng chọn hoặc nạp hình ảnh từ thiết bị trước khi lưu!');
       return;
@@ -1463,15 +760,6 @@ export const AdminProductsPage = () => {
 
     setIsSubmittingImage(true);
     const { product, variant } = selectedVariantForImages;
-
-    // Kiểm tra nếu là variant mock (chưa có trong CSDL)
-    if (String(variant.id).startsWith('var-') || String(product.id).startsWith('prd-')) {
-      toast.warning(
-        'Đây là sản phẩm mẫu giao diện chưa lưu trong CSDL máy chủ. Vui lòng bấm nút "Làm mới" hoặc chọn tác phẩm thật đã tạo trong CSDL để lưu ảnh vĩnh viễn!'
-      );
-      setIsSubmittingImage(false);
-      return;
-    }
 
     const newImgData = {
       imageUrl: newImageUrl.trim(),
@@ -1481,27 +769,17 @@ export const AdminProductsPage = () => {
 
     try {
       const res = await productApi.adminCreateImage(variant.id, newImgData);
-      const savedImage = res?.data || { id: res?.data?.id || `img-${Date.now()}`, ...newImgData };
+      const savedImage = requireSavedRecord(res);
       toast.success('Đã lưu ảnh mới vào CSDL PostgreSQL thành công!');
 
-      const createdImageObj = {
-        id: savedImage.id,
-        imageUrl: savedImage.imageUrl || newImgData.imageUrl,
-        isPrimary: Boolean(savedImage.isPrimary ?? newImageIsPrimary),
-        displayOrder: Number(savedImage.displayOrder ?? newImageOrder) || 0,
-      };
-
-      const updatedImages = newImageIsPrimary
-        ? [
-            ...variant.images.map((img) => ({ ...img, isPrimary: false })),
-            createdImageObj,
-          ]
-        : [...variant.images, createdImageObj];
+      const existingImages = savedImage.isPrimary
+        ? variant.images.map((img) => ({ ...img, isPrimary: false }))
+        : variant.images;
+      const updatedImages = [...existingImages, savedImage].sort((a, b) => a.displayOrder - b.displayOrder);
 
       const updatedVariant = {
         ...variant,
-        imageUrl: newImageIsPrimary ? createdImageObj.imageUrl : variant.imageUrl,
-        isPrimary: newImageIsPrimary ? true : variant.isPrimary,
+        imageUrl: savedImage.isPrimary || !variant.images.length ? savedImage.imageUrl : variant.imageUrl,
         images: updatedImages,
       };
 
@@ -1512,7 +790,7 @@ export const AdminProductsPage = () => {
           if (p.id !== product.id) return p;
           return {
             ...p,
-            primaryImage: newImageIsPrimary ? createdImageObj.imageUrl : p.primaryImage,
+            primaryImage: p.variants[0]?.id === variant.id ? updatedVariant.imageUrl : p.primaryImage,
             variants: p.variants.map((v) => (v.id === variant.id ? updatedVariant : v)),
           };
         })
@@ -1530,7 +808,7 @@ export const AdminProductsPage = () => {
       if (err?.response?.status === 413) {
         errorMsg = 'Ảnh quá lớn vượt quá giới hạn của máy chủ. Vui lòng chọn ảnh nhẹ hơn.';
       } else if (err?.response?.status === 401 || err?.response?.status === 403) {
-        errorMsg = 'Bạn cần đăng nhập tài khoản Quản trị viên (admin@ceramic.com) để thao tác trên CSDL!';
+        errorMsg = 'Tài khoản hiện tại không có quyền quản lý ảnh biến thể.';
       } else if (err?.response?.status === 404) {
         errorMsg = 'Không tìm thấy phân loại sản phẩm này trong CSDL!';
       } else if (err?.response?.data?.message) {
@@ -1547,17 +825,16 @@ export const AdminProductsPage = () => {
     const { product, variant } = selectedVariantForImages;
 
     try {
-      await productApi.adminUpdateImage(image.id, { isPrimary: true });
+      const savedImage = requireSavedRecord(await productApi.adminUpdateImage(image.id, { isPrimary: true }), image.id);
       toast.success('Đã cập nhật ảnh chính trong CSDL thành công!');
 
-      const updatedImages = variant.images.map((img) => ({
-        ...img,
-        isPrimary: img.id === image.id,
-      }));
+      const updatedImages = variant.images.map((img) => (
+        img.id === savedImage.id ? { ...img, ...savedImage } : { ...img, isPrimary: false }
+      ));
 
       const updatedVariant = {
         ...variant,
-        imageUrl: image.imageUrl,
+        imageUrl: savedImage.imageUrl,
         images: updatedImages,
       };
 
@@ -1568,7 +845,7 @@ export const AdminProductsPage = () => {
           if (p.id !== product.id) return p;
           return {
             ...p,
-            primaryImage: image.imageUrl,
+            primaryImage: p.variants[0]?.id === variant.id ? savedImage.imageUrl : p.primaryImage,
             variants: p.variants.map((v) => (v.id === variant.id ? updatedVariant : v)),
           };
         })
@@ -1579,18 +856,24 @@ export const AdminProductsPage = () => {
     }
   };
 
-  const handleUpdateImageOrder = async (image, newOrder) => {
+  const handleUpdateImageOrder = async (image, input) => {
     if (!selectedVariantForImages) return;
     const { product, variant } = selectedVariantForImages;
-    const orderNum = Number(newOrder) || 0;
+    const orderNum = input.valueAsNumber;
+    if (orderNum === image.displayOrder) return;
+    if (!Number.isInteger(orderNum) || orderNum < 0) {
+      input.value = image.displayOrder;
+      toast.warning('Thứ tự ảnh phải là số nguyên không âm.');
+      return;
+    }
 
     try {
-      await productApi.adminUpdateImage(image.id, { displayOrder: orderNum });
+      const savedImage = requireSavedRecord(await productApi.adminUpdateImage(image.id, { displayOrder: orderNum }), image.id);
       toast.success(`Đã cập nhật thứ tự hiển thị #${orderNum} trong CSDL!`);
 
       const updatedImages = variant.images.map((img) =>
-        img.id === image.id ? { ...img, displayOrder: orderNum } : img
-      );
+        img.id === image.id ? { ...img, ...savedImage } : img
+      ).sort((a, b) => a.displayOrder - b.displayOrder);
 
       const updatedVariant = {
         ...variant,
@@ -1609,6 +892,7 @@ export const AdminProductsPage = () => {
         })
       );
     } catch (err) {
+      input.value = image.displayOrder;
       const errorMsg = err?.response?.data?.message || 'Không thể cập nhật thứ tự ảnh trên máy chủ';
       toast.error(errorMsg);
     }
@@ -1631,6 +915,15 @@ export const AdminProductsPage = () => {
 
         {/* Nút Thao Tác Header Chuẩn Hóa */}
         <div className="flex items-center gap-3 shrink-0">
+          <Link to={ROUTES.ADMIN.ATTRIBUTES}>
+            <AdminButton
+              variant="secondary"
+              icon="tune"
+              title="Quản lý giá trị thuộc tính sản phẩm"
+            >
+              Quản Lý Thuộc Tính
+            </AdminButton>
+          </Link>
           <AdminButton
             icon="add"
             onClick={openCreateProductModal}
@@ -1711,7 +1004,7 @@ export const AdminProductsPage = () => {
                         {/* Tác phẩm & Mã */}
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
-                            <img
+                            <CatalogThumbnail
                               src={product.primaryImage}
                               alt={product.name}
                               className="w-12 h-12 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
@@ -1725,7 +1018,7 @@ export const AdminProductsPage = () => {
                               </span>
                               <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-on-surface-variant">
                                 <span className="font-mono bg-surface-container px-1.5 py-0.2 rounded text-[10px]">
-                                  {product.code}
+                                  <span title={product.id}>#{product.id.slice(-6)}</span>
                                 </span>
                                 {product.isReturnable && (
                                   <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1 rounded font-medium">
@@ -1763,7 +1056,7 @@ export const AdminProductsPage = () => {
                               {totalStock} cái
                             </span>
                             <span className="text-[10px] text-on-surface-variant">
-                              {product.variants?.length || 0} SKU
+                            <button type="button" onClick={() => toggleExpand(product.id)} className="mt-0.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer" title={isExpanded ? 'Thu gọn danh sách biến thể' : 'Mở danh sách biến thể'}><span>{product.variants?.length || 0} SKU</span><span className="material-symbols-outlined text-[12px]">{isExpanded ? 'expand_less' : 'expand_more'}</span></button>
                             </span>
                           </div>
                         </td>
@@ -1855,8 +1148,8 @@ export const AdminProductsPage = () => {
                                   <thead className="bg-surface-container-low/40 text-on-surface-variant font-label uppercase text-[10px] tracking-wider border-b border-outline-variant/20">
                                     <tr>
                                       <th className="py-2.5 px-3 font-semibold">Tên Biến Thể</th>
-                                      <th className="py-2.5 px-3 font-semibold">Mã SKU</th>
-                                      <th className="py-2.5 px-3 font-semibold">Quy Cách / Men</th>
+                                      <th className="py-2.5 px-3 font-semibold">ID biến thể</th>
+                                      <th className="py-2.5 px-3 font-semibold">Thuộc Tính</th>
                                       <th className="py-2.5 px-3 font-semibold text-right">Đơn Giá</th>
                                       <th className="py-2.5 px-3 font-semibold text-center">Tồn Kho</th>
                                       <th className="py-2.5 px-3 font-semibold text-right">Thao Tác</th>
@@ -1870,7 +1163,7 @@ export const AdminProductsPage = () => {
                                       >
                                         <td className="py-2.5 px-3">
                                           <div className="flex items-center gap-2.5">
-                                            <img
+                                            <CatalogThumbnail
                                               src={variant.imageUrl}
                                               alt={variant.variantName}
                                               className="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0"
@@ -1881,10 +1174,29 @@ export const AdminProductsPage = () => {
                                           </div>
                                         </td>
                                         <td className="py-2.5 px-3 font-mono text-[11px] text-on-surface-variant">
-                                          {variant.sku}
+                                          <span title={variant.id}>#{variant.id.slice(-6)}</span>
                                         </td>
                                         <td className="py-2.5 px-3 text-[11px] text-on-surface-variant">
-                                          {variant.spec}
+                                          {Array.isArray(variant.attributes) && variant.attributes.length > 0 ? (
+                                            <div className="flex flex-wrap gap-1 max-w-[260px]">
+                                              {variant.attributes.flatMap((grp) =>
+                                                (grp.values || []).map((val) => (
+                                                  <span
+                                                    key={`${grp.typeCode}-${val.id}`}
+                                                    className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                                                      val.isActive === false
+                                                        ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                                        : 'bg-surface-container-low border-outline-variant/40 text-on-surface'
+                                                    }`}
+                                                  >
+                                                    {val.displayName}
+                                                  </span>
+                                                ))
+                                              )}
+                                            </div>
+                                          ) : (
+                                            <span className="text-on-surface-variant/60 italic">—</span>
+                                          )}
                                         </td>
                                         <td className="py-2.5 px-3 text-right font-medium text-on-surface">
                                           {formatCurrency(variant.price)}
@@ -1910,6 +1222,9 @@ export const AdminProductsPage = () => {
                                             >
                                               <span className="material-symbols-outlined text-[17px]">visibility</span>
                                             </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => openVariantImagesModal(product, variant)} className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors inline-flex items-center justify-center cursor-pointer" title="Quản lý ảnh biến thể"><span className="material-symbols-outlined text-[17px]">photo_library</span></button>
                                             <button
                                               type="button"
                                               onClick={() => openEditVariantDrawer(product, variant)}
@@ -2053,36 +1368,21 @@ export const AdminProductsPage = () => {
               </div>
 
               {/* Danh mục */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5 font-label">
-                    Danh Mục Tác Phẩm *
-                  </label>
-                  <select
-                    value={productFormCategory}
-                    onChange={(e) => setProductFormCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-surface-container-low/70 border border-outline-variant/60 rounded-md text-xs text-on-surface focus:outline-none focus:border-primary font-medium cursor-pointer"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5 font-label">
-                    Cốt Đất &amp; Men Nung
-                  </label>
-                  <input
-                    type="text"
-                    value={productFormGlaze}
-                    onChange={(e) => setProductFormGlaze(e.target.value)}
-                    placeholder="VD: Men tro củi tự nhiên"
-                    className="w-full px-3.5 py-2.5 bg-surface-container-low/70 border border-outline-variant/60 rounded-md text-xs text-on-surface focus:outline-none focus:border-primary font-medium"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5 font-label">
+                  Danh Mục Tác Phẩm *
+                </label>
+                <select
+                  value={productFormCategory}
+                  onChange={(e) => setProductFormCategory(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-surface-container-low/70 border border-outline-variant/60 rounded-md text-xs text-on-surface focus:outline-none focus:border-primary font-medium cursor-pointer"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Mô tả */}
@@ -2115,6 +1415,8 @@ export const AdminProductsPage = () => {
                       </label>
                       <input
                         type="number"
+                        min={0}
+                        required
                         value={productFormInitialPrice}
                         onChange={(e) => setProductFormInitialPrice(e.target.value)}
                         className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded-md text-xs font-mono font-semibold focus:outline-none focus:border-primary"
@@ -2126,6 +1428,7 @@ export const AdminProductsPage = () => {
                       </label>
                       <input
                         type="number"
+                        min={0}
                         value={productFormInitialStock}
                         onChange={(e) => setProductFormInitialStock(e.target.value)}
                         className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant/60 rounded-md text-xs font-mono font-semibold focus:outline-none focus:border-primary"
@@ -2139,11 +1442,35 @@ export const AdminProductsPage = () => {
                     onChange={setProductFormImage}
                     helpText="Ảnh sẽ làm đại diện chính của mẻ tác phẩm gốm sứ nghệ thuật."
                   />
+                  <AttributeSelectorSection
+                    title="Thuộc tính biến thể ban đầu"
+                    subtitle="Các thuộc tính cấp biến thể (VARIANT) cho phiên bản đầu tiên"
+                    types={variantAttrTypes}
+                    selectionMap={productInitialVariantAttrSelection}
+                    onChange={setProductInitialVariantAttrSelection}
+                    isLoading={isLoadingAttrTypes}
+                    error={attrTypesError}
+                    onRetry={loadAttributeTypes}
+                    compact
+                  />
                 </div>
               )}
 
+              {/* Thuộc tính sản phẩm (scope PRODUCT) */}
+              <AttributeSelectorSection
+                title="Thuộc tính sản phẩm"
+                subtitle="Chỉ hiển thị các nhóm thuộc tính cấp PRODUCT từ hệ thống"
+                types={productAttrTypes}
+                selectionMap={productAttrSelection}
+                onChange={setProductAttrSelection}
+                existingAttributes={editingProduct?.attributes || []}
+                isLoading={isLoadingAttrTypes}
+                error={attrTypesError}
+                onRetry={loadAttributeTypes}
+              />
+
               {/* Kích hoạt bán */}
-              <div className="p-3.5 rounded-md bg-surface-container-low/50 border border-outline-variant/40 flex items-center justify-between">
+              {editingProduct && <div className="p-3.5 rounded-md bg-surface-container-low/50 border border-outline-variant/40 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-semibold text-on-surface font-label">
                     Mở bán ngay trên Storefront
@@ -2161,7 +1488,7 @@ export const AdminProductsPage = () => {
                   />
                   <div className="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
                 </label>
-              </div>
+              </div>}
 
               {/* Chính sách đổi trả hàng */}
               <div className="p-3.5 rounded-md bg-surface-container-low/50 border border-outline-variant/40 flex items-center justify-between">
@@ -2260,16 +1587,18 @@ export const AdminProductsPage = () => {
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/30">
                 <button
                   type="button"
+                  disabled={isSavingProduct}
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container text-xs font-semibold font-label cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container text-xs font-semibold font-label cursor-pointer disabled:opacity-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-container text-xs font-semibold font-label shadow-sm hover:shadow-md transition-all cursor-pointer"
+                  disabled={isSavingProduct}
+                  className="px-5 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-container text-xs font-semibold font-label shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {editingProduct ? 'Lưu' : 'Tạo mới'}
+                  {isSavingProduct ? 'Đang lưu...' : editingProduct ? 'Lưu' : 'Tạo mới'}
                 </button>
               </div>
             </form>
@@ -2290,7 +1619,8 @@ export const AdminProductsPage = () => {
                   {editingVariant ? 'Chỉnh Sửa Biến Thể' : 'Thêm Biến Thể Mới'}
                 </h3>
                 <p className="text-xs text-on-surface-variant font-body truncate">
-                  {parentProductForVariant.name} • <span className="font-mono">{variantSkuInput}</span>
+                  {parentProductForVariant.name}
+                  {editingVariant && <span className="font-mono" title={editingVariant.id}> • #{editingVariant.id.slice(-6)}</span>}
                 </p>
               </div>
               <button
@@ -2348,45 +1678,70 @@ export const AdminProductsPage = () => {
                     </div>
                   </div>
 
-                  {/* Quy cách phụ */}
-                  <div>
-                    <label className="block text-xs font-medium text-on-surface mb-1.5 font-body">
-                      Quy cách / Dung tích
-                    </label>
-                    <input
-                      type="text"
-                      value={variantSpecInput}
-                      onChange={(e) => setVariantSpecInput(e.target.value)}
-                      placeholder="Ví dụ: Dung tích 220ml • Men tro nung củi"
-                      className="w-full px-3.5 py-2.5 bg-surface-container-low/70 border border-outline-variant/60 rounded-md text-xs text-on-surface focus:outline-none focus:border-primary transition-colors font-body"
+                  {/* Hình ảnh biến thể */}
+                  {!editingVariant ? (
+                    <ImagePickerField
+                      id="variant-initial-image-picker"
+                      label="Ảnh Ban Đầu Biến Thể (Tùy chọn)"
+                      value={variantImageInput}
+                      onChange={setVariantImageInput}
+                      helpText="Ảnh đại diện ban đầu lưu cùng biến thể mới. Sau khi tạo có thể thêm nhiều ảnh trong Album Ảnh Biến Thể."
                     />
-                  </div>
+                  ) : (
+                    <div className="p-3.5 rounded-md bg-surface-container-low/60 border border-outline-variant/40 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="block text-xs font-semibold text-on-surface font-label">
+                          Album Ảnh Biến Thể ({editingVariant.images?.length || 0} ảnh)
+                        </span>
+                        <p className="text-[11px] text-on-surface-variant font-body">
+                          Thêm ảnh, đổi ảnh đại diện chính và sắp xếp thứ tự hiển thị trực tiếp với CSDL.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const prod = parentProductForVariant;
+                          const vari = editingVariant;
+                          setIsVariantDrawerOpen(false);
+                          openVariantImagesModal(prod, vari);
+                        }}
+                        className="px-3 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant/50 hover:border-primary text-xs font-semibold text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">photo_library</span>
+                        <span>Quản lý ảnh</span>
+                      </button>
+                    </div>
+                  )}
 
-                  {/* Bộ Media Quy Cách Biến Thể: 4 Góc Xoay Chuẩn + Ảnh Chi Tiết + Video Thực Tế */}
-                  <ProductMediaUploader
-                    media={variantMedia}
-                    onChange={(newMedia) => {
-                      setVariantMedia(newMedia);
-                      if (newMedia?.angles?.front) {
-                        setVariantImageInput(newMedia.angles.front);
-                      }
-                    }}
+                  {/* Thuộc tính biến thể (scope VARIANT) */}
+                  <AttributeSelectorSection
+                    title="Thuộc tính biến thể"
+                    subtitle="Chỉ hiển thị các nhóm thuộc tính cấp VARIANT từ hệ thống"
+                    types={variantAttrTypes}
+                    selectionMap={variantAttrSelection}
+                    onChange={setVariantAttrSelection}
+                    existingAttributes={editingVariant?.attributes || []}
+                    isLoading={isLoadingAttrTypes}
+                    error={attrTypesError}
+                    onRetry={loadAttributeTypes}
                   />
 
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/30">
                 <button
                   type="button"
+                  disabled={isSavingVariant}
                   onClick={() => setIsVariantDrawerOpen(false)}
-                  className="px-4 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container text-xs font-semibold font-label cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-surface-container-low border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container text-xs font-semibold font-label cursor-pointer disabled:opacity-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-container text-xs font-semibold font-label shadow-sm hover:shadow-md transition-all cursor-pointer"
+                  disabled={isSavingVariant}
+                  className="px-5 py-2 rounded-md bg-primary text-on-primary hover:bg-primary-container text-xs font-semibold font-label shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {editingVariant ? 'Lưu' : 'Tạo mới'}
+                  {isSavingVariant ? 'Đang lưu...' : editingVariant ? 'Lưu' : 'Tạo mới'}
                 </button>
               </div>
             </form>
@@ -2422,7 +1777,7 @@ export const AdminProductsPage = () => {
                       {selectedVariantForImages.product.name}
                     </strong>{' '}
                     • {selectedVariantForImages.variant.variantName} (
-                    <span className="font-mono text-primary font-semibold">{selectedVariantForImages.variant.sku}</span>)
+                    <span className="font-mono text-primary font-semibold" title={selectedVariantForImages.variant.id}>#{selectedVariantForImages.variant.id.slice(-6)}</span>)
                   </p>
                 </div>
               </div>
@@ -2476,7 +1831,7 @@ export const AdminProductsPage = () => {
                           type="number"
                           min={0}
                           defaultValue={img.displayOrder ?? idx}
-                          onBlur={(e) => handleUpdateImageOrder(img, e.target.value)}
+                          onBlur={(e) => handleUpdateImageOrder(img, e.currentTarget)}
                           className="w-10 px-1 py-0.5 text-center text-[11px] font-mono bg-surface-container-lowest border border-outline-variant/40 rounded"
                           title="Sửa thứ tự hiển thị (displayOrder)"
                         />
@@ -2603,8 +1958,8 @@ export const AdminProductsPage = () => {
             <div className="p-6 space-y-6 overflow-y-auto flex-1">
                 {/* Ảnh đại diện & Thông tin nhanh */}
                 <div className="flex gap-4 items-start p-4 bg-surface-container-low rounded-lg border border-outline-variant/40">
-                  <img
-                    src={selectedProductForDetail.primaryImage || '/images/hero-vase.jpg'}
+                  <CatalogThumbnail
+                    src={selectedProductForDetail.primaryImage}
                     alt={selectedProductForDetail.name}
                     className="w-24 h-24 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
                   />
@@ -2628,7 +1983,7 @@ export const AdminProductsPage = () => {
                       )}
                     </div>
                     <div className="text-on-surface-variant">
-                      <span className="font-medium">Mã tác phẩm:</span> <span className="font-mono">{selectedProductForDetail.code}</span>
+                      <span className="font-medium">ID tác phẩm:</span> <span className="font-mono">{selectedProductForDetail.id}</span>
                     </div>
                     <div className="text-on-surface-variant">
                       <span className="font-medium">Tổng biến thể:</span> {selectedProductForDetail.variants?.length || 0} SKU
@@ -2651,6 +2006,40 @@ export const AdminProductsPage = () => {
                     {selectedProductForDetail.description || 'Chưa có thông tin mô tả chi tiết cho tác phẩm gốm sứ nghệ thuật này.'}
                   </div>
                 </div>
+
+                {/* Thuộc tính ngữ nghĩa của sản phẩm */}
+                {Array.isArray(selectedProductForDetail.attributes) &&
+                  selectedProductForDetail.attributes.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-secondary font-label mb-2">
+                        Thuộc Tính Sản Phẩm
+                      </h4>
+                      <div className="p-3.5 bg-surface-container-lowest rounded-md border border-outline-variant/40 space-y-2 text-xs">
+                        {selectedProductForDetail.attributes.map((group) => (
+                          <div key={group.typeCode} className="flex items-start gap-2 flex-wrap">
+                            <span className="font-semibold text-on-surface min-w-[130px]">
+                              {group.displayName}:
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {(group.values || []).map((val) => (
+                                <span
+                                  key={val.id}
+                                  className={`px-2 py-0.5 rounded text-[11px] font-medium border ${
+                                    val.isActive === false
+                                      ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                      : 'bg-surface-container-low border-outline-variant/50 text-on-surface'
+                                  }`}
+                                >
+                                  {val.displayName}
+                                  {val.isActive === false ? ' (Ngừng dùng)' : ''}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                 {/* Mô hình 3D & WebAR */}
                 <div>
@@ -2720,15 +2109,15 @@ export const AdminProductsPage = () => {
                     {(selectedProductForDetail.variants || []).map((v) => (
                       <div key={v.id} className="p-3 bg-surface-container-low rounded-md border border-outline-variant/40 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={v.images?.[0]?.imageUrl || v.image || selectedProductForDetail.primaryImage}
+                          <CatalogThumbnail
+                            src={v.imageUrl}
                             alt={v.variantName}
                             className="w-10 h-10 rounded-md object-cover border border-outline-variant/40 shrink-0"
                           />
                           <div>
                             <div className="font-semibold text-on-surface">{v.variantName}</div>
                             <div className="text-[11px] text-on-surface-variant">
-                              Mã SKU: <span className="font-mono">{v.sku || 'N/A'}</span>
+                              ID: <span className="font-mono" title={v.id}>#{v.id.slice(-6)}</span>
                             </div>
                           </div>
                         </div>
@@ -2795,7 +2184,7 @@ export const AdminProductsPage = () => {
             <div className="px-6 py-4 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between shrink-0">
               <div>
                 <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
-                  Chi Tiết Biến Thể #{selectedVariantForDetail.variant.sku || selectedVariantForDetail.variant.id?.slice(-6).toUpperCase()}
+                  Chi Tiết Biến Thể #{selectedVariantForDetail.variant.id.slice(-6)}
                 </span>
                 <h3 className="font-headline text-lg font-bold text-on-surface mt-0.5">
                   {selectedVariantForDetail.variant.variantName}
@@ -2814,12 +2203,8 @@ export const AdminProductsPage = () => {
             <div className="p-6 space-y-6 overflow-y-auto flex-1">
                 {/* Thông tin tóm tắt biến thể */}
                 <div className="flex gap-4 items-start p-4 bg-surface-container-low rounded-lg border border-outline-variant/40">
-                  <img
-                    src={
-                      selectedVariantForDetail.variant.imageUrl ||
-                      selectedVariantForDetail.variant.images?.[0]?.imageUrl ||
-                      selectedVariantForDetail.product.primaryImage
-                    }
+                  <CatalogThumbnail
+                    src={selectedVariantForDetail.variant.imageUrl}
                     alt={selectedVariantForDetail.variant.variantName}
                     className="w-24 h-24 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
                   />
@@ -2841,8 +2226,8 @@ export const AdminProductsPage = () => {
                       </span>
                     </div>
                     <div className="text-on-surface-variant">
-                      <span className="font-medium">Mã SKU:</span>{' '}
-                      <span className="font-mono">{selectedVariantForDetail.variant.sku}</span>
+                      <span className="font-medium">ID biến thể:</span>{' '}
+                      <span className="font-mono">{selectedVariantForDetail.variant.id}</span>
                     </div>
                     <div className="text-on-surface-variant">
                       <span className="font-medium">Đơn giá:</span>{' '}
@@ -2851,20 +2236,100 @@ export const AdminProductsPage = () => {
                       </span>
                     </div>
                     <div className="text-on-surface-variant">
-                      <span className="font-medium">Quy cách:</span> {selectedVariantForDetail.variant.spec || 'Tiêu chuẩn'}
+                      <span className="font-medium">Số ảnh hiện có:</span> {selectedVariantForDetail.variant.images?.length || 0} ảnh
                     </div>
                   </div>
                 </div>
 
                 {/* Bộ ảnh & video biến thể (Đồng bộ 3 tab với form Chỉnh sửa) */}
+                {Array.isArray(selectedVariantForDetail.variant.attributes) &&
+                  selectedVariantForDetail.variant.attributes.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-secondary font-label mb-2">
+                        Thuộc Tính Biến Thể
+                      </h4>
+                      <div className="p-3.5 bg-surface-container-lowest rounded-md border border-outline-variant/40 space-y-2 text-xs">
+                        {selectedVariantForDetail.variant.attributes.map((group) => (
+                          <div key={group.typeCode} className="flex items-start gap-2 flex-wrap">
+                            <span className="font-semibold text-on-surface min-w-[130px]">
+                              {group.displayName}:
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {(group.values || []).map((val) => (
+                                <span
+                                  key={val.id}
+                                  className={`px-2 py-0.5 rounded text-[11px] font-medium border ${
+                                    val.isActive === false
+                                      ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                      : 'bg-surface-container-low border-outline-variant/50 text-on-surface'
+                                  }`}
+                                >
+                                  {val.displayName}
+                                  {val.isActive === false ? ' (Ngừng dùng)' : ''}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-secondary font-label mb-3">
-                    Bộ Ảnh &amp; Video Biến Thể
-                  </h4>
-                  <ProductMediaUploader
-                    media={buildVariantMedia(selectedVariantForDetail.variant)}
-                    readOnly
-                  />
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-secondary font-label">
+                      Album Ảnh Biến Thể ({selectedVariantForDetail.variant.images?.length || 0})
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const { product, variant } = selectedVariantForDetail;
+                        handleCloseVariantDetail();
+                        openVariantImagesModal(product, variant);
+                      }}
+                      className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">photo_library</span>
+                      <span>Quản lý ảnh</span>
+                    </button>
+                  </div>
+                  {Array.isArray(selectedVariantForDetail.variant.images) &&
+                  selectedVariantForDetail.variant.images.length > 0 ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {[...selectedVariantForDetail.variant.images]
+                        .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+                        .map((img, idx) => (
+                          <div
+                            key={img.id || idx}
+                            className={`p-2 rounded-md border ${
+                              img.isPrimary
+                                ? 'bg-primary/5 border-primary'
+                                : 'bg-surface-container-low/50 border-outline-variant/40'
+                            }`}
+                          >
+                            <div className="aspect-square rounded overflow-hidden bg-surface-variant relative">
+                              <img
+                                src={img.imageUrl}
+                                alt={`Ảnh biến thể ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                              {img.isPrimary && (
+                                <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-primary text-on-primary text-[10px] font-bold">
+                                  ★ Ảnh chính
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10px] font-mono text-on-surface-variant mt-1.5">
+                              Thứ tự: #{img.displayOrder ?? idx}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-md bg-surface-container-low/40 border border-outline-variant/40 text-xs text-on-surface-variant italic">
+                      Biến thể này chưa có ảnh nào trong CSDL.
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -44,6 +44,9 @@ const AdminCategoriesPage = React.lazy(() =>
 const AdminProductsPage = React.lazy(() =>
   import('../pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage }))
 );
+const AdminAttributesPage = React.lazy(() =>
+  import('../pages/admin/AdminAttributesPage').then((m) => ({ default: m.AdminAttributesPage }))
+);
 const AdminOrdersPage = React.lazy(() =>
   import('../pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage }))
 );
@@ -252,6 +255,14 @@ export const AppRoutes = () => {
         element={
           <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
             <AdminProductsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.ADMIN.ATTRIBUTES}
+        element={
+          <ProtectedRoute allowedRoles={ADMIN_PORTAL_ROLES} layout={AdminLayout}>
+            <AdminAttributesPage />
           </ProtectedRoute>
         }
       />

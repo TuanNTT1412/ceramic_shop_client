@@ -3,6 +3,7 @@ export { authApi } from './auth.api';
 export { userApi } from './user.api';
 export { categoryApi } from './category.api';
 export { productApi } from './product.api';
+export { attributeApi } from './attribute.api';
 export { cartApi } from './cart.api';
 export { orderApi } from './order.api';
 export { paymentApi } from './payment.api';

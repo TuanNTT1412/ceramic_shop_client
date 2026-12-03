@@ -54,7 +54,7 @@ export const AdminHeader = ({
   const getSearchPlaceholder = () => {
     switch (activeSection) {
       case 'products':
-        return 'Tìm tên tác phẩm, mã SKU, chất men nung...';
+        return 'Tìm tên tác phẩm, mã SKU...';
       case 'orders':
         return 'Tìm mã đơn (ORD-...), tên khách, SĐT...';
       case 'categories':
@@ -269,24 +269,6 @@ export const AdminHeader = ({
                         <option value="ALL">Tất cả trạng thái</option>
                         <option value="ACTIVE">Đang mở bán (Active)</option>
                         <option value="DRAFT">Tạm ẩn (Draft)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
-                        Cốt Đất &amp; Men Nung
-                      </label>
-                      <select
-                        value={productFilters.glaze}
-                        onChange={(e) =>
-                          setProductFilters((prev) => ({ ...prev, glaze: e.target.value }))
-                        }
-                        className="w-full bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/30 text-xs text-on-surface outline-none focus:border-primary cursor-pointer"
-                      >
-                        <option value="ALL">Tất cả cốt đất &amp; men</option>
-                        <option value="Men tro củi tự nhiên">Men tro củi tự nhiên</option>
-                        <option value="Men rêu cổ phù sa">Men rêu cổ phù sa</option>
-                        <option value="Sa thạch hỏa biến">Sa thạch hỏa biến</option>
                       </select>
                     </div>
                   </>

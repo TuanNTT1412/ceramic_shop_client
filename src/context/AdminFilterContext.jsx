@@ -32,7 +32,6 @@ export const AdminFilterProvider = ({ children }) => {
   const [productFilters, setProductFilters] = useState({
     category: 'ALL',
     status: 'ALL',
-    glaze: 'ALL',
   });
 
   // 2. Bộ lọc Trang Đơn Hàng
@@ -74,7 +73,6 @@ export const AdminFilterProvider = ({ children }) => {
     if (activeSection === 'products') {
       if (productFilters.category !== 'ALL') count++;
       if (productFilters.status !== 'ALL') count++;
-      if (productFilters.glaze !== 'ALL') count++;
     } else if (activeSection === 'orders') {
       if (orderFilters.delivery !== 'ALL') count++;
       if (orderFilters.payment !== 'ALL') count++;
@@ -93,7 +91,7 @@ export const AdminFilterProvider = ({ children }) => {
   // Đặt lại toàn bộ bộ lọc của trang hiện tại về mặc định
   const resetCurrentFilters = () => {
     if (activeSection === 'products') {
-      setProductFilters({ category: 'ALL', status: 'ALL', glaze: 'ALL' });
+      setProductFilters({ category: 'ALL', status: 'ALL' });
     } else if (activeSection === 'orders') {
       setOrderFilters({ delivery: 'ALL', payment: 'ALL', sort: 'NEWEST' });
     } else if (activeSection === 'reviews') {

@@ -24,6 +24,12 @@ export const AdminSidebar = ({
       badge: null,
     },
     {
+      to: ROUTES.ADMIN.ATTRIBUTES,
+      label: 'Thuộc Tính Sản Phẩm',
+      icon: 'tune',
+      badge: null,
+    },
+    {
       to: ROUTES.ADMIN.CATEGORIES,
       label: 'Quản Lý Danh Mục',
       icon: 'category',
