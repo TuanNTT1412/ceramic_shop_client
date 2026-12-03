@@ -20,9 +20,14 @@ export const ProfilePage = () => {
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Trạng thái Sổ địa chỉ
-  const [addresses, setAddresses] = useState([]);
-  const [isLoadingAddresses, setIsLoadingAddresses] = useState(false);
+  // Trạng thái Sổ địa chỉ (đọc cache TTL 60s nếu có)
+  const [addresses, setAddresses] = useState(() => {
+    const cached = userApi.getCachedAddresses();
+    return Array.isArray(cached?.data) ? cached.data : [];
+  });
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState(
+    () => Boolean(isAuthenticated) && !userApi.getCachedAddresses()
+  );
 
   // Trạng thái Modal Thêm/Sửa địa chỉ
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -70,7 +75,9 @@ export const ProfilePage = () => {
   useEffect(() => {
     const fetchAddresses = async () => {
       if (!isAuthenticated) return;
-      setIsLoadingAddresses(true);
+      if (!userApi.getCachedAddresses()) {
+        setIsLoadingAddresses(true);
+      }
       try {
         const res = await userApi.getAddresses();
         if (res?.data && Array.isArray(res.data)) {

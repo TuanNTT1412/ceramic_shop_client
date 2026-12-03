@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { categoryApi } from '../api';
 import { ROUTES } from '../constants';
@@ -56,16 +56,23 @@ export const AdminFilterProvider = ({ children }) => {
   });
 
   // Tải danh mục cho dropdown bộ lọc sản phẩm
-  const [categoriesList, setCategoriesList] = useState([]);
+  const [categoriesList, setCategoriesList] = useState(() => {
+    const cached = categoryApi.getCachedCategories?.();
+    return Array.isArray(cached?.data) ? cached.data : [];
+  });
   useEffect(() => {
+    let active = true;
     categoryApi
       .getCategories()
       .then((res) => {
-        if (res?.data && Array.isArray(res.data)) {
+        if (active && res?.data && Array.isArray(res.data)) {
           setCategoriesList(res.data);
         }
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Đếm số lượng bộ lọc đang được kích hoạt (khác mặc định)
@@ -91,7 +98,7 @@ export const AdminFilterProvider = ({ children }) => {
   }, [activeSection, productFilters, orderFilters, reviewFilters, userFilters]);
 
   // Đặt lại toàn bộ bộ lọc của trang hiện tại về mặc định
-  const resetCurrentFilters = () => {
+  const resetCurrentFilters = useCallback(() => {
     if (activeSection === 'products') {
       setProductFilters({ category: 'ALL', status: 'ALL', glaze: 'ALL' });
     } else if (activeSection === 'orders') {
@@ -102,27 +109,40 @@ export const AdminFilterProvider = ({ children }) => {
       setUserFilters({ role: '', status: '' });
     }
     setSearchQuery('');
-  };
+  }, [activeSection]);
+
+  const value = useMemo(
+    () => ({
+      activeSection,
+      searchQuery,
+      setSearchQuery,
+      productFilters,
+      setProductFilters,
+      orderFilters,
+      setOrderFilters,
+      reviewFilters,
+      setReviewFilters,
+      userFilters,
+      setUserFilters,
+      categoriesList,
+      activeFilterCount,
+      resetCurrentFilters,
+    }),
+    [
+      activeSection,
+      searchQuery,
+      productFilters,
+      orderFilters,
+      reviewFilters,
+      userFilters,
+      categoriesList,
+      activeFilterCount,
+      resetCurrentFilters,
+    ]
+  );
 
   return (
-    <AdminFilterContext.Provider
-      value={{
-        activeSection,
-        searchQuery,
-        setSearchQuery,
-        productFilters,
-        setProductFilters,
-        orderFilters,
-        setOrderFilters,
-        reviewFilters,
-        setReviewFilters,
-        userFilters,
-        setUserFilters,
-        categoriesList,
-        activeFilterCount,
-        resetCurrentFilters,
-      }}
-    >
+    <AdminFilterContext.Provider value={value}>
       {children}
     </AdminFilterContext.Provider>
   );

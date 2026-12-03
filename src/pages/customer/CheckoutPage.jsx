@@ -66,10 +66,23 @@ export const CheckoutPage = () => {
   );
   const [receiverEmail, setReceiverEmail] = useState(user?.email || "");
 
-  // Sổ địa chỉ
-  const [savedAddresses, setSavedAddresses] = useState([]);
-  const [selectedAddressId, setSelectedAddressId] = useState(null);
-  const [deliveryAddress, setDeliveryAddress] = useState("");
+  // Sổ địa chỉ (đọc sẵn từ cache nếu có)
+  const [savedAddresses, setSavedAddresses] = useState(() => {
+    const cached = userApi.getCachedAddresses();
+    return Array.isArray(cached?.data) ? cached.data : [];
+  });
+  const [selectedAddressId, setSelectedAddressId] = useState(() => {
+    const cached = userApi.getCachedAddresses();
+    const list = Array.isArray(cached?.data) ? cached.data : [];
+    const defaultAddr = list.find((a) => a.isDefault) || list[0];
+    return defaultAddr?.id || null;
+  });
+  const [deliveryAddress, setDeliveryAddress] = useState(() => {
+    const cached = userApi.getCachedAddresses();
+    const list = Array.isArray(cached?.data) ? cached.data : [];
+    const defaultAddr = list.find((a) => a.isDefault) || list[0];
+    return defaultAddr?.addressDetail || "";
+  });
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [isAddingAddressInModal, setIsAddingAddressInModal] = useState(false);
   const [newAddrName, setNewAddrName] = useState("");

@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { orderApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { TableSkeletonRows } from '../../components/ui';
 import { formatCurrency, formatDate, formatPhoneNumber } from '../../utils/format';
 
 // Dữ liệu mẫu đồng bộ 100% với thiết kế Stitch & database Prisma
@@ -174,12 +175,63 @@ const STATUS_STYLES = {
   CANCELED: 'bg-rose-50 text-rose-800 border border-rose-200',
 };
 
+const formatAdminOrders = (rawOrders) => {
+  if (!Array.isArray(rawOrders) || rawOrders.length === 0) return [];
+  return rawOrders.map((o) => ({
+    id: o.id,
+    orderCode: o.orderCode || `ORD-${o.id.slice(-6).toUpperCase()}`,
+    createdAt: o.createdAt || new Date().toISOString(),
+    customer: {
+      name: o.customer?.name || o.receiverName || 'Khách Thưởng Lãm',
+      email: o.customer?.email || 'khach@gommoc.vn',
+    },
+    receiverName: o.receiverName || 'Quý Khách',
+    receiverPhone: formatPhoneNumber(o.receiverPhone || '0912.345.678'),
+    deliveryType: o.deliveryType || 'SHIPPING',
+    deliveryAddress: o.deliveryAddress || 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật Bát Tràng',
+    shippingProvider: o.shippingProvider || null,
+    trackingCode: o.trackingCode || null,
+    totalAmount: o.totalAmount || 0,
+    shippingFee: o.shippingFee || 0,
+    paymentMethod: o.paymentMethod || 'COD',
+    paymentStatus: o.paymentStatus || 'UNPAID',
+    paymentExpiresAt: o.paymentExpiresAt || null,
+    paidAt: o.paidAt || null,
+    orderStatus: o.orderStatus || 'PENDING',
+    cancelReason: o.cancelReason || null,
+    shippedAt: o.shippedAt || null,
+    completedAt: o.completedAt || null,
+    canceledAt: o.canceledAt || null,
+    updatedAt: o.updatedAt || null,
+    createdAtMs: o.createdAt ? Date.parse(o.createdAt) || 0 : 0,
+    shippedAtMs: o.shippedAt ? Date.parse(o.shippedAt) || 0 : 0,
+    completedAtMs: o.completedAt ? Date.parse(o.completedAt) || 0 : 0,
+    canceledAtMs: o.canceledAt ? Date.parse(o.canceledAt) || 0 : 0,
+    updatedAtMs: o.updatedAt ? Date.parse(o.updatedAt) || 0 : 0,
+    orderDetails: (o.orderDetails || []).map((d) => ({
+      id: d.id,
+      productName: d.productName || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
+      classification: d.classification || 'Men tro cổ truyền',
+      unitPrice: d.unitPrice || 0,
+      quantity: d.quantity || 1,
+      subTotal: d.subTotal || d.unitPrice * d.quantity || 0,
+      image:
+        d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
+        d.variant?.images?.[0]?.imageUrl ||
+        d.imageUrl ||
+        '/images/product-1.jpg',
+    })),
+  }));
+};
+
 export const AdminOrdersPage = () => {
   const toast = useToast();
 
   // Danh sách đơn hàng từ Backend
-  const [orders, setOrders] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [orders, setOrders] = useState(() =>
+    formatAdminOrders(orderApi.getCachedAdminOrders()?.data)
+  );
+  const [isLoading, setIsLoading] = useState(() => !orderApi.getCachedAdminOrders()?.data);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Bộ lọc
@@ -207,6 +259,7 @@ export const AdminOrdersPage = () => {
     activeFilterCount,
     resetCurrentFilters,
   } = useAdminFilter();
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const deliveryFilter = orderFilters.delivery;
   const paymentFilter = orderFilters.payment;
@@ -273,50 +326,7 @@ export const AdminOrdersPage = () => {
     try {
       const res = await orderApi.adminGetAllOrders();
       if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-        // Đồng bộ dữ liệu Backend với giao diện Stitch
-        const normalized = res.data.map((o) => {
-          return {
-            id: o.id,
-            orderCode: o.orderCode || `ORD-${o.id.slice(-6).toUpperCase()}`,
-            createdAt: o.createdAt || new Date().toISOString(),
-            customer: {
-              name: o.customer?.name || o.receiverName || 'Khách Thưởng Lãm',
-              email: o.customer?.email || 'khach@gommoc.vn',
-            },
-            receiverName: o.receiverName || 'Quý Khách',
-            receiverPhone: formatPhoneNumber(o.receiverPhone || '0912.345.678'),
-            deliveryType: o.deliveryType || 'SHIPPING',
-            deliveryAddress: o.deliveryAddress || 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật Bát Tràng',
-            shippingProvider: o.shippingProvider || null,
-            trackingCode: o.trackingCode || null,
-            totalAmount: o.totalAmount || 0,
-            shippingFee: o.shippingFee || 0,
-            paymentMethod: o.paymentMethod || 'COD',
-            paymentStatus: o.paymentStatus || 'UNPAID',
-            paymentExpiresAt: o.paymentExpiresAt || null,
-            paidAt: o.paidAt || null,
-            orderStatus: o.orderStatus || 'PENDING',
-            cancelReason: o.cancelReason || null,
-            shippedAt: o.shippedAt || null,
-            completedAt: o.completedAt || null,
-            canceledAt: o.canceledAt || null,
-            updatedAt: o.updatedAt || null,
-            orderDetails: (o.orderDetails || []).map((d) => ({
-              id: d.id,
-              productName: d.productName || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
-              classification: d.classification || 'Men tro cổ truyền',
-              unitPrice: d.unitPrice || 0,
-              quantity: d.quantity || 1,
-              subTotal: d.subTotal || d.unitPrice * d.quantity || 0,
-              image:
-                d.variant?.images?.find((img) => img.isPrimary)?.imageUrl ||
-                d.variant?.images?.[0]?.imageUrl ||
-                d.imageUrl ||
-                '/images/product-1.jpg',
-            })),
-          };
-        });
-        setOrders(normalized);
+        setOrders(formatAdminOrders(res.data));
         if (showToastNotice) toast.success('Đã tải lại toàn bộ đơn hàng thực tế từ máy chủ!');
       } else {
         setOrders([]);
@@ -392,8 +402,8 @@ export const AdminOrdersPage = () => {
     }
 
     // Lọc theo Tìm kiếm (Mã đơn, Tên khách, SĐT, Email)
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+    if (deferredSearchQuery.trim()) {
+      const q = deferredSearchQuery.toLowerCase().trim();
       result = result.filter(
         (o) =>
           o.orderCode.toLowerCase().includes(q) ||
@@ -417,36 +427,41 @@ export const AdminOrdersPage = () => {
     }
 
     // Sắp xếp theo nghiệp vụ từng tab
+    const toTs = (val) => (val ? Date.parse(val) || 0 : 0);
     if (sortOrder === 'NEWEST') {
       if (activeTab === 'COMPLETED') {
         result.sort(
           (a, b) =>
-            new Date(b.completedAt || b.updatedAt || b.createdAt) -
-            new Date(a.completedAt || a.updatedAt || a.createdAt)
+            (b.completedAtMs || b.updatedAtMs || b.createdAtMs || toTs(b.completedAt || b.updatedAt || b.createdAt)) -
+            (a.completedAtMs || a.updatedAtMs || a.createdAtMs || toTs(a.completedAt || a.updatedAt || a.createdAt))
         );
       } else if (activeTab === 'CANCELED') {
         result.sort(
           (a, b) =>
-            new Date(b.canceledAt || b.updatedAt || b.createdAt) -
-            new Date(a.canceledAt || a.updatedAt || a.createdAt)
+            (b.canceledAtMs || b.updatedAtMs || b.createdAtMs || toTs(b.canceledAt || b.updatedAt || b.createdAt)) -
+            (a.canceledAtMs || a.updatedAtMs || a.createdAtMs || toTs(a.canceledAt || a.updatedAt || a.createdAt))
         );
       } else if (activeTab === 'DELIVERY_PHASE' || activeTab === 'SHIPPING') {
         result.sort(
           (a, b) =>
-            new Date(b.shippedAt || b.updatedAt || b.createdAt) -
-            new Date(a.shippedAt || a.updatedAt || a.createdAt)
+            (b.shippedAtMs || b.updatedAtMs || b.createdAtMs || toTs(b.shippedAt || b.updatedAt || b.createdAt)) -
+            (a.shippedAtMs || a.updatedAtMs || a.createdAtMs || toTs(a.shippedAt || a.updatedAt || a.createdAt))
         );
       } else {
-        result.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        result.sort(
+          (a, b) => (b.createdAtMs || toTs(b.createdAt)) - (a.createdAtMs || toTs(a.createdAt))
+        );
       }
     } else if (sortOrder === 'OLDEST') {
-      result.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      result.sort(
+        (a, b) => (a.createdAtMs || toTs(a.createdAt)) - (b.createdAtMs || toTs(b.createdAt))
+      );
     } else if (sortOrder === 'AMOUNT_DESC') {
       result.sort((a, b) => b.totalAmount - a.totalAmount);
     }
 
     return result;
-  }, [orders, activeTab, deliveryTabSubFilter, searchQuery, deliveryFilter, paymentFilter, sortOrder]);
+  }, [orders, activeTab, deliveryTabSubFilter, deferredSearchQuery, deliveryFilter, paymentFilter, sortOrder]);
 
   // Phân trang
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
@@ -1024,7 +1039,13 @@ export const AdminOrdersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
-              {paginatedOrders.length === 0 ? (
+              {(isLoading || isRefreshing) && orders.length === 0 ? (
+                <TableSkeletonRows
+                  rows={8}
+                  cols={6}
+                  loadingLabel="Đang tải danh sách đơn hàng từ máy chủ..."
+                />
+              ) : paginatedOrders.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-on-surface-variant">
                     <div className="flex flex-col items-center gap-2">

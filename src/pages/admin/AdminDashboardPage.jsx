@@ -2,52 +2,59 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants';
 import { useAuth } from '../../context';
+import { Skeleton } from '../../components/ui';
 import { orderApi, productApi, categoryApi, reviewApi, userApi } from '../../api';
 import { formatCurrency, formatDate } from '../../utils/format';
 
+const INITIAL_DASHBOARD_STATS = {
+  // Đơn hàng & Doanh thu
+  revenueThisWeek: 0,
+  grossRevenueThisWeek: 0,
+  refundThisWeek: 0,
+  totalOrders: 0,
+  completedOrders: 0,
+  pendingOrders: 0,
+  shippingOrders: 0,
+  pickupOrders: 0,
+  recentOrders: [],
+
+  // Kho tác phẩm & SKU
+  totalProducts: 0,
+  activeProducts: 0,
+  totalVariants: 0,
+  lowStockVariants: 0,
+
+  // Danh mục
+  totalCategories: 0,
+  topCategoryName: null,
+
+  // Đánh giá
+  totalReviews: 0,
+  averageRating: null,
+  pendingReplyReviews: 0,
+
+  // Người dùng
+  totalUsers: null,
+  totalCustomers: null,
+  totalStaff: null,
+};
+
 export const AdminDashboardPage = () => {
   const { isAdmin } = useAuth();
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !orderApi.getCachedDashboardSummary());
 
   // Dữ liệu tổng hợp từ các API Backend thực tế
-  const [stats, setStats] = useState({
-    // Đơn hàng & Doanh thu
-    revenueThisWeek: 0,
-    grossRevenueThisWeek: 0,
-    refundThisWeek: 0,
-    totalOrders: 0,
-    completedOrders: 0,
-    pendingOrders: 0,
-    shippingOrders: 0,
-    pickupOrders: 0,
-    recentOrders: [],
-
-    // Kho tác phẩm & SKU
-    totalProducts: 0,
-    activeProducts: 0,
-    totalVariants: 0,
-    lowStockVariants: 0,
-
-    // Danh mục
-    totalCategories: 0,
-    topCategoryName: null,
-
-    // Đánh giá
-    totalReviews: 0,
-    averageRating: null,
-    pendingReplyReviews: 0,
-
-    // Người dùng
-    totalUsers: null,
-    totalCustomers: null,
-    totalStaff: null,
-  });
+  const [stats, setStats] = useState(
+    () => orderApi.getCachedDashboardSummary() || INITIAL_DASHBOARD_STATS
+  );
 
   useEffect(() => {
     let isMounted = true;
 
     const fetchDashboardData = async () => {
-      setIsLoading(true);
+      if (!orderApi.getCachedDashboardSummary()) {
+        setIsLoading(true);
+      }
       try {
         // 1. Gọi API thống kê chuyên biệt từ Backend (GET /orders/admin/stats)
         try {
@@ -55,7 +62,7 @@ export const AdminDashboardPage = () => {
           if (!isMounted) return;
           if (statsRes?.data?.data) {
             const d = statsRes.data.data;
-            setStats({
+            const summary = {
               revenueThisWeek: d.revenueThisWeek || 0,
               grossRevenueThisWeek: d.grossRevenueThisWeek || 0,
               refundThisWeek: d.refundThisWeek || 0,
@@ -77,7 +84,9 @@ export const AdminDashboardPage = () => {
               totalUsers: d.totalUsers || 0,
               totalCustomers: d.totalUsers || 0,
               totalStaff: 0,
-            });
+            };
+            orderApi.setCachedDashboardSummary(summary);
+            setStats(summary);
             setIsLoading(false);
             return;
           }
@@ -206,7 +215,7 @@ export const AdminDashboardPage = () => {
           }
         }
 
-        setStats({
+        const fallbackSummary = {
           revenueThisWeek,
           totalOrders: ordersList.length,
           completedOrders: completedCount,
@@ -230,7 +239,9 @@ export const AdminDashboardPage = () => {
           totalUsers: hasUserData ? usersList.length : null,
           totalCustomers: hasUserData ? usersList.filter((u) => u.role === 'CUSTOMER').length : null,
           totalStaff: hasUserData ? usersList.filter((u) => u.role !== 'CUSTOMER').length : null,
-        });
+        };
+        orderApi.setCachedDashboardSummary(fallbackSummary);
+        setStats(fallbackSummary);
       } catch (err) {
         console.warn('Lỗi khi tải dữ liệu bảng điều khiển:', err?.message);
       } finally {
@@ -424,7 +435,24 @@ export const AdminDashboardPage = () => {
             </Link>
           </div>
 
-          {stats.recentOrders.length === 0 ? (
+          {isLoading && stats.recentOrders.length === 0 ? (
+            <div role="status" aria-label="Đang tải danh sách đơn hàng gần đây" className="divide-y divide-outline-variant/20 mt-2">
+              <span className="sr-only">Đang tải danh sách đơn hàng gần đây...</span>
+              {[0, 1, 2, 3, 4].map((slot) => (
+                <div key={slot} className="py-3 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <Skeleton className="w-16 h-4 rounded-sm" />
+                    <Skeleton className="w-32 h-3.5 rounded-sm" />
+                    <Skeleton className="w-20 h-3 rounded-sm hidden sm:block" />
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <Skeleton className="w-20 h-4 rounded-sm" />
+                    <Skeleton className="w-16 h-5 rounded-sm" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : stats.recentOrders.length === 0 ? (
             <div className="py-8 text-center text-xs text-on-surface-variant">
               Chưa có đơn hàng nào được ghi nhận trong cơ sở dữ liệu.
             </div>

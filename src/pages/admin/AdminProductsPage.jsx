@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { productApi, categoryApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { TableSkeletonRows } from '../../components/ui';
+import { SmoothImage } from '../../components/shared';
 import { formatCurrency } from '../../utils/format';
 
 // Danh sách danh mục mặc định dự phòng
@@ -316,9 +318,10 @@ const ImagePickerField = ({
           {value ? (
             <div className="relative group p-2.5 bg-surface-container-low/70 border border-outline-variant/40 rounded-md flex items-center gap-3.5 transition-all">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden bg-surface-container-lowest border border-outline-variant/30 flex-shrink-0 relative shadow-xs">
-                <img
+                <SmoothImage
                   src={value}
                   alt="Ảnh xem trước"
+                  imageSize="thumb"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -614,9 +617,10 @@ const ProductMediaUploader = ({ media, onChange, readOnly = false }) => {
                   {currentUrl ? (
                     <div className="space-y-2">
                       <div className="relative aspect-square w-full rounded-md overflow-hidden bg-surface-container-lowest border border-outline-variant/30 group shadow-2xs">
-                        <img
+                        <SmoothImage
                           src={currentUrl}
                           alt={slot.label}
+                          imageSize="card"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>
@@ -693,9 +697,10 @@ const ProductMediaUploader = ({ media, onChange, readOnly = false }) => {
                 key={detail.id || idx}
                 className="group relative aspect-square rounded-md overflow-hidden bg-surface-container-low border border-outline-variant/40 shadow-xs flex flex-col justify-end"
               >
-                <img
+                <SmoothImage
                   src={detail.url}
                   alt={detail.caption || `Chi tiết ${idx + 1}`}
+                  imageSize="card"
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
@@ -811,6 +816,58 @@ const ProductMediaUploader = ({ media, onChange, readOnly = false }) => {
   );
 };
 
+const formatAdminProducts = (rawList) => {
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  return rawList.map((p) => {
+    const variants = (p.variants || []).map((v) => ({
+      id: v.id,
+      sku: `SKU-${v.id.slice(-6).toUpperCase()}`,
+      variantName: v.variantName,
+      spec: `Quy cách nung củi • Tồn ${v.stockQuantity} cái`,
+      price: v.price || 0,
+      stockQuantity: v.stockQuantity || 0,
+      isPrimary: v.images?.some((img) => img.isPrimary) || false,
+      imageUrl:
+        v.images?.find((img) => img.isPrimary)?.imageUrl ||
+        v.images?.[0]?.imageUrl ||
+        '/images/hero-vase-800.webp',
+      images:
+        Array.isArray(v.images) && v.images.length > 0
+          ? v.images
+          : [
+              {
+                id: `img-${v.id}`,
+                imageUrl:
+                  v.images?.find((img) => img.isPrimary)?.imageUrl ||
+                  v.images?.[0]?.imageUrl ||
+                  '/images/hero-vase-800.webp',
+                isPrimary: true,
+                displayOrder: 0,
+              },
+            ],
+    }));
+
+    return {
+      id: p.id,
+      code: `PRD-${p.id.slice(-6).toUpperCase()}`,
+      name: p.name,
+      categoryId: p.categoryId,
+      categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
+      description: p.description || 'Cốt đất sét thô nung nhiệt cao 1300°C.',
+      isActive: p.isActive !== false,
+      isReturnable: p.isReturnable ?? true,
+      glbUrl: p.glbUrl || '',
+      widthCm: p.widthCm ?? '',
+      heightCm: p.heightCm ?? '',
+      depthCm: p.depthCm ?? '',
+      has3D: Boolean(p.has3D ?? p.glbUrl),
+      glazeType: p.category?.name || 'Men tro tự nhiên',
+      primaryImage: variants[0]?.imageUrl || '/images/hero-vase-800.webp',
+      variants,
+    };
+  });
+};
+
 export const AdminProductsPage = () => {
   const toast = useToast();
   const {
@@ -820,6 +877,7 @@ export const AdminProductsPage = () => {
     activeFilterCount,
     resetCurrentFilters,
   } = useAdminFilter();
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const selectedCategory = productFilters.category;
   const statusFilter = productFilters.status;
@@ -830,9 +888,16 @@ export const AdminProductsPage = () => {
   const setGlazeFilter = (val) => setProductFilters((prev) => ({ ...prev, glaze: val }));
 
   // State danh sách sản phẩm & danh mục
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [isRefreshing, setIsRefreshing] = useState(true);
+  const [products, setProducts] = useState(() =>
+    formatAdminProducts(productApi.getCachedAdminProducts({ limit: 50 })?.data?.products)
+  );
+  const [categories, setCategories] = useState(() => {
+    const cachedCats = categoryApi.getCachedCategories()?.data;
+    return Array.isArray(cachedCats) ? cachedCats : [];
+  });
+  const [isRefreshing, setIsRefreshing] = useState(
+    () => !productApi.getCachedAdminProducts({ limit: 50 })?.data?.products?.length
+  );
 
   // Điều khiển mở rộng/thu gọn danh sách biến thể từng sản phẩm
   const [expandedProducts, setExpandedProducts] = useState([]);
@@ -850,7 +915,7 @@ export const AdminProductsPage = () => {
   const [productFormGlaze, setProductFormGlaze] = useState('Men tro củi tự nhiên');
   const [productFormInitialPrice, setProductFormInitialPrice] = useState(1500000);
   const [productFormInitialStock, setProductFormInitialStock] = useState(10);
-  const [productFormImage, setProductFormImage] = useState('/images/hero-vase.jpg');
+  const [productFormImage, setProductFormImage] = useState('/images/hero-vase-800.webp');
   const [productFormGlbUrl, setProductFormGlbUrl] = useState('');
   const [productFormWidthCm, setProductFormWidthCm] = useState('');
   const [productFormHeightCm, setProductFormHeightCm] = useState('');
@@ -867,7 +932,7 @@ export const AdminProductsPage = () => {
   const [variantPriceInput, setVariantPriceInput] = useState(1850000);
   const [variantStockInput, setVariantStockInput] = useState(12);
   const [variantSpecInput, setVariantSpecInput] = useState('Dung tích 220ml');
-  const [variantImageInput, setVariantImageInput] = useState('/images/hero-vase.jpg');
+  const [variantImageInput, setVariantImageInput] = useState('/images/hero-vase-800.webp');
   const [variantIsPrimary, setVariantIsPrimary] = useState(false);
   const [variantMedia, setVariantMedia] = useState({
     angles: { front: '', left: '', back: '', right: '' },
@@ -939,55 +1004,7 @@ export const AdminProductsPage = () => {
       // 2. Tải sản phẩm admin
       const prodRes = await productApi.adminGetProducts({ limit: 50 });
       if (prodRes?.data?.products && Array.isArray(prodRes.data.products) && prodRes.data.products.length > 0) {
-        const normalized = prodRes.data.products.map((p) => {
-          const variants = (p.variants || []).map((v) => ({
-            id: v.id,
-            sku: `SKU-${v.id.slice(-6).toUpperCase()}`,
-            variantName: v.variantName,
-            spec: `Quy cách nung củi • Tồn ${v.stockQuantity} cái`,
-            price: v.price || 0,
-            stockQuantity: v.stockQuantity || 0,
-            isPrimary: v.images?.some((img) => img.isPrimary) || false,
-            imageUrl:
-              v.images?.find((img) => img.isPrimary)?.imageUrl ||
-              v.images?.[0]?.imageUrl ||
-              '/images/hero-vase.jpg',
-            images:
-              Array.isArray(v.images) && v.images.length > 0
-                ? v.images
-                : [
-                    {
-                      id: `img-${v.id}`,
-                      imageUrl:
-                        v.images?.find((img) => img.isPrimary)?.imageUrl ||
-                        v.images?.[0]?.imageUrl ||
-                        '/images/hero-vase.jpg',
-                      isPrimary: true,
-                      displayOrder: 0,
-                    },
-                  ],
-          }));
-
-          return {
-            id: p.id,
-            code: `PRD-${p.id.slice(-6).toUpperCase()}`,
-            name: p.name,
-            categoryId: p.categoryId,
-            categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
-            description: p.description || 'Cốt đất sét thô nung nhiệt cao 1300°C.',
-            isActive: p.isActive !== false,
-            isReturnable: p.isReturnable ?? true,
-            glbUrl: p.glbUrl || '',
-            widthCm: p.widthCm ?? '',
-            heightCm: p.heightCm ?? '',
-            depthCm: p.depthCm ?? '',
-            has3D: Boolean(p.has3D ?? p.glbUrl),
-            glazeType: p.category?.name || 'Men tro tự nhiên',
-            primaryImage: variants[0]?.imageUrl || '/images/hero-vase.jpg',
-            variants,
-          };
-        });
-        setProducts(normalized);
+        setProducts(formatAdminProducts(prodRes.data.products));
         if (showToastNotice) toast.success('Đã làm mới dữ liệu tác phẩm từ máy chủ thành công!');
       } else {
         if (showToastNotice) toast.info('Đang hiển thị danh mục tác phẩm tiêu chuẩn.');
@@ -1028,8 +1045,8 @@ export const AdminProductsPage = () => {
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       // 1. Tìm kiếm
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (deferredSearchQuery.trim()) {
+        const q = deferredSearchQuery.toLowerCase().trim();
         const matchName = p.name.toLowerCase().includes(q);
         const matchCode = p.code.toLowerCase().includes(q);
         const matchGlaze = p.glazeType?.toLowerCase().includes(q);
@@ -1055,7 +1072,7 @@ export const AdminProductsPage = () => {
 
       return true;
     });
-  }, [products, searchQuery, selectedCategory, statusFilter, glazeFilter]);
+  }, [products, deferredSearchQuery, selectedCategory, statusFilter, glazeFilter]);
 
   // Phân trang sản phẩm chuẩn Master Table
   const [currentPage, setCurrentPage] = useState(1);
@@ -1440,7 +1457,7 @@ export const AdminProductsPage = () => {
           : [
               {
                 id: `img-${variant.id}-1`,
-                imageUrl: variant.imageUrl || product.primaryImage || '/images/hero-vase.jpg',
+                imageUrl: variant.imageUrl || product.primaryImage || '/images/hero-vase-800.webp',
                 isPrimary: true,
                 displayOrder: 0,
               },
@@ -1660,18 +1677,12 @@ export const AdminProductsPage = () => {
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
               {isRefreshing && products.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-14 text-center text-on-surface-variant">
-                    <div className="flex flex-col items-center justify-center gap-2.5">
-                      <span className="material-symbols-outlined text-3xl text-primary animate-spin">
-                        progress_activity
-                      </span>
-                      <p className="text-xs font-medium text-on-surface-variant">
-                        Đang tải danh sách tác phẩm từ máy chủ...
-                      </p>
-                    </div>
-                  </td>
-                </tr>
+                <TableSkeletonRows
+                  rows={8}
+                  cols={7}
+                  hasThumbnail
+                  loadingLabel="Đang tải danh sách tác phẩm từ máy chủ..."
+                />
               ) : filteredProducts.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-on-surface-variant">
@@ -1711,11 +1722,15 @@ export const AdminProductsPage = () => {
                         {/* Tác phẩm & Mã */}
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
-                            <img
-                              src={product.primaryImage}
-                              alt={product.name}
-                              className="w-12 h-12 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
-                            />
+                            <div className="relative w-12 h-12 rounded-md overflow-hidden border border-outline-variant/40 shadow-xs shrink-0 bg-surface-container-lowest">
+                              <SmoothImage
+                                src={product.primaryImage}
+                                alt={product.name}
+                                imageSize="thumb"
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
                             <div className="flex flex-col min-w-0">
                               <span
                                 onClick={() => handleOpenProductDetail(product)}
@@ -1870,11 +1885,15 @@ export const AdminProductsPage = () => {
                                       >
                                         <td className="py-2.5 px-3">
                                           <div className="flex items-center gap-2.5">
-                                            <img
-                                              src={variant.imageUrl}
-                                              alt={variant.variantName}
-                                              className="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0"
-                                            />
+                                            <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-outline-variant/40 shrink-0 bg-surface-container-lowest">
+                                              <SmoothImage
+                                                src={variant.imageUrl}
+                                                alt={variant.variantName}
+                                                imageSize="thumb"
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                              />
+                                            </div>
                                             <span className="font-medium text-on-surface">
                                               {variant.variantName}
                                             </span>
@@ -2457,9 +2476,11 @@ export const AdminProductsPage = () => {
                     }`}
                   >
                     <div className="aspect-square w-full rounded-md overflow-hidden bg-surface-variant relative mb-2 border border-outline-variant/30">
-                      <img
+                      <SmoothImage
                         src={img.imageUrl}
                         alt="Ảnh biến thể"
+                        imageSize="card"
+                        loading="lazy"
                         className="w-full h-full object-cover"
                       />
                       {img.isPrimary && (
@@ -2603,11 +2624,14 @@ export const AdminProductsPage = () => {
             <div className="p-6 space-y-6 overflow-y-auto flex-1">
                 {/* Ảnh đại diện & Thông tin nhanh */}
                 <div className="flex gap-4 items-start p-4 bg-surface-container-low rounded-lg border border-outline-variant/40">
-                  <img
-                    src={selectedProductForDetail.primaryImage || '/images/hero-vase.jpg'}
-                    alt={selectedProductForDetail.name}
-                    className="w-24 h-24 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
-                  />
+                  <div className="relative w-24 h-24 rounded-md overflow-hidden border border-outline-variant/40 shadow-xs shrink-0 bg-surface-container-lowest">
+                    <SmoothImage
+                      src={selectedProductForDetail.primaryImage || '/images/hero-vase-800.webp'}
+                      alt={selectedProductForDetail.name}
+                      imageSize="thumb"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <div className="space-y-1.5 min-w-0 flex-1 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary">
@@ -2720,11 +2744,15 @@ export const AdminProductsPage = () => {
                     {(selectedProductForDetail.variants || []).map((v) => (
                       <div key={v.id} className="p-3 bg-surface-container-low rounded-md border border-outline-variant/40 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={v.images?.[0]?.imageUrl || v.image || selectedProductForDetail.primaryImage}
-                            alt={v.variantName}
-                            className="w-10 h-10 rounded-md object-cover border border-outline-variant/40 shrink-0"
-                          />
+                          <div className="relative w-10 h-10 rounded-md overflow-hidden border border-outline-variant/40 shrink-0 bg-surface-container-lowest">
+                            <SmoothImage
+                              src={v.images?.[0]?.imageUrl || v.image || selectedProductForDetail.primaryImage}
+                              alt={v.variantName}
+                              imageSize="thumb"
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
                           <div>
                             <div className="font-semibold text-on-surface">{v.variantName}</div>
                             <div className="text-[11px] text-on-surface-variant">
@@ -2814,15 +2842,18 @@ export const AdminProductsPage = () => {
             <div className="p-6 space-y-6 overflow-y-auto flex-1">
                 {/* Thông tin tóm tắt biến thể */}
                 <div className="flex gap-4 items-start p-4 bg-surface-container-low rounded-lg border border-outline-variant/40">
-                  <img
-                    src={
-                      selectedVariantForDetail.variant.imageUrl ||
-                      selectedVariantForDetail.variant.images?.[0]?.imageUrl ||
-                      selectedVariantForDetail.product.primaryImage
-                    }
-                    alt={selectedVariantForDetail.variant.variantName}
-                    className="w-24 h-24 rounded-md object-cover border border-outline-variant/40 shadow-xs shrink-0"
-                  />
+                  <div className="relative w-24 h-24 rounded-md overflow-hidden border border-outline-variant/40 shadow-xs shrink-0 bg-surface-container-lowest">
+                    <SmoothImage
+                      src={
+                        selectedVariantForDetail.variant.imageUrl ||
+                        selectedVariantForDetail.variant.images?.[0]?.imageUrl ||
+                        selectedVariantForDetail.product.primaryImage
+                      }
+                      alt={selectedVariantForDetail.variant.variantName}
+                      imageSize="thumb"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <div className="space-y-1.5 min-w-0 flex-1 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary">

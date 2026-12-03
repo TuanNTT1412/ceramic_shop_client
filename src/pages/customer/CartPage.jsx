@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart, useAuth, useToast } from '../../context';
-import { Modal } from '../../components/ui';
+import { Modal, CartListSkeleton } from '../../components/ui';
+import { SmoothImage } from '../../components/shared';
 import { formatCurrency } from '../../utils/format';
 import { ROUTES } from '../../constants';
 
@@ -306,7 +307,9 @@ export const CartPage = () => {
                 )}
               </div>
 
-              {availableItems.length === 0 ? (
+              {isAuthenticated && (!hasLoaded || isLoading) && availableItems.length === 0 ? (
+                <CartListSkeleton rows={3} />
+              ) : availableItems.length === 0 ? (
                 <div className="p-8 rounded-xl bg-surface-container-low dark:bg-[var(--dark-bg-section-alt)] text-center space-y-3">
                   <p className="text-sm text-on-surface-variant dark:text-[#FAF3EA] font-medium">
                     Giỏ hàng của quý khách đang trống.
@@ -334,10 +337,12 @@ export const CartPage = () => {
                           className="mt-1 sm:mt-0 w-4 h-4 accent-primary rounded cursor-pointer"
                         />
                         <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-surface-container-highest dark:bg-[var(--dark-bg-card-elevated)]">
-                          <img
+                          <SmoothImage
                             src={item.image}
                             alt={item.name}
+                            imageSize="card"
                             className="w-full h-full object-cover"
+                            loading="lazy"
                           />
                         </div>
                         <div className="flex flex-col min-w-0">

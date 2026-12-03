@@ -1,12 +1,107 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAddToCart, useToast, useAuth } from '../../context';
-import { ProductCard } from '../../components/shared';
-import { Modal } from '../../components/ui';
+import { ProductCard, SmoothImage } from '../../components/shared';
+import { Modal, ProductDetailSkeleton } from '../../components/ui';
 import { formatCurrency } from '../../utils/format';
 import { ROUTES } from '../../constants';
 import { productApi, reviewApi } from '../../api';
 
+
+const formatProductDetail = (p) => {
+  if (!p) return null;
+  const variants = (p.variants || []).map((v) => ({
+    id: v.id,
+    name: v.variantName,
+    spec: `Còn ${v.stockQuantity} tác phẩm tại xưởng`,
+    price: v.price,
+    stock: v.stockQuantity,
+  }));
+
+  const allImages = (p.variants || []).flatMap((v) =>
+    (v.images || []).map((img) => ({
+      src:
+        img.imageUrl && !img.imageUrl.includes('example.com')
+          ? img.imageUrl
+          : '/images/hero-vase-800.webp',
+      alt: `${p.name} - ${v.variantName}`,
+    }))
+  );
+
+  const defaultImg = allImages.length > 0 ? allImages : [{ src: '/images/hero-vase-800.webp', alt: p.name }];
+  const defaultVariants =
+    variants.length > 0
+      ? variants
+      : [{ id: 'default', name: 'Tiêu Chuẩn', spec: 'Mặc định', price: 0 }];
+
+  return {
+    id: p.id,
+    code: `HN-${p.id.slice(0, 6).toUpperCase()}`,
+    collection: p.category?.name || 'Gốm Sứ Nghệ Thuật Hữu Nhật',
+    title: p.name,
+    desc:
+      p.description ||
+      'Cốt sứ cao lanh tinh luyện, nghệ thuật thấu quang độc bản chế tác thủ công tại Bát Tràng.',
+    badgePrimary: p.category?.name || 'Tác Phẩm Tuyển Chọn',
+    badgeSecondary: 'Sứ Thấu Quang',
+    rating: p.rating || 0,
+    reviewsCount: p.reviewsCount || 0,
+    soldCount: p.soldCount || 0,
+    basePrice: defaultVariants[0]?.price || 0,
+    originalPrice: Math.round((defaultVariants[0]?.price || 0) * 1.15),
+    discountText: 'Ưu đãi đặc biệt',
+    woodBaseGift: 'Kèm bao bọc 5 lớp bảo hiểm vận chuyển tiêu chuẩn',
+    yearOrigin: 'Hữu Nhật • Sứ Thấu Quang 2024',
+    images: defaultImg,
+    variants: defaultVariants,
+    details: [
+      { label: 'Dáng Tác Phẩm', value: p.category?.name || 'Gốm Sứ Nghệ Thuật' },
+      { label: 'Chất Liệu Cốt', value: 'Cốt sứ cao lanh tinh khiết thấu quang' },
+      { label: 'Chế Tác', value: 'Vuốt tay thủ công truyền thống Bát Tràng' },
+      { label: 'Nguồn Gốc', value: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật' },
+    ],
+    glbUrl: p.glbUrl || null,
+    webarUrl: p.webarUrl || null,
+    arPlacement: p.arPlacement || 'floor',
+    dimensions: p.dimensions || null,
+    has3D: Boolean(p.has3D ?? p.glbUrl),
+  };
+};
+
+const formatProductReviews = (response) => {
+  const fetchedList = response?.data?.data?.reviews || response?.data?.reviews || [];
+  if (!Array.isArray(fetchedList)) return [];
+  return fetchedList.map((review) => ({
+    id: review.id,
+    author: review.user?.name || 'Khách thỉnh gốm',
+    location: review.orderDetail?.classification || 'Tác phẩm độc bản',
+    rating: review.rating || 5,
+    date: review.createdAt ? new Date(review.createdAt).toLocaleDateString('vi-VN') : 'Gần đây',
+    badge: 'Đã xác thực thỉnh gốm',
+    content: review.comment || '',
+    images: review.images || [],
+    adminReply: review.adminReply,
+    replyAt: review.replyAt,
+  }));
+};
+
+const formatRelatedProducts = (rawProducts, currentId) => {
+  if (!Array.isArray(rawProducts)) return [];
+  return rawProducts
+    .filter((item) => item.id !== currentId)
+    .map((item) => {
+      const image = item.variants?.[0]?.images?.[0]?.imageUrl;
+      return {
+        id: item.id,
+        name: item.name,
+        spec: item.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
+        price: item.variants?.[0]?.price || 0,
+        image: image && !image.includes('example.com') ? image : '/images/hero-vase-800.webp',
+        has3D: Boolean(item.has3D ?? item.glbUrl),
+        link: `${ROUTES.PRODUCTS}/${item.id}`,
+      };
+    });
+};
 
 export const ProductDetailPage = () => {
   const { id } = useParams();
@@ -20,20 +115,33 @@ const ProductDetailContent = ({ id }) => {
   const addToCart = useAddToCart();
   const toast = useToast();
 
-  // Dữ liệu sản phẩm hiển thị theo ID từ Backend
-  const [product, setProduct] = useState(null);
-  const [isLoading, setIsLoading] = useState(Boolean(id));
+  // Dữ liệu sản phẩm hiển thị theo ID từ Backend (đọc cache tức thì nếu vừa xem)
+  const [product, setProduct] = useState(() =>
+    formatProductDetail(productApi.getCachedProductDetail(id)?.data)
+  );
+  const [isLoading, setIsLoading] = useState(
+    () => Boolean(id) && !productApi.getCachedProductDetail(id)?.data
+  );
 
   // States thao tác tương tác
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [selectedVariant, setSelectedVariant] = useState(null);
+  const [selectedVariant, setSelectedVariant] = useState(
+    () => formatProductDetail(productApi.getCachedProductDetail(id)?.data)?.variants?.[0] || null
+  );
   const [quantity, setQuantity] = useState(1);
   const [activeZoomImage, setActiveZoomImage] = useState(null); // { src, alt }
 
   // Danh sách đánh giá & bình luận (hỗ trợ hiển thị và thêm mới kèm ảnh)
-  const [reviewsList, setReviewsList] = useState([]);
-  const [reviewsStatus, setReviewsStatus] = useState('loading');
-  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [reviewsList, setReviewsList] = useState(() => {
+    const cachedReviews = reviewApi.getCachedReviewsByProduct(id);
+    return cachedReviews ? formatProductReviews(cachedReviews) : [];
+  });
+  const [reviewsStatus, setReviewsStatus] = useState(() =>
+    reviewApi.getCachedReviewsByProduct(id) ? 'ready' : 'loading'
+  );
+  const [relatedProducts, setRelatedProducts] = useState(() =>
+    formatRelatedProducts(productApi.getCachedProducts({ limit: 4 })?.data?.products, id)
+  );
 
   // Modal viết đánh giá & bình luận kèm ảnh
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -72,84 +180,16 @@ const ProductDetailContent = ({ id }) => {
         if (signal.aborted) return;
         if (res?.data) {
           const p = res.data;
-          const variants = (p.variants || []).map((v) => ({
-            id: v.id,
-            name: v.variantName,
-            spec: `Còn ${v.stockQuantity} tác phẩm tại xưởng`,
-            price: v.price,
-            stock: v.stockQuantity,
-          }));
-
-          const allImages = (p.variants || []).flatMap((v) =>
-            (v.images || []).map((img) => ({
-              src:
-                img.imageUrl && !img.imageUrl.includes('example.com')
-                  ? img.imageUrl
-                  : '/images/hero-vase-800.webp',
-              alt: `${p.name} - ${v.variantName}`,
-            }))
-          );
-
-          const defaultImg = allImages.length > 0 ? allImages : [{ src: '/images/hero-vase-800.webp', alt: p.name }];
-          const defaultVariants =
-            variants.length > 0
-              ? variants
-              : [{ id: 'default', name: 'Tiêu Chuẩn', spec: 'Mặc định', price: 0 }];
-
-          const formatted = {
-            id: p.id,
-            code: `HN-${p.id.slice(0, 6).toUpperCase()}`,
-            collection: p.category?.name || 'Gốm Sứ Nghệ Thuật Hữu Nhật',
-            title: p.name,
-            desc:
-              p.description ||
-              'Cốt sứ cao lanh tinh luyện, nghệ thuật thấu quang độc bản chế tác thủ công tại Bát Tràng.',
-            badgePrimary: p.category?.name || 'Tác Phẩm Tuyển Chọn',
-            badgeSecondary: 'Sứ Thấu Quang',
-            rating: p.rating || 0,
-            reviewsCount: p.reviewsCount || 0,
-            soldCount: p.soldCount || 0,
-            basePrice: defaultVariants[0]?.price || 0,
-            originalPrice: Math.round((defaultVariants[0]?.price || 0) * 1.15),
-            discountText: 'Ưu đãi đặc biệt',
-            woodBaseGift: 'Kèm bao bọc 5 lớp bảo hiểm vận chuyển tiêu chuẩn',
-            yearOrigin: 'Hữu Nhật • Sứ Thấu Quang 2024',
-            images: defaultImg,
-            variants: defaultVariants,
-            details: [
-              { label: 'Dáng Tác Phẩm', value: p.category?.name || 'Gốm Sứ Nghệ Thuật' },
-              { label: 'Chất Liệu Cốt', value: 'Cốt sứ cao lanh tinh khiết thấu quang' },
-              { label: 'Chế Tác', value: 'Vuốt tay thủ công truyền thống Bát Tràng' },
-              { label: 'Nguồn Gốc', value: 'Xưởng Gốm Sứ Nghệ Thuật Hữu Nhật' },
-            ],
-            glbUrl: p.glbUrl || null,
-            webarUrl: p.webarUrl || null,
-            arPlacement: p.arPlacement || 'floor',
-            dimensions: p.dimensions || null,
-            has3D: Boolean(p.has3D ?? p.glbUrl),
-          };
+          const formatted = formatProductDetail(p);
 
           if (signal.aborted) return;
           setProduct(formatted);
-          setSelectedVariant(formatted.variants[0]);
+          setSelectedVariant((prev) => formatted.variants.find((v) => v.id === prev?.id) || formatted.variants[0]);
 
           void productApi.getProducts({ limit: 4 })
             .then((response) => {
               if (signal.aborted || !Array.isArray(response?.data?.products)) return;
-              setRelatedProducts(response.data.products
-                .filter((item) => item.id !== p.id)
-                .map((item) => {
-                  const image = item.variants?.[0]?.images?.[0]?.imageUrl;
-                  return {
-                    id: item.id,
-                    name: item.name,
-                    spec: item.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
-                    price: item.variants?.[0]?.price || 0,
-                    image: image && !image.includes('example.com') ? image : '/images/hero-vase-800.webp',
-                    has3D: Boolean(item.has3D ?? item.glbUrl),
-                    link: `${ROUTES.PRODUCTS}/${item.id}`,
-                  };
-                }));
+              setRelatedProducts(formatRelatedProducts(response.data.products, p.id));
             })
             .catch((err) => {
               if (!signal.aborted) console.warn('Lỗi tải sản phẩm liên quan:', err?.message);
@@ -160,7 +200,7 @@ const ProductDetailContent = ({ id }) => {
       } catch (err) {
         if (!signal.aborted) {
           console.warn('Không tải được chi tiết sản phẩm từ server:', err?.message);
-          setProduct(null);
+          setProduct((prev) => prev || null);
         }
       } finally {
         if (!signal.aborted) setIsLoading(false);
@@ -171,26 +211,17 @@ const ProductDetailContent = ({ id }) => {
     void reviewApi.getReviewsByProduct(id, undefined, { signal })
       .then((response) => {
         if (signal.aborted) return;
-        const fetchedList = response?.data?.data?.reviews || response?.data?.reviews || [];
-        const reviews = fetchedList.map((review) => ({
-          id: review.id,
-          author: review.user?.name || 'Khách thỉnh gốm',
-          location: review.orderDetail?.classification || 'Tác phẩm độc bản',
-          rating: review.rating || 5,
-          date: review.createdAt ? new Date(review.createdAt).toLocaleDateString('vi-VN') : 'Gần đây',
-          badge: 'Đã xác thực thỉnh gốm',
-          content: review.comment || '',
-          images: review.images || [],
-          adminReply: review.adminReply,
-          replyAt: review.replyAt,
-        }));
-        setReviewsList((previous) => [...previous, ...reviews]);
+        const reviews = formatProductReviews(response);
+        setReviewsList((previous) => [
+          ...previous.filter((item) => String(item.id).startsWith('rev-')),
+          ...reviews,
+        ]);
         setReviewsStatus('ready');
       })
       .catch((err) => {
         if (!signal.aborted) {
           console.warn('Lỗi tải đánh giá sản phẩm:', err?.message);
-          setReviewsStatus('error');
+          setReviewsStatus((prev) => (prev === 'ready' ? 'ready' : 'error'));
         }
       });
     return () => controller.abort();
@@ -339,14 +370,7 @@ const ProductDetailContent = ({ id }) => {
   }, [id]);
 
   if (isLoading) {
-    return (
-      <div className="w-full bg-[#faf5ee] dark:bg-[var(--dark-bg-page)] min-h-[60vh] flex flex-col items-center justify-center p-8 text-center font-sans">
-        <div className="w-10 h-10 border-3 border-[#c2652a]/20 border-t-[#c2652a] rounded-full animate-spin mb-4"></div>
-        <p className="text-xs uppercase tracking-widest text-[#735e4d] dark:text-[#FAF3EA] font-semibold">
-          Đang tải chi tiết tác phẩm gốm sứ nghệ thuật...
-        </p>
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   if (!product) {
@@ -421,9 +445,10 @@ const ProductDetailContent = ({ id }) => {
                     title={img.alt}
                     aria-label={`Xem ảnh ${index + 1}`}
                   >
-                    <img
+                    <SmoothImage
                       src={img.src}
                       alt={img.alt}
+                      imageSize="thumb"
                       className="w-full h-full object-cover"
                       loading="lazy"
                       decoding="async"
@@ -441,10 +466,11 @@ const ProductDetailContent = ({ id }) => {
             {/* Khung hiển thị ảnh nghệ thuật chính (Main Hero Image) */}
             <div className="relative flex-1 group">
               <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] shadow-md border border-[#e6e0d6] dark:border-[var(--dark-border)]">
-                <img
+                <SmoothImage
                   src={product.images[selectedImageIndex].src}
                   alt={product.images[selectedImageIndex].alt}
                   id="main-product-img"
+                  imageSize="detail"
                   fetchPriority="high"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 cursor-zoom-in"
                   onClick={() =>
@@ -857,9 +883,10 @@ const ProductDetailContent = ({ id }) => {
                         className="relative w-16 h-16 sm:w-20 sm:h-20 overflow-hidden border border-[#ebdcd0] dark:border-[var(--dark-border)] hover:border-[#c2652a] hover:opacity-95 transition-all shadow-2xs group cursor-zoom-in"
                         title="Bấm để xem ảnh phóng to"
                       >
-                        <img
+                        <SmoothImage
                           src={imgUrl}
                           alt={`Đánh giá từ ${rev.author}`}
+                          imageSize="thumb"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           loading="lazy"
                         />
@@ -1175,9 +1202,10 @@ const ProductDetailContent = ({ id }) => {
             className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl bg-transparent"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
+            <SmoothImage
               src={activeZoomImage.src}
               alt={activeZoomImage.alt}
+              imageSize="detail"
               className="max-h-[85vh] w-auto object-contain rounded-xl shadow-2xl mx-auto"
             />
             <div className="absolute top-4 right-4 flex items-center gap-2">

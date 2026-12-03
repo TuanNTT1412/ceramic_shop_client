@@ -1,5 +1,11 @@
 import client from './client';
-import { afterCatalogChange } from './catalogCache';
+import {
+  adminDashboardCache,
+  adminOrdersCache,
+  afterCatalogChange,
+  afterInvalidation,
+  userAddressesCache,
+} from './catalogCache';
 
 export const orderApi = {
   // ==========================================
@@ -9,7 +15,11 @@ export const orderApi = {
    * Tạo đơn hàng mới
    * @param {{ receiverName, receiverPhone, deliveryType, deliveryAddress?, paymentMethod, items }} data
    */
-  createOrder: (data) => afterCatalogChange(client.post('/orders', data)),
+  createOrder: (data) => afterInvalidation(
+    afterCatalogChange(client.post('/orders', data)),
+    adminOrdersCache,
+    userAddressesCache
+  ),
 
   /**
    * Danh sách đơn hàng của tôi
@@ -28,14 +38,27 @@ export const orderApi = {
    * @param {string} id
    * @param {{ cancelReason: string }} data
    */
-  cancelMyOrder: (id, data) => afterCatalogChange(client.patch(`/orders/${id}/cancel`, data)),
+  cancelMyOrder: (id, data) => afterInvalidation(
+    afterCatalogChange(client.patch(`/orders/${id}/cancel`, data)),
+    adminOrdersCache
+  ),
 
   // ==========================================
   // ADMIN & STAFF - QUẢN LÝ ĐƠN TOÀN HỆ THỐNG
   // ==========================================
-  adminGetDashboardStats: () => client.get('/orders/admin/stats'),
-  adminGetAllOrders: (params) => client.get('/orders/admin', { params }),
+  adminGetDashboardStats: () => adminDashboardCache.load('raw-stats', () => client.get('/orders/admin/stats')),
+  getCachedDashboardSummary: () => adminDashboardCache.peek('summary'),
+  setCachedDashboardSummary: (summary) => adminDashboardCache.set('summary', summary),
+  adminGetAllOrders: (params) => adminOrdersCache.load(params, () => client.get('/orders/admin', { params })),
+  getCachedAdminOrders: (params) => adminOrdersCache.peek(params),
   adminGetOrderDetail: (id) => client.get(`/orders/admin/${id}`),
-  adminUpdateOrderStatus: (id, data) => afterCatalogChange(client.patch(`/orders/admin/${id}/status`, data)),
-  adminUpdatePaymentStatus: (id, data) => client.patch(`/orders/admin/${id}/payment`, data),
+  adminUpdateOrderStatus: (id, data) => afterInvalidation(
+    afterCatalogChange(client.patch(`/orders/admin/${id}/status`, data)),
+    adminOrdersCache
+  ),
+  adminUpdatePaymentStatus: (id, data) => afterInvalidation(
+    client.patch(`/orders/admin/${id}/payment`, data),
+    adminOrdersCache,
+    adminDashboardCache
+  ),
 };

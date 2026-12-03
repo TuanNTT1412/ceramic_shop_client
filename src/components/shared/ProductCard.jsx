@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../ui';
+import { SmoothImage } from './SmoothImage';
 import { useToast } from '../../context';
 import { formatCurrency } from '../../utils/format';
 import { ROUTES } from '../../constants';
@@ -65,8 +66,8 @@ export const ProductCard = React.memo(function ProductCard({
     >
       {/* Khung Ảnh Tác Phẩm */}
       <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-surface-container dark:bg-[var(--dark-bg-card-elevated)] mb-4 transition-colors duration-300 ease-in-out">
-        <Link to={detailUrl} className="block w-full h-full">
-          <img
+        <Link to={detailUrl} className="relative block w-full h-full">
+          <SmoothImage
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             alt={name}
             src={displayImage}

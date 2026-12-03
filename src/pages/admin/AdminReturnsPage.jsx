@@ -1,17 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { returnApi } from '../../api';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { useToast } from '../../context';
+import { TableSkeletonRows } from '../../components/ui';
 import { RETURN_STATUS, RETURN_STATUS_MAP } from '../../constants';
 
 export const AdminReturnsPage = () => {
   const toast = useToast();
 
-  const [returnsList, setReturnsList] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [returnsList, setReturnsList] = useState(() => {
+    const cached = returnApi.getCachedAdminReturns();
+    const data = cached?.data?.data || cached?.data;
+    return Array.isArray(data) ? data : [];
+  });
+  const [isLoading, setIsLoading] = useState(() => !returnApi.getCachedAdminReturns());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('ALL'); // ALL, TICKET_SUBMITTED, APPROVED, REJECTED, DRAFT_INSPECTING
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   // Modal Chi tiết & Phê duyệt
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -44,7 +50,7 @@ export const AdminReturnsPage = () => {
   const filteredReturns = useMemo(() => {
     return returnsList.filter((item) => {
       const matchTab = activeTab === 'ALL' || item.status === activeTab;
-      const q = searchQuery.toLowerCase().trim();
+      const q = deferredSearchQuery.toLowerCase().trim();
       const matchSearch =
         !q ||
         item.returnCode?.toLowerCase().includes(q) ||
@@ -55,7 +61,7 @@ export const AdminReturnsPage = () => {
 
       return matchTab && matchSearch;
     });
-  }, [returnsList, activeTab, searchQuery]);
+  }, [returnsList, activeTab, deferredSearchQuery]);
 
   // Đếm theo trạng thái
   const counts = useMemo(() => {
@@ -230,16 +236,7 @@ export const AdminReturnsPage = () => {
 
       {/* 4. Bảng Dữ Liệu Ticket */}
       <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-outline-variant/40 dark:border-[var(--dark-border)] shadow-xs overflow-hidden">
-        {isLoading ? (
-          <div className="p-16 flex flex-col items-center justify-center gap-3 text-primary">
-            <span className="material-symbols-outlined text-4xl animate-spin">
-              progress_activity
-            </span>
-            <span className="text-xs text-on-surface-variant font-medium">
-              Đang tải danh sách đổi trả...
-            </span>
-          </div>
-        ) : filteredReturns.length === 0 ? (
+        {!isLoading && filteredReturns.length === 0 ? (
           <div className="p-16 text-center space-y-3">
             <div className="w-12 h-12 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center mx-auto">
               <span className="material-symbols-outlined text-2xl">assignment_late</span>
@@ -267,7 +264,13 @@ export const AdminReturnsPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/30">
-                {filteredReturns.map((ticket) => {
+                {isLoading ? (
+                  <TableSkeletonRows
+                    rows={6}
+                    cols={6}
+                    loadingLabel="Đang tải danh sách đổi trả..."
+                  />
+                ) : filteredReturns.map((ticket) => {
                   const statusMeta = RETURN_STATUS_MAP[ticket.status] || {
                     label: ticket.status,
                     color: 'bg-stone-50 text-stone-700',

@@ -13,6 +13,10 @@ export const AuthProvider = ({ children }) => {
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
   const profileRequest = useRef(null);
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
   const isLoading = sessionStatus === 'checking' || isSubmittingAuth;
 
   const retrySessionCheck = useCallback(() => {
@@ -162,12 +166,12 @@ export const AuthProvider = ({ children }) => {
   const updateProfile = useCallback(async (data) => {
     const res = await userApi.updateProfile(data);
     if (res?.data) {
-      const updatedUser = { ...user, ...res.data };
+      const updatedUser = { ...(userRef.current || {}), ...res.data };
       setUser(updatedUser);
       storage.set(STORAGE_KEYS.USER_INFO, updatedUser);
       return updatedUser;
     }
-  }, [user]);
+  }, []);
 
   /**
    * Đồng bộ lại thông tin profile
@@ -176,7 +180,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await userApi.getProfile();
       if (res?.data) {
-        const updatedUser = { ...user, ...res.data };
+        const updatedUser = { ...(userRef.current || {}), ...res.data };
         setUser(updatedUser);
         storage.set(STORAGE_KEYS.USER_INFO, updatedUser);
         return updatedUser;
@@ -184,7 +188,7 @@ export const AuthProvider = ({ children }) => {
     } catch (e) {
       console.error('refreshProfile error:', e);
     }
-  }, [user]);
+  }, []);
 
   // Các cờ tiện ích kiểm tra phân quyền
   const isAuthenticated = Boolean(token && user);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../constants';
+import { SmoothImage } from './SmoothImage';
 
 /**
  * Sahara Category Card (Thẻ Danh Mục Gốm Tuyển Chọn)
@@ -26,8 +27,8 @@ export const CategoryCard = ({
       className={`group flex flex-col rounded-2xl overflow-hidden bg-surface-container-low dark:bg-[var(--dark-bg-card)] hover:bg-surface-container-high dark:hover:bg-[var(--dark-bg-card-elevated)] transition-[background-color,border-color,box-shadow] duration-300 ease-in-out shadow-xs hover:shadow-md dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.24)] border border-outline-variant/30 dark:border-[var(--dark-border)] ${className}`}
     >
       {/* Khung Ảnh Tỉ Lệ 4:5 */}
-      <div className="aspect-[4/5] w-full overflow-hidden bg-surface-container dark:bg-[var(--dark-bg-card-elevated)] transition-colors duration-300 ease-in-out">
-        <img
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-container dark:bg-[var(--dark-bg-card-elevated)] transition-colors duration-300 ease-in-out">
+        <SmoothImage
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           alt={title}
           src={image}
