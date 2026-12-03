@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { reviewApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { TableSkeletonRows } from '../../components/ui';
 import { formatDate } from '../../utils/format';
 
 // ============================================================================
@@ -122,12 +123,38 @@ const INITIAL_REVIEWS = [
   },
 ];
 
+const formatAdminReviews = (rawReviews) => {
+  if (!Array.isArray(rawReviews) || rawReviews.length === 0) return [];
+  return rawReviews.map((r) => ({
+    id: r.id,
+    customerName: r.user?.name || 'Trà hữu thưởng lãm',
+    customerInitials: r.user?.name ? r.user.name.split(' ').pop().substring(0, 2).toUpperCase() : 'TH',
+    orderCode: r.orderDetail?.order?.id ? `#ORD-${r.orderDetail.order.id.slice(-6).toUpperCase()}` : null,
+    createdAt: r.createdAt || new Date().toISOString(),
+    timeAgo: formatDate(r.createdAt, false) || 'Vừa xong',
+    rating: r.rating || 5,
+    productName: r.orderDetail?.product?.name || r.orderDetail?.classification || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
+    productSku: r.orderDetail?.classification || null,
+    productImage: r.images?.[0] || '/images/hero-vase-800.webp',
+    comment: r.comment || 'Chưa có lời bình nhận xét.',
+    images: Array.isArray(r.images) ? r.images : [],
+    adminReply: r.adminReply || null,
+    replyAt: r.replyAt || null,
+    replyTimeAgo: r.replyAt ? formatDate(r.replyAt, false) : null,
+    isHidden: false,
+  }));
+};
+
 export const AdminReviewsPage = () => {
   const toast = useToast();
 
   // Danh sách đánh giá từ máy chủ
-  const [reviews, setReviews] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [reviews, setReviews] = useState(() =>
+    formatAdminReviews(reviewApi.getCachedAdminReviews()?.data?.reviews)
+  );
+  const [isLoading, setIsLoading] = useState(
+    () => !reviewApi.getCachedAdminReviews()?.data?.reviews
+  );
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Bộ lọc tìm kiếm & Số sao & Trạng thái & Có ảnh từ AdminFilterContext
@@ -137,6 +164,7 @@ export const AdminReviewsPage = () => {
     reviewFilters,
     setReviewFilters,
   } = useAdminFilter();
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const selectedStar = reviewFilters?.star || 'all';
   const selectedStatus = reviewFilters?.status || 'all';
@@ -170,25 +198,7 @@ export const AdminReviewsPage = () => {
     try {
       const response = await reviewApi.getAllReviews();
       if (response?.data?.reviews && Array.isArray(response.data.reviews) && response.data.reviews.length > 0) {
-        // Chuẩn hóa dữ liệu Backend đưa vào cấu trúc giao diện
-        const normalized = response.data.reviews.map((r) => ({
-          id: r.id,
-          customerName: r.user?.name || 'Trà hữu thưởng lãm',
-          customerInitials: r.user?.name ? r.user.name.split(' ').pop().substring(0, 2).toUpperCase() : 'TH',
-          orderCode: r.orderDetail?.order?.id ? `#ORD-${r.orderDetail.order.id.slice(-6).toUpperCase()}` : null,
-          createdAt: r.createdAt || new Date().toISOString(),
-          timeAgo: formatDate(r.createdAt, false) || 'Vừa xong',
-          rating: r.rating || 5,
-          productName: r.orderDetail?.product?.name || r.orderDetail?.classification || 'Tác phẩm Gốm Sứ Nghệ Thuật Hữu Nhật',
-          productSku: r.orderDetail?.classification || null,
-          productImage: r.images?.[0] || '/images/hero-vase.jpg',
-          comment: r.comment || 'Chưa có lời bình nhận xét.',
-          images: Array.isArray(r.images) ? r.images : [],
-          adminReply: r.adminReply || null,
-          replyAt: r.replyAt || null,
-          replyTimeAgo: r.replyAt ? formatDate(r.replyAt, false) : null,
-          isHidden: false,
-        }));
+        const normalized = formatAdminReviews(response.data.reviews);
         setReviews(normalized);
         if (showNotice) toast.success(`Đã đồng bộ ${normalized.length} lời thẩm định từ máy chủ.`);
       } else {
@@ -200,6 +210,7 @@ export const AdminReviewsPage = () => {
       if (showNotice) toast.warning('Chưa kết nối được máy chủ đánh giá.');
     } finally {
       setIsRefreshing(false);
+      setIsLoading(false);
     }
   };
 
@@ -242,7 +253,7 @@ export const AdminReviewsPage = () => {
   // LỌC DANH SÁCH ĐÁNH GIÁ (FILTER PIPELINE)
   // ==========================================================================
   const filteredReviews = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = deferredSearchQuery.toLowerCase().trim();
     return reviews.filter((item) => {
       // 1. Tìm kiếm từ khóa
       const matchQuery =
@@ -274,7 +285,7 @@ export const AdminReviewsPage = () => {
 
       return matchQuery && matchStar && matchStatus && matchPhoto;
     });
-  }, [reviews, searchQuery, selectedStar, selectedStatus, onlyPhotos]);
+  }, [reviews, deferredSearchQuery, selectedStar, selectedStatus, onlyPhotos]);
 
   // Phân trang đánh giá chuẩn Master Table
   const [currentPage, setCurrentPage] = useState(1);
@@ -498,7 +509,14 @@ export const AdminReviewsPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
-              {filteredReviews.length === 0 ? (
+              {(isLoading || isRefreshing) && reviews.length === 0 ? (
+                <TableSkeletonRows
+                  rows={6}
+                  cols={7}
+                  hasThumbnail
+                  loadingLabel="Đang tải danh sách đánh giá từ máy chủ..."
+                />
+              ) : filteredReviews.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-on-surface-variant">
                     <div className="flex flex-col items-center justify-center gap-2">

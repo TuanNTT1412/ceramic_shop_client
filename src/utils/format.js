@@ -213,3 +213,25 @@ export const storage = {
     localStorage.removeItem(STORAGE_KEYS.USER_INFO);
   },
 };
+
+const CLOUDINARY_UPLOAD_RE = /^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/i;
+const CLOUDINARY_EXISTING_TRANSFORM_RE = /^(?:s--[^/]+--|(?:w|h|c|f|q|dpr|ar|g|e|t)_[^/]+|[^/]*,[^/]*)$/i;
+
+/**
+ * Chèn tham số resize/nén an toàn cho URL ảnh Cloudinary chuẩn (không đụng ảnh local, Base64 hay URL có chữ ký)
+ * @param {string} url
+ * @param {{ width?: number, quality?: string, crop?: string }} options
+ */
+export function optimizeCloudinaryUrl(url, { width = 600, quality = 'auto', crop = 'limit' } = {}) {
+  if (!url || typeof url !== 'string') return url;
+  const match = url.match(CLOUDINARY_UPLOAD_RE);
+  if (!match) return url;
+
+  const [, prefix, rest] = match;
+  const firstSegment = rest.split('/')[0] || '';
+  if (CLOUDINARY_EXISTING_TRANSFORM_RE.test(firstSegment)) {
+    return url;
+  }
+
+  return `${prefix}f_auto,q_${quality},w_${width},c_${crop}/${rest}`;
+}

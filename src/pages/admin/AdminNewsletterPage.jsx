@@ -3,13 +3,17 @@ import { newsletterApi, productApi } from '../../api';
 import { useToast } from '../../context';
 import { AdminButton } from '../../components/layout';
 import { Pagination } from '../../components/shared';
+import { Skeleton } from '../../components/ui';
 import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format';
 
 export const AdminNewsletterPage = () => {
   const toast = useToast();
 
-  const [subscribers, setSubscribers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [subscribers, setSubscribers] = useState(() => {
+    const cached = newsletterApi.getCachedSubscribers();
+    return Array.isArray(cached?.data) ? cached.data : [];
+  });
+  const [isLoading, setIsLoading] = useState(() => !newsletterApi.getCachedSubscribers());
   const [subscriberError, setSubscriberError] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [isSending, setIsSending] = useState(false);
@@ -198,11 +202,42 @@ export const AdminNewsletterPage = () => {
       </div>
 
       {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-3 text-primary">
-          <span className="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
-          <span className="text-xs uppercase tracking-wider text-on-surface-variant">
-            Đang tải danh sách Sổ Mở Mẻ Lò...
-          </span>
+        <div
+          role="status"
+          aria-label="Đang tải danh sách Sổ Mở Mẻ Lò"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start"
+        >
+          <span className="sr-only">Đang tải danh sách Sổ Mở Mẻ Lò...</span>
+          <div className="lg:col-span-5 bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs overflow-hidden">
+            <div className="px-5 py-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between">
+              <div className="space-y-1.5">
+                <Skeleton className="w-36 h-4 rounded-sm" />
+                <Skeleton className="w-28 h-3 rounded-sm" />
+              </div>
+              <Skeleton className="w-20 h-4 rounded-sm" />
+            </div>
+            <div className="divide-y divide-outline-variant/20">
+              {[0, 1, 2, 3, 4, 5, 6].map((slot) => (
+                <div key={slot} className="px-5 py-3.5 flex items-center gap-3">
+                  <Skeleton className="w-4 h-4 rounded-sm shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="w-3/4 h-3.5 rounded-sm" />
+                    <Skeleton className="w-1/2 h-2.5 rounded-sm" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs p-6 space-y-5 min-h-[480px]">
+            <Skeleton className="w-48 h-5 rounded-sm" />
+            <Skeleton className="w-full h-11 rounded-lg" />
+            <Skeleton className="w-full h-36 rounded-lg" />
+            <div className="flex items-center justify-between pt-2">
+              <Skeleton className="w-36 h-10 rounded-lg" />
+              <Skeleton className="w-40 h-10 rounded-lg" />
+            </div>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start">

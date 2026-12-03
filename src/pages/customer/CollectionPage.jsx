@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAddToCart, useToast } from '../../context';
-import { Pagination } from '../../components/shared';
+import { Pagination, SmoothImage } from '../../components/shared';
 import { ProductCardSkeleton } from '../../components/ui/Skeleton';
 import { ROUTES } from '../../constants';
 import { categoryApi, productApi } from '../../api';
@@ -372,7 +372,7 @@ export const CollectionPage = () => {
             ) : catalog === null ? (
               <div role="status" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 <span className="sr-only">Đang tải bộ sưu tập</span>
-                {[0, 1, 2].map((slot) => <ProductCardSkeleton key={slot} />)}
+                {Array.from({ length: 9 }).map((_, slot) => <ProductCardSkeleton key={slot} />)}
               </div>
             ) : paginatedProducts.length === 0 ? (
               <div className="bg-white dark:bg-[var(--dark-bg-card)] rounded-2xl border border-[#ebdcd0] dark:border-[var(--dark-border)] p-12 text-center space-y-3 transition-colors duration-300 ease-in-out">
@@ -402,8 +402,8 @@ export const CollectionPage = () => {
                     >
                       {/* Khung Ảnh Sản Phẩm */}
                       <div className="relative aspect-[4/5] bg-[#f3ece2] dark:bg-[var(--dark-bg-card-elevated)] overflow-hidden">
-                        <Link to={detailUrl} className="block w-full h-full">
-                          <img
+                        <Link to={detailUrl} className="relative block w-full h-full">
+                          <SmoothImage
                             src={item.image}
                             alt={item.title}
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

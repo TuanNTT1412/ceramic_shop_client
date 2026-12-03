@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { categoryApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { TableSkeletonRows } from '../../components/ui';
 
 // Dữ liệu danh mục mẫu đồng bộ thiết kế Stitch & database
 const INITIAL_CATEGORIES = [
@@ -53,10 +54,29 @@ const INITIAL_CATEGORIES = [
   },
 ];
 
+const formatAdminCategories = (rawList) => {
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  return rawList.map((cat) => ({
+    id: cat.id,
+    name: cat.name,
+    description: cat.description || 'Chưa có mô tả chi tiết',
+    productsCount:
+      typeof cat._count?.products === 'number'
+        ? cat._count.products
+        : cat.products?.length || 0,
+    updatedAt: cat.updatedAt
+      ? new Date(cat.updatedAt).toLocaleDateString('vi-VN')
+      : 'Mới tạo',
+  }));
+};
+
 export const AdminCategoriesPage = () => {
   const { searchQuery } = useAdminFilter();
-  const [categories, setCategories] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [categories, setCategories] = useState(() =>
+    formatAdminCategories(categoryApi.getCachedCategories()?.data)
+  );
+  const [isLoading, setIsLoading] = useState(() => !categoryApi.getCachedCategories()?.data);
 
   // Modal State (Trung tâm màn hình)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,27 +92,13 @@ export const AdminCategoriesPage = () => {
 
   // Tải danh mục từ Backend (nếu có)
   const fetchCategories = async () => {
-    setIsLoading(true);
+    if (!categoryApi.getCachedCategories()?.data) {
+      setIsLoading(true);
+    }
     try {
       const res = await categoryApi.getCategories();
       if (res?.data && Array.isArray(res.data)) {
-        if (res.data.length > 0) {
-          const formatted = res.data.map((cat) => ({
-            id: cat.id,
-            name: cat.name,
-            description: cat.description || 'Chưa có mô tả chi tiết',
-            productsCount:
-              typeof cat._count?.products === 'number'
-                ? cat._count.products
-                : cat.products?.length || 0,
-            updatedAt: cat.updatedAt
-              ? new Date(cat.updatedAt).toLocaleDateString('vi-VN')
-              : 'Mới tạo',
-          }));
-          setCategories(formatted);
-        } else {
-          setCategories([]);
-        }
+        setCategories(formatAdminCategories(res.data));
       }
     } catch (err) {
       console.warn('Backend chưa chạy hoặc có lỗi, dùng dữ liệu mẫu:', err?.message);
@@ -107,14 +113,14 @@ export const AdminCategoriesPage = () => {
 
   // Lọc theo tìm kiếm
   const filteredCategories = useMemo(() => {
-    if (!searchQuery.trim()) return categories;
-    const q = searchQuery.toLowerCase();
+    if (!deferredSearchQuery.trim()) return categories;
+    const q = deferredSearchQuery.toLowerCase();
     return categories.filter(
       (c) =>
-        c.name.toLowerCase().includes(q) ||
+        (c.name || '').toLowerCase().includes(q) ||
         (c.description && c.description.toLowerCase().includes(q))
     );
-  }, [categories, searchQuery]);
+  }, [categories, deferredSearchQuery]);
 
   // Phân trang danh mục chuẩn Master Table
   const [currentPage, setCurrentPage] = useState(1);
@@ -335,16 +341,11 @@ export const AdminCategoriesPage = () => {
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
               {isLoading && categories.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-on-surface-variant">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <span className="material-symbols-outlined text-3xl text-primary animate-spin">
-                        progress_activity
-                      </span>
-                      <p className="text-xs">Đang tải danh mục tác phẩm...</p>
-                    </div>
-                  </td>
-                </tr>
+                <TableSkeletonRows
+                  rows={8}
+                  cols={6}
+                  loadingLabel="Đang tải danh mục tác phẩm..."
+                />
               ) : filteredCategories.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-on-surface-variant">

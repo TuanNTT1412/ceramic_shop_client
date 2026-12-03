@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { Link } from 'react-router-dom';
 import { productApi, categoryApi, attributeApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { TableSkeletonRows } from '../../components/ui';
+import { SmoothImage } from '../../components/shared';
 import { AttributeSelectorSection } from '../../components/admin/AttributeSelectorSection';
 import { ROUTES } from '../../constants';
 import {
@@ -15,7 +17,7 @@ import {
 import { formatCurrency } from '../../utils/format';
 
 function CatalogThumbnail({ src, alt, className }) {
-  if (src) return <img src={src} alt={alt} className={className} />;
+  if (src) return <SmoothImage src={src} alt={alt} className={className} imageSize="thumb" loading="lazy" />;
   return (
     <span role="img" aria-label="Chưa có ảnh" className={`${className} inline-grid place-items-center text-secondary`}>
       <span className="material-symbols-outlined" aria-hidden="true">image_not_supported</span>
@@ -239,6 +241,41 @@ const ImagePickerField = ({
   );
 };
 
+const normalizeVariantFromApi = (v) => ({
+  id: v.id,
+  variantName: v.variantName,
+  price: v.price || 0,
+  stockQuantity: v.stockQuantity || 0,
+  imageUrl:
+    v.images?.find((img) => img.isPrimary)?.imageUrl ||
+    v.images?.[0]?.imageUrl ||
+    null,
+  images: Array.isArray(v.images) ? v.images : [],
+  attributes: Array.isArray(v.attributes) ? v.attributes : [],
+});
+
+const normalizeProductFromApi = (p) => {
+  const variants = (p.variants || []).map((v) => normalizeVariantFromApi(v));
+  return {
+    id: p.id,
+    name: p.name,
+    categoryId: p.categoryId,
+    categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
+    description: p.description ?? '',
+    isActive: p.isActive !== false,
+    isReturnable: p.isReturnable ?? true,
+    glbUrl: p.glbUrl || '',
+    widthCm: p.widthCm ?? '',
+    heightCm: p.heightCm ?? '',
+    depthCm: p.depthCm ?? '',
+    has3D: Boolean(p.has3D ?? p.glbUrl),
+
+    primaryImage: variants[0]?.imageUrl ?? null,
+    attributes: Array.isArray(p.attributes) ? p.attributes : [],
+    variants,
+  };
+};
+
 export const AdminProductsPage = () => {
   const toast = useToast();
   const {
@@ -254,7 +291,10 @@ export const AdminProductsPage = () => {
 
 
   // State danh sách sản phẩm & danh mục
-  const [products, setProducts] = useState([]);
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [products, setProducts] = useState(() =>
+    (productApi.getCachedAdminProducts({ limit: 50 })?.data?.products ?? []).map(normalizeProductFromApi)
+  );
   const [categories, setCategories] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(true);
 
@@ -352,41 +392,6 @@ export const AdminProductsPage = () => {
     setSelectedVariantForDetail(null);
   };
 
-  const normalizeVariantFromApi = (v) => ({
-    id: v.id,
-    variantName: v.variantName,
-    price: v.price || 0,
-    stockQuantity: v.stockQuantity || 0,
-    imageUrl:
-      v.images?.find((img) => img.isPrimary)?.imageUrl ||
-      v.images?.[0]?.imageUrl ||
-      null,
-    images: Array.isArray(v.images) ? v.images : [],
-    attributes: Array.isArray(v.attributes) ? v.attributes : [],
-  });
-
-  const normalizeProductFromApi = (p) => {
-    const variants = (p.variants || []).map((v) => normalizeVariantFromApi(v));
-    return {
-      id: p.id,
-      name: p.name,
-      categoryId: p.categoryId,
-      categoryName: p.category?.name || 'Tác phẩm gốm sứ nghệ thuật',
-      description: p.description ?? '',
-      isActive: p.isActive !== false,
-      isReturnable: p.isReturnable ?? true,
-      glbUrl: p.glbUrl || '',
-      widthCm: p.widthCm ?? '',
-      heightCm: p.heightCm ?? '',
-      depthCm: p.depthCm ?? '',
-      has3D: Boolean(p.has3D ?? p.glbUrl),
-
-      primaryImage: variants[0]?.imageUrl ?? null,
-      attributes: Array.isArray(p.attributes) ? p.attributes : [],
-      variants,
-    };
-  };
-
   const loadAttributeTypes = async () => {
     setIsLoadingAttrTypes(true);
     setAttrTypesError(null);
@@ -439,8 +444,8 @@ export const AdminProductsPage = () => {
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       // 1. Tìm kiếm
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (deferredSearchQuery.trim()) {
+        const q = deferredSearchQuery.toLowerCase().trim();
         const matchName = p.name.toLowerCase().includes(q);
         const matchCode = p.id.toLowerCase().includes(q);
 
@@ -461,7 +466,7 @@ export const AdminProductsPage = () => {
 
       return true;
     });
-  }, [products, searchQuery, selectedCategory, statusFilter]);
+  }, [products, deferredSearchQuery, selectedCategory, statusFilter]);
 
   // Phân trang sản phẩm chuẩn Master Table
   const [currentPage, setCurrentPage] = useState(1);
@@ -953,18 +958,7 @@ export const AdminProductsPage = () => {
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
               {isRefreshing && products.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-14 text-center text-on-surface-variant">
-                    <div className="flex flex-col items-center justify-center gap-2.5">
-                      <span className="material-symbols-outlined text-3xl text-primary animate-spin">
-                        progress_activity
-                      </span>
-                      <p className="text-xs font-medium text-on-surface-variant">
-                        Đang tải danh sách tác phẩm từ máy chủ...
-                      </p>
-                    </div>
-                  </td>
-                </tr>
+                <TableSkeletonRows rows={itemsPerPage} cols={7} hasThumbnail />
               ) : filteredProducts.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-on-surface-variant">

@@ -1,4 +1,10 @@
 import client from './client';
+import {
+  adminDashboardCache,
+  adminOrdersCache,
+  adminReturnsCache,
+  afterInvalidation,
+} from './catalogCache';
 
 export const returnApi = {
   // ==========================================
@@ -19,7 +25,11 @@ export const returnApi = {
    * Khách khởi tạo yêu cầu trả hàng (nhận session & QR code)
    * @param {{ orderId: string, orderDetailId: string, reason: string, customerNote?: string }} data
    */
-  initiateReturn: (data) => client.post('/returns/initiate', data),
+  initiateReturn: (data) => afterInvalidation(
+    client.post('/returns/initiate', data),
+    adminReturnsCache,
+    adminDashboardCache
+  ),
 
   /**
    * Danh sách phiếu trả hàng của tôi
@@ -39,7 +49,8 @@ export const returnApi = {
    * Danh sách toàn bộ phiếu trả hàng
    * @param {{ status?: string, search?: string }} params
    */
-  adminGetAllReturns: (params) => client.get('/returns/admin', { params }),
+  adminGetAllReturns: (params) => adminReturnsCache.load(params, () => client.get('/returns/admin', { params })),
+  getCachedAdminReturns: (params) => adminReturnsCache.peek(params),
 
   /**
    * Chi tiết 1 phiếu trả hàng (kèm ảnh chụp AI 4 góc, vết nứt, refund)
@@ -52,12 +63,21 @@ export const returnApi = {
    * @param {string} id
    * @param {{ refundAmount?: number, adminNote?: string }} data
    */
-  adminApproveReturn: (id, data) => client.patch(`/returns/admin/${id}/approve`, data),
+  adminApproveReturn: (id, data) => afterInvalidation(
+    client.patch(`/returns/admin/${id}/approve`, data),
+    adminReturnsCache,
+    adminOrdersCache,
+    adminDashboardCache
+  ),
 
   /**
    * Từ chối yêu cầu hoàn tiền (REJECTED)
    * @param {string} id
    * @param {{ adminNote?: string }} data
    */
-  adminRejectReturn: (id, data) => client.patch(`/returns/admin/${id}/reject`, data),
+  adminRejectReturn: (id, data) => afterInvalidation(
+    client.patch(`/returns/admin/${id}/reject`, data),
+    adminReturnsCache,
+    adminDashboardCache
+  ),
 };

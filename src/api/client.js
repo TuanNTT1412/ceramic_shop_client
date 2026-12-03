@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { STORAGE_KEYS } from '../constants';
+import { clearSessionCaches } from './catalogCache';
 
 const client = axios.create({
   baseURL: '/api/v1',
@@ -18,6 +19,7 @@ export function invalidateAuthRequests() {
   sessionRevision += 1;
   pendingRefresh = null;
   refreshedAccessToken = null;
+  clearSessionCaches();
 }
 
 function expireSession() {

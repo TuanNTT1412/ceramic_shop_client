@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { userApi } from '../../api';
 import { useToast, useAdminFilter } from '../../context';
 import { AdminButton } from '../../components/layout';
+import { TableSkeletonRows } from '../../components/ui';
 import { formatDate, formatPhoneNumber } from '../../utils/format';
 
 // ============================================================================
@@ -252,12 +253,42 @@ const getInitials = (name) => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
+const formatAdminUsers = (rawList) => {
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  return rawList.map((u) => ({
+    id: u.id,
+    code: u.id.startsWith('USR-') ? u.id : `#${u.id.slice(-4).toUpperCase()}`,
+    name: u.name || 'Người dùng',
+    email: u.email,
+    phone: u.phone ? formatPhoneNumber(u.phone) : null,
+    role: u.role || 'CUSTOMER',
+    avatar: u.avatar || null,
+    isActive: u.isActive !== false,
+    tier:
+      u.role === 'ADMIN'
+        ? 'Ban Quản Trị'
+        : u.role === 'STAFF'
+        ? 'Nhân Viên'
+        : 'Hội Viên',
+    accumulatedSpend: u.accumulatedSpend ?? null,
+    createdAt: u.createdAt || new Date().toISOString(),
+    address: u.address || null,
+    _count: {
+      orders: u._count?.orders ?? null,
+      reviews: u._count?.reviews ?? null,
+      addresses: u._count?.addresses ?? null,
+    },
+    recentOrder: u.recentOrder || null,
+    recentReview: u.recentReview || null,
+  }));
+};
+
 export const AdminUsersPage = () => {
   const toast = useToast();
 
   // Danh sách người dùng trong hệ thống từ máy chủ
   const [users, setUsers] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Bộ lọc tìm kiếm & Vai trò & Trạng thái từ AdminFilterContext
@@ -308,35 +339,7 @@ export const AdminUsersPage = () => {
 
       const rawList = Array.isArray(response?.data) ? response.data : response?.data?.users;
       if (Array.isArray(rawList) && rawList.length > 0) {
-        // Chuẩn hóa dữ liệu từ backend, trường nào BE chưa có thì để null theo quy định
-        const normalized = rawList.map((u) => {
-          return {
-            id: u.id,
-            code: u.id.startsWith('USR-') ? u.id : `#${u.id.slice(-4).toUpperCase()}`,
-            name: u.name || 'Người dùng',
-            email: u.email,
-            phone: u.phone ? formatPhoneNumber(u.phone) : null,
-            role: u.role || 'CUSTOMER',
-            avatar: u.avatar || null,
-            isActive: u.isActive !== false,
-            tier:
-              u.role === 'ADMIN'
-                ? 'Ban Quản Trị'
-                : u.role === 'STAFF'
-                ? 'Nhân Viên'
-                : 'Hội Viên',
-            accumulatedSpend: u.accumulatedSpend ?? null,
-            createdAt: u.createdAt || new Date().toISOString(),
-            address: u.address || null,
-            _count: {
-              orders: u._count?.orders ?? null,
-              reviews: u._count?.reviews ?? null,
-              addresses: u._count?.addresses ?? null,
-            },
-            recentOrder: u.recentOrder || null,
-            recentReview: u.recentReview || null,
-          };
-        });
+        const normalized = formatAdminUsers(rawList);
         setUsers(normalized);
         if (showToastNotice) toast.success(`Đã tải ${normalized.length} tài khoản người dùng từ máy chủ.`);
       } else {
@@ -348,6 +351,7 @@ export const AdminUsersPage = () => {
       if (showToastNotice) toast.warning('Chưa kết nối được máy chủ tài khoản.');
     } finally {
       setIsRefreshing(false);
+      setIsLoading(false);
     }
   };
 
@@ -369,11 +373,29 @@ export const AdminUsersPage = () => {
 
   // Debounced search & filter
   useEffect(() => {
+    const params = {};
+    if (searchQuery.trim()) params.search = searchQuery.trim();
+    if (selectedRole) params.role = selectedRole;
+    if (selectedStatus !== '') params.isActive = selectedStatus;
+
+    const hasFilter = Object.keys(params).length > 0;
+    if (hasFilter) {
+      const cached = userApi.getCachedAdminUsers(params);
+      const cachedList = Array.isArray(cached?.data) ? cached.data : cached?.data?.users;
+      if (Array.isArray(cachedList)) {
+        setUsers(formatAdminUsers(cachedList));
+        setIsLoading(false);
+      } else {
+        setIsRefreshing(true);
+      }
+    }
     const timer = setTimeout(() => {
-      if (searchQuery.trim() || selectedRole || selectedStatus !== '') {
+      if (hasFilter) {
         fetchUsersFromApi(false);
       } else {
         setUsers(INITIAL_USERS);
+        setIsLoading(false);
+        setIsRefreshing(false);
       }
       setCurrentPage(1);
     }, 250);
@@ -648,7 +670,13 @@ export const AdminUsersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/20 font-body">
-              {paginatedUsers.length === 0 ? (
+              {(isLoading || isRefreshing) && paginatedUsers.length === 0 ? (
+                <TableSkeletonRows
+                  rows={5}
+                  cols={5}
+                  loadingLabel="Đang tải danh sách tài khoản từ máy chủ..."
+                />
+              ) : paginatedUsers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-on-surface-variant">
                     <span className="material-symbols-outlined text-4xl text-outline mb-2">

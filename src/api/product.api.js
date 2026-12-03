@@ -1,5 +1,10 @@
 import client from './client';
-import { afterCatalogChange, publicProductsCache } from './catalogCache';
+import {
+  afterCatalogChange,
+  adminProductsCache,
+  productDetailCache,
+  publicProductsCache,
+} from './catalogCache';
 
 export const productApi = {
   // ==========================================
@@ -25,12 +30,18 @@ export const productApi = {
    * Xem chi tiết sản phẩm kèm các biến thể (variants), ảnh và review tóm tắt
    * @param {string} id
    */
-  getProductDetail: (id, config) => client.get(`/products/${id}`, config),
+  getProductDetail: async (id, config) => {
+    const response = await client.get(`/products/${id}`, config);
+    if (response?.data) productDetailCache.set({ id }, response);
+    return response;
+  },
+  getCachedProductDetail: (id) => productDetailCache.peek({ id }),
 
   // ==========================================
   // ADMIN & STAFF - QUẢN LÝ SẢN PHẨM & BIẾN THỂ
   // ==========================================
-  adminGetProducts: (params) => client.get('/products/admin', { params }),
+  adminGetProducts: (params) => adminProductsCache.load(params, () => client.get('/products/admin', { params })),
+  getCachedAdminProducts: (params) => adminProductsCache.peek(params),
   adminCreateProduct: (data) => afterCatalogChange(client.post('/products', data)),
   adminUpdateProduct: (id, data) => afterCatalogChange(client.patch(`/products/${id}`, data)),
 
