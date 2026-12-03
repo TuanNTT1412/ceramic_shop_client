@@ -32,7 +32,9 @@ export const AuthPage = ({ initialTab = 'login' }) => {
 
   const searchParams = new URLSearchParams(location.search);
   const rawRedirect = searchParams.get('redirect');
-  const redirectTarget = rawRedirect ? decodeURIComponent(rawRedirect) : location.state?.from?.pathname;
+  const redirectTarget = rawRedirect || location.state?.from?.pathname;
+  const redirectPath = redirectTarget?.split(/[?#]/, 1)[0];
+  const returnsToChat = redirectPath === ROUTES.CHAT || redirectPath?.startsWith(`${ROUTES.CHAT}/`);
 
   // Đổi tab Đăng nhập / Đăng ký
   const handleSwitchTab = (tab) => {
@@ -61,7 +63,7 @@ export const AuthPage = ({ initialTab = 'login' }) => {
       });
 
       setTimeout(() => {
-        if (ADMIN_PORTAL_ROLES.includes(userData?.role)) {
+        if (!returnsToChat && ADMIN_PORTAL_ROLES.includes(userData?.role)) {
           navigate(ROUTES.ADMIN.DASHBOARD);
         } else if (redirectTarget) {
           navigate(redirectTarget);

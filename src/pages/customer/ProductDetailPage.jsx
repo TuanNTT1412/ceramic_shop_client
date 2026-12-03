@@ -25,6 +25,7 @@ const formatProductDetail = (p) => {
           ? img.imageUrl
           : '/images/hero-vase-800.webp',
       alt: `${p.name} - ${v.variantName}`,
+      variantId: v.id,
     }))
   );
 
@@ -105,10 +106,11 @@ const formatRelatedProducts = (rawProducts, currentId) => {
 
 export const ProductDetailPage = () => {
   const { id } = useParams();
-  return <ProductDetailContent key={id} id={id} />;
+  const variantId = new URLSearchParams(useLocation().search).get('variantId');
+  return <ProductDetailContent key={`${id}:${variantId || ''}`} id={id} variantId={variantId} />;
 };
 
-const ProductDetailContent = ({ id }) => {
+const ProductDetailContent = ({ id, variantId }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
@@ -124,9 +126,11 @@ const ProductDetailContent = ({ id }) => {
   );
 
   // States thao tác tương tác
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(() =>
+    Math.max(0, product?.images.findIndex((image) => image.variantId === variantId) ?? 0)
+  );
   const [selectedVariant, setSelectedVariant] = useState(
-    () => formatProductDetail(productApi.getCachedProductDetail(id)?.data)?.variants?.[0] || null
+    () => product?.variants.find((variant) => variant.id === variantId) ?? product?.variants[0] ?? null
   );
   const [quantity, setQuantity] = useState(1);
   const [activeZoomImage, setActiveZoomImage] = useState(null); // { src, alt }
@@ -181,10 +185,16 @@ const ProductDetailContent = ({ id }) => {
         if (res?.data) {
           const p = res.data;
           const formatted = formatProductDetail(p);
-
-          if (signal.aborted) return;
           setProduct(formatted);
-          setSelectedVariant((prev) => formatted.variants.find((v) => v.id === prev?.id) || formatted.variants[0]);
+          setSelectedVariant((previous) =>
+            formatted.variants.find((variant) => variant.id === previous?.id) ??
+            formatted.variants.find((variant) => variant.id === variantId) ??
+            formatted.variants[0]
+          );
+          if (variantId) {
+            const imageIndex = formatted.images.findIndex((image) => image.variantId === variantId);
+            if (imageIndex >= 0) setSelectedImageIndex((previous) => previous || imageIndex);
+          }
 
           void productApi.getProducts({ limit: 4 })
             .then((response) => {
@@ -225,7 +235,7 @@ const ProductDetailContent = ({ id }) => {
         }
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, variantId]);
 
   // Xử lý đính kèm nhiều ảnh từ máy người dùng
   const handleImageFilesChange = (e) => {

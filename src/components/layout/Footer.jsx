@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Mail, Phone } from "lucide-react";
 import { useToast, useTheme } from "../../context";
 import { ROUTES } from "../../constants";
-import { categoryApi, newsletterApi } from "../../api";
+import { categoryApi, newsletterApi, policyApi } from "../../api";
 import { getErrorMessage } from "../../utils/format";
 
 const MAX_FOOTER_CATEGORIES = 5;
@@ -15,6 +15,7 @@ export const Footer = () => {
     const cached = categoryApi.getCachedCategories()?.data;
     return Array.isArray(cached) ? cached.slice(0, MAX_FOOTER_CATEGORIES) : [];
   });
+  const [policies, setPolicies] = useState([]);
   const toast = useToast();
   const { isDark } = useTheme();
   const currentYear = new Date().getFullYear();
@@ -31,7 +32,18 @@ export const Footer = () => {
         // Giữ trống nếu chưa tải được danh mục
       }
     };
+    const fetchPolicies = async () => {
+      try {
+        const list = await policyApi.listPublished();
+        if (isMounted && Array.isArray(list)) {
+          setPolicies(list);
+        }
+      } catch {
+        // Giữ trống nếu chưa tải được chính sách công bố
+      }
+    };
     fetchCategories();
+    fetchPolicies();
     return () => {
       isMounted = false;
     };
@@ -203,6 +215,37 @@ export const Footer = () => {
                 </a>
               </li>
             </ul>
+
+            {policies.length > 0 && (
+              <div className="pt-4 space-y-2.5">
+                <h5 className="font-serif text-xs font-semibold tracking-wider text-[#2b221b] dark:text-[#FAF3EA] uppercase border-b border-[#dac8b8] dark:border-[var(--dark-border)] pb-1.5">
+                  Chính Sách Cửa Hàng
+                </h5>
+                <ul className="space-y-2 text-xs text-[#6e5d50] dark:text-[#C6B5A7]">
+                  {policies.map((policy) => (
+                    <li key={policy.code}>
+                      <Link
+                        to={`${ROUTES.POLICIES}/${encodeURIComponent(policy.code)}`}
+                        className="hover:text-[#c2652a] dark:hover:text-[#E9AD75] transition-colors flex items-center justify-between gap-2 group"
+                      >
+                        <span className="truncate">{policy.title}</span>
+                        <span className="text-[10px] text-[#b09d8d] dark:text-[#A99586] group-hover:text-[#c2652a] dark:group-hover:text-[#E9AD75] transition-colors">
+                          ↗
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                  <li>
+                    <Link
+                      to={ROUTES.POLICIES}
+                      className="text-[11px] font-medium text-[#c2652a] dark:text-[#E9AD75] hover:underline underline-offset-4"
+                    >
+                      Xem tất cả chính sách →
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Cột 4: Form sổ tay mở mẻ lò mới (Minimal Line Form) */}

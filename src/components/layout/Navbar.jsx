@@ -104,6 +104,16 @@ export const Navbar = () => {
           <NavLink to={ROUTES.MY_ORDERS} className={navLinkClass}>
             Lịch Sử Đơn Hàng
           </NavLink>
+          <a
+            href={ROUTES.CHAT}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#c2652a]/35 dark:border-[var(--dark-primary)]/40 bg-[#faefe4]/70 dark:bg-[var(--dark-bg-card)] px-3 py-1.5 text-xs font-semibold text-[#c2652a] dark:text-[#E9AD75] hover:bg-[#c2652a] hover:text-white dark:hover:bg-[var(--dark-primary)] dark:hover:text-[var(--dark-on-primary)] transition-colors duration-200"
+          >
+            <span className="material-symbols-outlined text-[15px]">smart_toy</span>
+            <span>Tư vấn AI</span>
+            <span className="material-symbols-outlined text-[13px] opacity-80">open_in_new</span>
+          </a>
         </nav>
 
         {/* Cụm Thao Tác Phải (Theme Toggle, Giỏ hàng, Hội viên, Mobile Toggle) */}
@@ -208,6 +218,19 @@ export const Navbar = () => {
             >
               Lịch Sử Đơn Hàng
             </NavLink>
+            <a
+              href={ROUTES.CHAT}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center justify-between px-3.5 py-2 rounded-md font-semibold text-[#c2652a] dark:text-[#E9AD75] bg-[#faefe4]/70 dark:bg-[var(--dark-bg-card)] hover:bg-[#faefe4] dark:hover:bg-[var(--dark-bg-card-hover)]"
+            >
+              <span className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[16px]">smart_toy</span>
+                <span>Tư vấn AI</span>
+              </span>
+              <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+            </a>
 
             {/* Nút chuyển đổi theme trên mobile */}
             <div className="flex items-center gap-2 mt-2">

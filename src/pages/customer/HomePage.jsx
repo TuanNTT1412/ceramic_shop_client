@@ -451,6 +451,45 @@ export const HomePage = () => {
           </div>
         </div>
       </section>
+
+      {/* ========================================================= */}
+      {/* 6. AI ASSISTANT BANNER (MỞ TRONG TAB MỚI)                  */}
+      {/* ========================================================= */}
+      <section
+        id="section-ai-assistant"
+        className="w-full py-16 px-6 lg:px-12 bg-surface dark:bg-[var(--dark-bg-page)] transition-colors duration-300 ease-in-out"
+      >
+        <div className="max-w-7xl mx-auto rounded-3xl border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-card)] p-8 sm:p-12 shadow-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+            <div className="max-w-2xl space-y-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 dark:bg-primary/20 px-3 py-1 text-xs font-semibold text-primary dark:text-[#E9AD75]">
+                <span className="material-symbols-outlined text-[15px]">smart_toy</span>
+                Trợ lý Tư vấn AI Hữu Nhật
+              </span>
+              <h2 className="font-headline text-2xl sm:text-3xl font-normal text-on-surface dark:text-[#FAF3EA]">
+                Khám phá món gốm phù hợp với bạn
+              </h2>
+              <p className="text-sm leading-relaxed text-on-surface-variant dark:text-[#C6B5A7]">
+                Tìm kiếm sản phẩm, tìm hiểu cách bảo quản, lựa chọn quà tặng và nhận tư vấn
+                phong cách cùng trợ lý AI Gốm sứ Hữu Nhật.
+              </p>
+            </div>
+
+            <div className="shrink-0">
+              <a
+                href={ROUTES.CHAT}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary/90 dark:bg-[var(--dark-primary)] dark:hover:bg-[var(--dark-primary-hover)] px-7 py-3.5 text-sm font-semibold text-on-primary dark:text-[var(--dark-on-primary)] shadow-sm transition-all"
+              >
+                <span className="material-symbols-outlined text-[18px]">chat</span>
+                <span>Trò chuyện ngay</span>
+                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
