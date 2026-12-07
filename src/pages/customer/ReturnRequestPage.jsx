@@ -33,6 +33,16 @@ export const ReturnRequestPage = () => {
     }
   }, [createdResult?.captureUrl]);
 
+  const isAiDone =
+    aiStatus?.pipeline_status === 'ready' || aiStatus?.pipeline_status === 'done';
+
+  const resolveAiMediaUrl = (url) => {
+    if (typeof url !== 'string' || !url.trim()) return null;
+    if (/^https?:\/\//i.test(url)) return url;
+    if (!aiOrigin) return url;
+    return `${aiOrigin}${url.startsWith('/') ? '' : '/'}${url}`;
+  };
+
   useEffect(() => {
     const sessionId = createdResult?.captureSessionId;
     if (!sessionId || !aiOrigin) return;
@@ -55,7 +65,11 @@ export const ReturnRequestPage = () => {
         if (!isMounted) return;
         setAiStatus(data);
 
-        if (data?.pipeline_status === 'done' || data?.pipeline_status === 'error') {
+        if (
+          data?.pipeline_status === 'ready' ||
+          data?.pipeline_status === 'done' ||
+          data?.pipeline_status === 'error'
+        ) {
           if (timer) {
             clearInterval(timer);
             timer = null;
@@ -218,55 +232,61 @@ export const ReturnRequestPage = () => {
                 <span className="material-symbols-outlined text-3xl">check_circle</span>
               </div>
               <h2 className="font-headline text-2xl font-bold text-on-surface dark:text-[#FAF3EA]">
-                Đã Khởi Tạo Phiếu Đổi Trả Thành Công
+                {isAiDone
+                  ? 'Giám Định AI Hoàn Tất'
+                  : 'Đã Khởi Tạo Phiếu Đổi Trả Thành Công'}
               </h2>
               <p className="text-xs sm:text-sm text-on-surface-variant dark:text-[#FAF3EA] leading-relaxed">
                 Mã phiếu trả hàng của bạn là{' '}
                 <strong className="text-primary font-mono text-sm px-2 py-0.5 rounded bg-primary/10">
                   {createdResult.returnRequest?.returnCode || 'RET-PENDING'}
                 </strong>
-                . Hãy thực hiện quét mã QR dưới đây bằng điện thoại để tiến hành chụp ảnh 4 góc tác phẩm.
+                {isAiDone
+                  ? '. Hệ thống AI Module 4 đã hoàn tất phân tích 4 góc tác phẩm và gửi kết quả về xưởng để xét duyệt hoàn tiền.'
+                  : '. Hãy thực hiện quét mã QR dưới đây bằng điện thoại để tiến hành chụp ảnh 4 góc tác phẩm.'}
               </p>
             </div>
 
-            {/* QR Code Container */}
-            <div className="max-w-md mx-auto p-6 rounded-2xl bg-[#fdfbf7] dark:bg-[var(--dark-bg-page)] border-2 border-dashed border-primary/30 flex flex-col items-center text-center space-y-4">
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-base">qr_code_scanner</span>
-                Quét Mã QR Bằng Camera Điện Thoại
-              </span>
+            {/* QR Code Container (tự ẩn khi AI đã giám định xong) */}
+            {!isAiDone && (
+              <div className="max-w-md mx-auto p-6 rounded-2xl bg-[#fdfbf7] dark:bg-[var(--dark-bg-page)] border-2 border-dashed border-primary/30 flex flex-col items-center text-center space-y-4">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-base">qr_code_scanner</span>
+                  Quét Mã QR Bằng Camera Điện Thoại
+                </span>
 
-              {createdResult.qrCode ? (
-                <div className="p-3 bg-white dark:bg-[var(--dark-bg-card)] rounded-xl shadow-md border border-outline-variant/40 dark:border-[var(--dark-border)]">
-                  <img
-                    src={createdResult.qrCode}
-                    alt="Mã QR Chụp Ảnh AI"
-                    className="w-56 h-56 object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="w-56 h-56 bg-surface-container dark:bg-[var(--dark-bg-card)] flex items-center justify-center text-xs text-on-surface-variant dark:text-[#FAF3EA]">
-                  Đang tạo mã QR...
-                </div>
-              )}
+                {createdResult.qrCode ? (
+                  <div className="p-3 bg-white dark:bg-[var(--dark-bg-card)] rounded-xl shadow-md border border-outline-variant/40 dark:border-[var(--dark-border)]">
+                    <img
+                      src={createdResult.qrCode}
+                      alt="Mã QR Chụp Ảnh AI"
+                      className="w-56 h-56 object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-56 h-56 bg-surface-container dark:bg-[var(--dark-bg-card)] flex items-center justify-center text-xs text-on-surface-variant dark:text-[#FAF3EA]">
+                    Đang tạo mã QR...
+                  </div>
+                )}
 
-              <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-mono">
-                Mã tác phẩm nạp AI: <strong>{createdResult.productCode || 'B1'}</strong>
-              </p>
+                <p className="text-xs text-on-surface-variant dark:text-[#FAF3EA] font-mono">
+                  Mã tác phẩm nạp AI: <strong>{createdResult.productCode || 'B1'}</strong>
+                </p>
 
-              {/* Link trực tiếp cho máy tính / test */}
-              {createdResult.captureUrl && (
-                <a
-                  href={createdResult.captureUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover font-semibold underline underline-offset-4"
-                >
-                  <span>Hoặc mở trực tiếp trang chụp ảnh AI trên trình duyệt</span>
-                  <span className="material-symbols-outlined text-[14px]">north_east</span>
-                </a>
-              )}
-            </div>
+                {/* Link trực tiếp cho máy tính / test */}
+                {createdResult.captureUrl && (
+                  <a
+                    href={createdResult.captureUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover font-semibold underline underline-offset-4"
+                  >
+                    <span>Hoặc mở trực tiếp trang chụp ảnh AI trên trình duyệt</span>
+                    <span className="material-symbols-outlined text-[14px]">north_east</span>
+                  </a>
+                )}
+              </div>
+            )}
 
             {/* Trạng thái & 4 góc ảnh realtime từ AI Server */}
             <div className="space-y-4 pt-2">
@@ -274,7 +294,7 @@ export const ReturnRequestPage = () => {
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      aiStatus?.pipeline_status === 'done'
+                      isAiDone
                         ? 'bg-emerald-500'
                         : aiStatus?.pipeline_status === 'error'
                         ? 'bg-rose-500'
@@ -285,26 +305,28 @@ export const ReturnRequestPage = () => {
                     <div className="font-semibold text-on-surface dark:text-[#FAF3EA]">
                       {!aiStatus
                         ? 'Đang chờ điện thoại quét mã QR...'
-                        : aiStatus.pipeline_status === 'done'
+                        : isAiDone
                         ? 'Đã phân tích AI hoàn tất!'
                         : aiStatus.pipeline_status === 'error'
                         ? 'Có lỗi trong quá trình phân tích AI'
                         : aiStatus.pipeline_step || 'Đang nhận ảnh 4 góc từ điện thoại...'}
                     </div>
-                    {aiStatus && aiStatus.pipeline_status !== 'done' && aiStatus.pipeline_status !== 'error' && aiStatus.pipeline_step && (
+                    {aiStatus && !isAiDone && aiStatus.pipeline_status !== 'error' && aiStatus.pipeline_step && (
                       <div className="text-[11px] text-on-surface-variant dark:text-[#FAF3EA]/70 mt-0.5">
                         Trạng thái: {aiStatus.status} {aiStatus.queue_size > 0 ? `• Hàng chờ: ${aiStatus.queue_size}` : ''}
                       </div>
                     )}
-                    {aiStatus?.pipeline_status === 'done' && (
+                    {isAiDone && (
                       <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                        Kết quả sơ bộ: {aiStatus.is_damaged ? `Phát hiện hư hại (${aiStatus.severity})` : `Nguyên vẹn (${aiStatus.severity || 'INTACT'})`}
+                        {typeof aiStatus.is_damaged === 'boolean'
+                          ? `Kết quả sơ bộ: ${aiStatus.is_damaged ? `Phát hiện hư hại (${aiStatus.severity || 'DAMAGED'})` : `Nguyên vẹn (${aiStatus.severity || 'INTACT'})`}`
+                          : 'Kết quả giám định đã sẵn sàng. Bấm "Xem kết quả AI" để xem chi tiết 4 góc.'}
                       </div>
                     )}
                   </div>
                 </div>
 
-                {aiStatus?.pipeline_status === 'done' && aiOrigin && (
+                {isAiDone && aiOrigin && (
                   <div className="flex items-center gap-2 shrink-0">
                     <a
                       href={`${aiOrigin}/result/${createdResult.captureSessionId}`}
@@ -334,16 +356,17 @@ export const ReturnRequestPage = () => {
                   { key: 'right', label: 'Phải' },
                 ].map((slot) => {
                   const view = aiStatus?.views?.[slot.key];
-                  const isUploaded = view?.status === 'uploaded' && Boolean(view?.url);
+                  const imgSrc = resolveAiMediaUrl(view?.url);
+                  const isUploaded = view?.status === 'uploaded' && Boolean(imgSrc);
                   return (
                     <div
                       key={slot.key}
                       className="rounded-xl border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container/30 dark:bg-[var(--dark-bg-page)] overflow-hidden flex flex-col"
                     >
                       <div className="aspect-square w-full relative flex items-center justify-center bg-[#f3ece2] dark:bg-[#1a1613]">
-                        {isUploaded && aiOrigin ? (
+                        {isUploaded ? (
                           <img
-                            src={`${aiOrigin}${view.url}`}
+                            src={imgSrc}
                             alt={`Góc ${slot.label}`}
                             className="w-full h-full object-cover"
                           />
