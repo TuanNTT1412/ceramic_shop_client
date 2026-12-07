@@ -1294,12 +1294,12 @@ const ProductDetailContent = ({ id, variantId }) => {
 
               {/* LOGIC PHÂN BIỆT THIẾT BỊ: */}
               {isMobileDevice ? (
-                /* TRƯỜNG HỢP 1: NẾU ĐANG TRÊN ĐIỆN THOẠI -> BẤM NÚT BẬT CAMERA LUÔN */
+                /* TRƯỜNG HỢP 1: NẾU ĐANG TRÊN ĐIỆN THOẠI -> ĐIỀU HƯỚNG NỘI BỘ SANG TRANG AR */
                 <button
                   type="button"
                   onClick={() => {
-                    const webarServer = product?.webarUrl || "https://your-webar-server.trycloudflare.com";
-                    window.open(`${webarServer}?productId=${product?.id}`, '_blank');
+                    setIs3DModalOpen(false);
+                    navigate(`/ar/${product?.id}`);
                   }}
                   className="w-full py-3.5 px-4 rounded-xl bg-[#c2652a] hover:bg-[#aa541e] text-white text-xs font-semibold tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                 >
@@ -1308,13 +1308,22 @@ const ProductDetailContent = ({ id, variantId }) => {
               ) : (
                 /* TRƯỜNG HỢP 2: NẾU ĐANG TRÊN MÁY TÍNH -> HIỆN MÃ QR CODE */
                 <div className="flex flex-col items-center p-4 bg-white dark:bg-[var(--dark-bg-card)] rounded-xl border border-[#e6e0d6] dark:border-[var(--dark-border)] shadow-2xs">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
-                      product?.webarUrl ? `${product.webarUrl}?productId=${product?.id}` : window.location.href
-                    )}`}
-                    alt="Mã QR xem AR"
-                    className="w-36 h-36 bg-white p-1 object-contain mb-3"
-                  />
+                  {(() => {
+                    const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+                    const qrTargetUrl =
+                      isLocalHost && product?.webarUrl
+                        ? `${product.webarUrl}?productId=${product?.id}`
+                        : `${window.location.origin}/ar/${product?.id}`;
+                    return (
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
+                          qrTargetUrl
+                        )}`}
+                        alt="Mã QR xem AR"
+                        className="w-36 h-36 bg-white p-1 object-contain mb-3 rounded-none"
+                      />
+                    );
+                  })()}
                   <p className="text-[11px] text-center text-[#78706a] dark:text-[#FAF3EA] leading-tight">
                     Dùng camera điện thoại quét mã này để bật camera chiếu vào nhà bạn.
                   </p>
