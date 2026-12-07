@@ -77,6 +77,7 @@ const MyOrdersContent = ({ account }) => {
     "Tôi muốn thay đổi mẫu sản phẩm khác",
   );
   const [returnDetailModalData, setReturnDetailModalData] = useState(null);
+  const [aiPreviewImage, setAiPreviewImage] = useState(null); // { url, label, isAnnotated }
 
   const addToCart = useAddToCart();
   const toast = useToast();
@@ -1866,11 +1867,17 @@ const MyOrdersContent = ({ account }) => {
                   </div>
 
                   {(() => {
-                    const captured =
-                      returnDetailModalData.ret.aiInspection.capturedImages ||
-                      {};
-                    const result =
-                      returnDetailModalData.ret.aiInspection.resultImages || {};
+                    const ai = returnDetailModalData.ret.aiInspection;
+                    const captured = ai.capturedImages || {};
+                    const result = ai.resultImages || {};
+                    const defectList = Array.isArray(ai.defectDetails)
+                      ? ai.defectDetails
+                      : [];
+                    const defectViews = new Set(
+                      defectList
+                        .map((d) => String(d?.view || "").toLowerCase())
+                        .filter(Boolean),
+                    );
                     const slots = [
                       { key: "truoc", altKey: "front", label: "Trước" },
                       { key: "sau", altKey: "back", label: "Sau" },
@@ -1878,44 +1885,76 @@ const MyOrdersContent = ({ account }) => {
                       { key: "phai", altKey: "right", label: "Phải" },
                     ]
                       .map((s) => {
-                        const fallbackUrl = resolveAiMediaUrl(
+                        const rawUrl = resolveAiMediaUrl(
                           captured[s.key] || captured[s.altKey],
                         );
-                        const url =
-                          resolveAiMediaUrl(result[s.altKey]) || fallbackUrl;
-                        return { ...s, url, fallbackUrl };
+                        const overlayUrl = resolveAiMediaUrl(
+                          result[s.altKey],
+                        );
+                        const hasDefect =
+                          defectViews.has(s.altKey) || defectViews.has(s.key);
+                        // Nếu góc có lỗi -> hiện ảnh khoanh lỗi (panel 3 bên phải của ảnh 3-panel), nếu không lỗi -> hiện ảnh chụp gốc của khách
+                        const isAnnotated = Boolean(hasDefect && overlayUrl);
+                        const url = isAnnotated ? overlayUrl : rawUrl;
+                        return {
+                          ...s,
+                          url,
+                          fallbackUrl: rawUrl,
+                          isAnnotated,
+                        };
                       })
                       .filter((s) => Boolean(s.url));
                     if (slots.length === 0) return null;
                     return (
                       <div>
                         <div className="font-semibold text-on-surface dark:text-[#FAF3EA] mb-2">
-                          Ảnh giám định AI 4 góc:
+                          Ảnh giám định AI 4 góc{" "}
+                          <span className="text-[11px] font-normal text-on-surface-variant">
+                            (bấm vào ảnh để phóng to)
+                          </span>
+                          :
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                           {slots.map((s) => (
                             <div
                               key={s.key}
-                              className="rounded-lg overflow-hidden border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-page)]"
+                              onClick={() =>
+                                setAiPreviewImage({
+                                  url: s.url,
+                                  fallbackUrl: s.fallbackUrl,
+                                  label: `Góc ${s.label}${s.isAnnotated ? " — Có khuyết tật" : " — Nguyên vẹn"}`,
+                                  isAnnotated: s.isAnnotated,
+                                })
+                              }
+                              className="rounded-lg overflow-hidden border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-page)] cursor-zoom-in group relative"
                             >
-                              <a
-                                href={s.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="block relative group"
-                                title="Bấm để xem ảnh lớn"
-                              >
+                              <div className="relative w-full aspect-square overflow-hidden">
                                 <img
                                   src={s.url}
                                   alt={s.label}
                                   onError={(e) => {
-                                    if (s.fallbackUrl && e.currentTarget.src !== s.fallbackUrl) {
+                                    if (
+                                      s.fallbackUrl &&
+                                      e.currentTarget.src !== s.fallbackUrl
+                                    ) {
                                       e.currentTarget.src = s.fallbackUrl;
                                     }
                                   }}
-                                  className="w-full aspect-square object-cover transition-transform duration-200 group-hover:scale-105"
+                                  className={`w-full h-full object-cover transition-transform duration-200 group-hover:scale-105 ${
+                                    s.isAnnotated ? "object-right" : "object-center"
+                                  }`}
                                 />
-                              </a>
+                                {s.isAnnotated && (
+                                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-rose-600/90 text-white text-[10px] font-semibold">
+                                    Có lỗi
+                                  </span>
+                                )}
+                                <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-black/55 text-white flex items-center justify-center opacity-80 group-hover:opacity-100">
+                                  <span className="material-symbols-outlined text-[15px]">
+                                    zoom_in
+                                  </span>
+                                </span>
+                              </div>
                               <div className="px-2 py-1 text-center text-[11px] font-medium text-on-surface-variant dark:text-[#FAF3EA]">
                                 {s.label}
                               </div>
@@ -1985,6 +2024,66 @@ const MyOrdersContent = ({ account }) => {
                 Đóng
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox phóng to ảnh giám định AI ngay tại trang */}
+      {aiPreviewImage && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setAiPreviewImage(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between text-white text-xs px-1">
+              <span className="font-semibold tracking-wide">
+                {aiPreviewImage.label}
+              </span>
+              <button
+                type="button"
+                onClick={() => setAiPreviewImage(null)}
+                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                title="Đóng"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  close
+                </span>
+              </button>
+            </div>
+            {aiPreviewImage.isAnnotated ? (
+              <div className="max-h-[82vh] max-w-[82vh] w-full aspect-square rounded-xl overflow-hidden bg-black/40 shadow-2xl border border-white/15">
+                <img
+                  src={aiPreviewImage.url}
+                  alt={aiPreviewImage.label}
+                  onError={(e) => {
+                    if (
+                      aiPreviewImage.fallbackUrl &&
+                      e.currentTarget.src !== aiPreviewImage.fallbackUrl
+                    ) {
+                      e.currentTarget.src = aiPreviewImage.fallbackUrl;
+                    }
+                  }}
+                  className="w-full h-full object-cover object-right"
+                />
+              </div>
+            ) : (
+              <img
+                src={aiPreviewImage.url}
+                alt={aiPreviewImage.label}
+                onError={(e) => {
+                  if (
+                    aiPreviewImage.fallbackUrl &&
+                    e.currentTarget.src !== aiPreviewImage.fallbackUrl
+                  ) {
+                    e.currentTarget.src = aiPreviewImage.fallbackUrl;
+                  }
+                }}
+                className="max-h-[82vh] max-w-full rounded-xl object-contain bg-black/40 shadow-2xl border border-white/15"
+              />
+            )}
           </div>
         </div>
       )}
