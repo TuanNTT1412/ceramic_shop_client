@@ -1,23 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { productApi } from '../../api';
 import { ROUTES } from '../../constants';
-
-const CAMERA_PRESETS = [
-  { label: 'Mặt trước', orbit: '0deg 75deg 105%' },
-  { label: 'Cạnh bên', orbit: '90deg 75deg 105%' },
-  { label: 'Từ trên xuống', orbit: '0deg 20deg 105%' },
-  { label: 'Mặc định', orbit: 'auto auto auto' },
-];
-
-const formatDimensionsText = (dimensions) => {
-  if (!dimensions) return null;
-  const parts = [];
-  if (Number(dimensions.height) > 0) parts.push(`Cao ${dimensions.height}cm`);
-  if (Number(dimensions.width) > 0) parts.push(`Rộng ${dimensions.width}cm`);
-  if (Number(dimensions.depth) > 0) parts.push(`Sâu ${dimensions.depth}cm`);
-  return parts.length > 0 ? parts.join(' × ') : null;
-};
 
 export const ArViewerPage = () => {
   const { id } = useParams();
@@ -27,7 +11,6 @@ export const ArViewerPage = () => {
   const [product, setProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const [activeOrbit, setActiveOrbit] = useState('auto auto auto');
 
   useEffect(() => {
     import('@google/model-viewer').catch((err) => {
@@ -102,11 +85,6 @@ export const ArViewerPage = () => {
     };
   }, [product?.glbUrl, product?.dimensions]);
 
-  const dimensionsText = useMemo(
-    () => formatDimensionsText(product?.dimensions),
-    [product?.dimensions]
-  );
-
   const handleBack = () => {
     if (id) {
       navigate(`/products/${id}`);
@@ -173,76 +151,30 @@ export const ArViewerPage = () => {
             </button>
           </div>
         ) : (
-          <>
-            {/* Khung Model Viewer tối thiểu 60vh trên mobile */}
-            <section className="relative w-full min-h-[60vh] sm:min-h-[66vh] rounded-2xl overflow-hidden bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] border border-[#e6e0d6] dark:border-[var(--dark-border)] shadow-sm">
-              <model-viewer
-                ref={viewerRef}
-                src={product.glbUrl}
-                alt={product.name || 'Mô hình gốm sứ 3D'}
-                ar
-                ar-modes="webxr scene-viewer quick-look"
-                ar-placement={product.arPlacement || 'floor'}
-                ar-scale="fixed"
-                camera-controls
-                camera-orbit={activeOrbit}
-                auto-rotate
-                shadow-intensity="1.2"
-                style={{ width: '100%', height: '100%', minHeight: '60vh' }}
+          <section className="relative flex-1 w-full min-h-[75vh] rounded-2xl overflow-hidden bg-[#f2ece4] dark:bg-[var(--dark-bg-banner)] border border-[#e6e0d6] dark:border-[var(--dark-border)] shadow-sm">
+            <model-viewer
+              ref={viewerRef}
+              src={product.glbUrl}
+              alt={product.name || 'Mô hình gốm sứ 3D'}
+              ar
+              ar-modes="webxr scene-viewer quick-look"
+              ar-placement={product.arPlacement || 'floor'}
+              ar-scale="fixed"
+              camera-controls
+              auto-rotate
+              shadow-intensity="1.2"
+              style={{ width: '100%', height: '100%', minHeight: '75vh' }}
+            >
+              <button
+                slot="ar-button"
+                type="button"
+                className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 px-5 py-3 rounded-xl bg-[#c2652a] dark:bg-[#d97736] hover:bg-[#aa541e] dark:hover:bg-[#c2652a] text-white text-xs sm:text-sm font-semibold shadow-lg transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer active:scale-95"
               >
-                <button
-                  slot="ar-button"
-                  type="button"
-                  className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 px-5 py-3 rounded-xl bg-[#c2652a] dark:bg-[#d97736] hover:bg-[#aa541e] dark:hover:bg-[#c2652a] text-white text-xs sm:text-sm font-semibold shadow-lg transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer active:scale-95"
-                >
-                  <span className="material-symbols-outlined text-[18px]">view_in_ar</span>
-                  <span>Xem trong phòng thực tế (AR)</span>
-                </button>
-              </model-viewer>
-            </section>
-
-            {/* 4 nút chọn góc nhìn nhanh */}
-            <section className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {CAMERA_PRESETS.map((preset) => {
-                const isSelected = activeOrbit === preset.orbit;
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setActiveOrbit(preset.orbit)}
-                    className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#c2652a] dark:bg-[#d97736] text-white border-transparent shadow-xs'
-                        : 'bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] text-on-surface dark:text-[#FAF3EA] border-outline-variant/40 dark:border-[var(--dark-border)] hover:bg-surface-container dark:hover:bg-[var(--dark-bg-card-elevated)]'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </section>
-
-            {/* Thẻ thông tin gọn bên dưới */}
-            <section className="rounded-2xl bg-surface-container-lowest dark:bg-[var(--dark-bg-card)] border border-outline-variant/40 dark:border-[var(--dark-border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-[11px] uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA]/70 block">
-                  Tác phẩm đang xem
-                </span>
-                <h1 className="font-headline text-base sm:text-lg font-bold text-on-surface dark:text-[#FAF3EA] truncate">
-                  {product.name}
-                </h1>
-              </div>
-
-              <div className="sm:text-right shrink-0">
-                <span className="text-[11px] uppercase tracking-wider text-on-surface-variant dark:text-[#FAF3EA]/70 block">
-                  Kích thước thực tế (1:1)
-                </span>
-                <p className="text-xs sm:text-sm font-semibold text-[#c2652a] dark:text-[#d97736]">
-                  {dimensionsText || 'Đang cập nhật kích thước'}
-                </p>
-              </div>
-            </section>
-          </>
+                <span className="material-symbols-outlined text-[18px]">view_in_ar</span>
+                <span>Xem trong phòng thực tế (AR)</span>
+              </button>
+            </model-viewer>
+          </section>
         )}
       </main>
     </div>
