@@ -68,7 +68,9 @@ export const ArViewerPage = () => {
           const targetHeightM = heightCm / 100;
           const s = (targetHeightM / current.y).toFixed(4);
           viewer.scale = `${s} ${s} ${s}`;
-          viewer.setAttribute('ar-scale', 'fixed');
+          viewer.setAttribute('ar-scale', 'auto');
+          viewer.updateFraming?.();
+          viewer.jumpCameraToGoal?.();
         }
       } catch (err) {
         console.warn('Không thể áp dụng tỉ lệ thực tế 1:1:', err?.message);
@@ -159,7 +161,11 @@ export const ArViewerPage = () => {
               ar
               ar-modes="webxr scene-viewer quick-look"
               ar-placement={product.arPlacement || 'floor'}
-              ar-scale="fixed"
+              ar-scale="auto"
+              bounds="tight"
+              field-of-view="24deg"
+              min-field-of-view="12deg"
+              camera-orbit="0deg 75deg 80%"
               camera-controls
               auto-rotate
               shadow-intensity="1.2"
