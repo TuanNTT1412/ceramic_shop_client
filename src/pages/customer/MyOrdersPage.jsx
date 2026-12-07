@@ -15,10 +15,16 @@ import { formatCurrency, formatDate, getErrorMessage } from '../../utils/format'
 const RETURN_REASON_LABELS = Object.fromEntries(RETURN_REASONS.map((r) => [r.value, r.label]));
 const RETURN_WINDOW_DAYS = 7;
 const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+const AI_ORIGIN = (import.meta.env.VITE_AI_URL || 'https://ai.gomsuhuunhat.io.vn').replace(/\/+$/, '');
 const resolveMediaUrl = (url) => {
   if (typeof url !== 'string' || !url.trim()) return null;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
   return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+const resolveAiMediaUrl = (url) => {
+  if (typeof url !== 'string' || !url.trim()) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${AI_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
 function formatCountdownMMSS(remainingMs) {
@@ -1872,12 +1878,12 @@ const MyOrdersContent = ({ account }) => {
                       { key: "phai", altKey: "right", label: "Phải" },
                     ]
                       .map((s) => {
+                        const fallbackUrl = resolveAiMediaUrl(
+                          captured[s.key] || captured[s.altKey],
+                        );
                         const url =
-                          resolveMediaUrl(result[s.altKey]) ||
-                          resolveMediaUrl(
-                            captured[s.key] || captured[s.altKey],
-                          );
-                        return { ...s, url };
+                          resolveAiMediaUrl(result[s.altKey]) || fallbackUrl;
+                        return { ...s, url, fallbackUrl };
                       })
                       .filter((s) => Boolean(s.url));
                     if (slots.length === 0) return null;
@@ -1892,11 +1898,24 @@ const MyOrdersContent = ({ account }) => {
                               key={s.key}
                               className="rounded-lg overflow-hidden border border-outline-variant/40 dark:border-[var(--dark-border)] bg-surface-container-low dark:bg-[var(--dark-bg-page)]"
                             >
-                              <img
-                                src={s.url}
-                                alt={s.label}
-                                className="w-full aspect-square object-cover"
-                              />
+                              <a
+                                href={s.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block relative group"
+                                title="Bấm để xem ảnh lớn"
+                              >
+                                <img
+                                  src={s.url}
+                                  alt={s.label}
+                                  onError={(e) => {
+                                    if (s.fallbackUrl && e.currentTarget.src !== s.fallbackUrl) {
+                                      e.currentTarget.src = s.fallbackUrl;
+                                    }
+                                  }}
+                                  className="w-full aspect-square object-cover transition-transform duration-200 group-hover:scale-105"
+                                />
+                              </a>
                               <div className="px-2 py-1 text-center text-[11px] font-medium text-on-surface-variant dark:text-[#FAF3EA]">
                                 {s.label}
                               </div>

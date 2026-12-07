@@ -5,6 +5,13 @@ import { useToast } from '../../context';
 import { TableSkeletonRows } from '../../components/ui';
 import { RETURN_STATUS, RETURN_STATUS_MAP } from '../../constants';
 
+const AI_ORIGIN = (import.meta.env.VITE_AI_URL || 'https://ai.gomsuhuunhat.io.vn').replace(/\/+$/, '');
+const resolveAiImageUrl = (url) => {
+  if (typeof url !== 'string' || !url.trim()) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${AI_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
 export const AdminReturnsPage = () => {
   const toast = useToast();
 
@@ -25,6 +32,8 @@ export const AdminReturnsPage = () => {
   const [refundAmountInput, setRefundAmountInput] = useState('');
   const [adminNoteInput, setAdminNoteInput] = useState('');
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [aiImageMode, setAiImageMode] = useState('raw'); // 'raw' | 'overlay'
+  const [previewImage, setPreviewImage] = useState(null); // { url, label }
 
   // Tải danh sách ticket từ Backend
   const fetchReturns = async () => {
@@ -444,61 +453,222 @@ export const AdminReturnsPage = () => {
               {/* KẾT QUẢ AI GIÁM ĐỊNH */}
               {selectedTicket.aiInspection ? (
                 <div className="space-y-4 p-5 rounded-2xl bg-amber-50/40 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="material-symbols-outlined text-amber-700 dark:text-amber-400">smart_toy</span>
                       <h4 className="font-headline text-base font-bold text-on-surface">
                         Kết Quả Phân Tích AI Module 4
                       </h4>
                     </div>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white dark:bg-[var(--dark-bg-card-elevated)] border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200">
-                      Thiệt hại: {(selectedTicket.aiInspection.aiDamageScore * 100).toFixed(1)}%
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white dark:bg-[var(--dark-bg-card-elevated)] border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200">
+                        Thiệt hại: {(Number(selectedTicket.aiInspection.aiDamageScore || 0) * 100).toFixed(1)}%
+                      </span>
+                      {selectedTicket.aiInspection.captureSessionId && (
+                        <a
+                          href={`${AI_ORIGIN}/result/${selectedTicket.aiInspection.captureSessionId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors"
+                          title="Mở trang báo cáo chi tiết 4 góc trên AI Server"
+                        >
+                          <span>Báo cáo AI đầy đủ</span>
+                          <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
 
-                  {/* 4 Góc Ảnh AI Chụp */}
-                  {selectedTicket.aiInspection.capturedImages && (
-                    <div className="space-y-2">
-                      <div className="text-xs font-semibold text-on-surface">Ảnh 4 góc căn chỉnh AI:</div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {['truoc', 'sau', 'trai', 'phai'].map((side) => {
-                          const imgUrl = selectedTicket.aiInspection.capturedImages[side];
-                          return (
-                            <div key={side} className="aspect-square rounded-xl overflow-hidden bg-white dark:bg-[var(--dark-bg-card-elevated)] border border-outline-variant/40 dark:border-[var(--dark-border)] relative group">
-                              {imgUrl ? (
-                                <img
-                                  src={imgUrl.startsWith('http') ? imgUrl : `http://localhost:5000${imgUrl}`}
-                                  alt={`Góc ${side}`}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-[11px] text-on-surface-variant">
-                                  Trống
-                                </div>
-                              )}
-                              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] uppercase tracking-wider font-mono">
-                                {side}
-                              </span>
-                            </div>
-                          );
-                        })}
+                  {/* Tóm tắt Output Thuật Toán */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[var(--dark-bg-card-elevated)] border border-amber-200/70 dark:border-amber-900/40">
+                      <div className="text-[10px] uppercase tracking-wider text-on-surface-variant">Kết luận AI</div>
+                      <div
+                        className={`font-bold mt-0.5 ${
+                          selectedTicket.aiInspection.aiDetectedDamage
+                            ? 'text-rose-700 dark:text-rose-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {selectedTicket.aiInspection.aiDetectedDamage ? 'Phát hiện hư hại' : 'Nguyên vẹn'}
                       </div>
                     </div>
-                  )}
+                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[var(--dark-bg-card-elevated)] border border-amber-200/70 dark:border-amber-900/40">
+                      <div className="text-[10px] uppercase tracking-wider text-on-surface-variant">Phân loại lỗi</div>
+                      <div className="font-mono font-bold text-on-surface mt-0.5 truncate" title={selectedTicket.aiInspection.aiDefectType || 'INTACT'}>
+                        {selectedTicket.aiInspection.aiDefectType || 'INTACT'}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[var(--dark-bg-card-elevated)] border border-amber-200/70 dark:border-amber-900/40">
+                      <div className="text-[10px] uppercase tracking-wider text-on-surface-variant">Số lỗi (Post-3D)</div>
+                      <div className="font-mono font-bold text-on-surface mt-0.5">
+                        {Array.isArray(selectedTicket.aiInspection.defectDetails)
+                          ? selectedTicket.aiInspection.defectDetails.length
+                          : 0}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[var(--dark-bg-card-elevated)] border border-amber-200/70 dark:border-amber-900/40">
+                      <div className="text-[10px] uppercase tracking-wider text-on-surface-variant">Phiên giám định</div>
+                      <div
+                        className="font-mono text-[11px] font-semibold text-on-surface mt-0.5 truncate"
+                        title={selectedTicket.aiInspection.captureSessionId || 'N/A'}
+                      >
+                        {selectedTicket.aiInspection.captureSessionId || 'N/A'}
+                      </div>
+                    </div>
+                  </div>
 
-                  {/* Chi tiết vết nứt */}
-                  {selectedTicket.aiInspection.defectDetails && Array.isArray(selectedTicket.aiInspection.defectDetails) && (
-                    <div className="text-xs space-y-1">
-                      <span className="font-semibold text-on-surface">Vết nứt được đánh dấu:</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedTicket.aiInspection.defectDetails.map((df, idx) => (
-                          <span key={idx} className="px-2 py-0.5 rounded bg-white dark:bg-[var(--dark-bg-card-elevated)] text-[11px] font-mono border border-outline-variant/40 dark:border-[var(--dark-border)] text-rose-700 dark:text-rose-300">
-                            {df.label || df.category} ({df.view}) - {df.area_pixels?.toFixed(0)} px
-                          </span>
-                        ))}
+                  {/* 4 Góc Ảnh AI Chụp + Tab chuyển Ảnh gốc / Ảnh AI khoanh vùng + Zoom Lightbox */}
+                  {(selectedTicket.aiInspection.capturedImages || selectedTicket.aiInspection.resultImages) && (() => {
+                    const captured = selectedTicket.aiInspection.capturedImages || {};
+                    const resultImgs = selectedTicket.aiInspection.resultImages || {};
+                    const hasOverlay = ['front', 'back', 'left', 'right'].some((k) => Boolean(resultImgs[k]));
+                    const sides = [
+                      { key: 'truoc', altKey: 'front', label: 'TRƯỚC' },
+                      { key: 'sau', altKey: 'back', label: 'SAU' },
+                      { key: 'trai', altKey: 'left', label: 'TRÁI' },
+                      { key: 'phai', altKey: 'right', label: 'PHẢI' },
+                    ];
+                    return (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-xs font-semibold text-on-surface">
+                            Ảnh 4 góc căn chỉnh AI <span className="font-normal text-on-surface-variant">(bấm vào ảnh để phóng to)</span>:
+                          </div>
+                          {hasOverlay && (
+                            <div className="inline-flex rounded-lg border border-amber-300/80 dark:border-amber-800 bg-white dark:bg-[var(--dark-bg-card-elevated)] p-0.5 text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() => setAiImageMode('raw')}
+                                className={`px-2 py-0.5 rounded-md font-semibold transition-colors cursor-pointer ${
+                                  aiImageMode === 'raw'
+                                    ? 'bg-primary text-white'
+                                    : 'text-on-surface-variant hover:text-on-surface'
+                                }`}
+                              >
+                                Ảnh chụp gốc
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAiImageMode('overlay')}
+                                className={`px-2 py-0.5 rounded-md font-semibold transition-colors cursor-pointer ${
+                                  aiImageMode === 'overlay'
+                                    ? 'bg-primary text-white'
+                                    : 'text-on-surface-variant hover:text-on-surface'
+                                }`}
+                              >
+                                Ảnh AI khoanh lỗi
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {sides.map(({ key, altKey, label }) => {
+                            const rawUrl = resolveAiImageUrl(captured[key] || captured[altKey]);
+                            const overlayUrl = resolveAiImageUrl(resultImgs[altKey]);
+                            const displayUrl = aiImageMode === 'overlay' && overlayUrl ? overlayUrl : rawUrl;
+                            return (
+                              <div
+                                key={key}
+                                onClick={() => displayUrl && setPreviewImage({ url: displayUrl, label: `Góc ${label}` })}
+                                className={`aspect-square rounded-xl overflow-hidden bg-white dark:bg-[var(--dark-bg-card-elevated)] border border-outline-variant/40 dark:border-[var(--dark-border)] relative group ${
+                                  displayUrl ? 'cursor-zoom-in' : ''
+                                }`}
+                              >
+                                {displayUrl ? (
+                                  <>
+                                    <img
+                                      src={displayUrl}
+                                      alt={`Góc ${label}`}
+                                      onError={(e) => {
+                                        if (rawUrl && e.currentTarget.src !== rawUrl) {
+                                          e.currentTarget.src = rawUrl;
+                                        }
+                                      }}
+                                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setPreviewImage({ url: displayUrl, label: `Góc ${label}` });
+                                      }}
+                                      className="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-black/60 hover:bg-black/80 text-white flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                      title="Phóng to ảnh"
+                                    >
+                                      <span className="material-symbols-outlined text-[16px]">zoom_in</span>
+                                    </button>
+                                  </>
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-[11px] text-on-surface-variant">
+                                    Trống
+                                  </div>
+                                )}
+                                <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] uppercase tracking-wider font-mono">
+                                  {label}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
+
+                  {/* Chi tiết output thuật toán phát hiện khuyết tật */}
+                  <div className="text-xs space-y-1.5">
+                    <span className="font-semibold text-on-surface">Chi tiết khuyết tật thuật toán phát hiện:</span>
+                    {Array.isArray(selectedTicket.aiInspection.defectDetails) &&
+                    selectedTicket.aiInspection.defectDetails.length > 0 ? (
+                      <div className="overflow-x-auto rounded-xl border border-amber-200/80 dark:border-amber-900/50 bg-white dark:bg-[var(--dark-bg-card-elevated)]">
+                        <table className="w-full text-left text-[11px]">
+                          <thead className="bg-amber-50/80 dark:bg-amber-950/40 text-on-surface-variant uppercase text-[10px]">
+                            <tr>
+                              <th className="px-2.5 py-1.5">Loại lỗi</th>
+                              <th className="px-2.5 py-1.5">Góc chụp</th>
+                              <th className="px-2.5 py-1.5">Diện tích</th>
+                              <th className="px-2.5 py-1.5">Độ tin cậy / Nguồn</th>
+                              <th className="px-2.5 py-1.5">BBox (x, y, w, h)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-outline-variant/20 font-mono">
+                            {selectedTicket.aiInspection.defectDetails.map((df, idx) => {
+                              const conf =
+                                typeof df.confidence === 'number'
+                                  ? `${(df.confidence <= 1 ? df.confidence * 100 : df.confidence).toFixed(1)}%`
+                                  : typeof df.score === 'number'
+                                  ? `${(df.score <= 1 ? df.score * 100 : df.score).toFixed(1)}%`
+                                  : '—';
+                              const bboxStr = Array.isArray(df.bbox)
+                                ? `[${df.bbox.map((v) => Math.round(v)).join(', ')}]`
+                                : '—';
+                              return (
+                                <tr key={idx}>
+                                  <td className="px-2.5 py-1.5 font-bold text-rose-700 dark:text-rose-300">
+                                    {df.label || df.category || 'DEFECT'}
+                                  </td>
+                                  <td className="px-2.5 py-1.5 uppercase">{df.view || '—'}</td>
+                                  <td className="px-2.5 py-1.5">
+                                    {typeof df.area_pixels === 'number' ? `${df.area_pixels.toFixed(0)} px` : '—'}
+                                  </td>
+                                  <td className="px-2.5 py-1.5">
+                                    {conf}
+                                    {df.source || df.pillar ? ` (${df.source || df.pillar})` : ''}
+                                  </td>
+                                  <td className="px-2.5 py-1.5 text-on-surface-variant">{bboxStr}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="px-3 py-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-[11px] flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px]">verified</span>
+                        <span>Không phát hiện khuyết tật trên cả 4 góc chụp (0 cảnh báo).</span>
+                      </div>
+                    )}
+                  </div>
 
                   <div className="text-xs flex items-center justify-between pt-2 border-t border-amber-200/60 dark:border-amber-900/50">
                     <span className="text-on-surface-variant">Mức tiền AI ước lượng hoàn trả:</span>
@@ -606,6 +776,47 @@ export const AdminReturnsPage = () => {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* LIGHTBOX PHÓNG TO ẢNH 4 GÓC */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between text-white text-xs px-1">
+              <span className="font-semibold tracking-wide uppercase">{previewImage.label}</span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewImage.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors"
+                >
+                  <span>Mở tab mới</span>
+                  <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage(null)}
+                  className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  title="Đóng"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              </div>
+            </div>
+            <img
+              src={previewImage.url}
+              alt={previewImage.label}
+              className="max-h-[82vh] max-w-full rounded-xl object-contain bg-black/40 shadow-2xl border border-white/15"
+            />
           </div>
         </div>
       )}
